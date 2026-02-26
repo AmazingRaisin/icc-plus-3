@@ -4,12 +4,12 @@
 ![Edge](https://custom-icon-badges.demolab.com/badge/Edge-15%2B-green?logo=edge-white&logoColor=white)
 ![Safari](https://img.shields.io/badge/Safari-10%2B-lightgrey?logo=safari&logoColor=white)
 
-ICC Remix 1 Local: [ICC Remix 1](https://www.dropbox.com/scl/fi/t7sxcrhqn6ibq8q3nhujd/ICCRemixLocal.zip?rlkey=tk1sfqttwtspxmonbmcc18t1q&st=mc2y0du8&dl=0)<br>
+Stable Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br><br>
 
-ICC Plus 2 Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
-
-ICC Version: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
+Legacy Version: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
 <i>This version is no longer maintained.</i><br>
+
+Base Repository: [ICC Plus Repo](https://github.com/wahaha303/ICC-Plus-Svelte/)<br>
 
 A direct remix of ICC Plus 2. Adding new features as listed below, and more:
 

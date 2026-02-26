@@ -264,6 +264,14 @@ img {
     font-size: 32px;
     padding: 0px;
 }
+.pointbar-side-slot {
+    min-width: 48px;
+}
+.pointbar-side-spacer {
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+}
 .pointbar-center--viewer {
     flex: 1 0 auto !important;
     max-width: calc(90vw - 96px);

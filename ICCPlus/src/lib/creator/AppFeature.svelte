@@ -115,8 +115,8 @@
         text: 'Upload audio files for background music playlists and sound effects that can be triggered when choices are selected or deselected.'
     }, {
         action: () => { currentDialog = 'appProjectName' },
-        name: 'Set Project Name / Export Tab Title',
-        text: 'Sets the name used for the exported playable site browser tab. This cannot be empty.'
+        name: 'Exported Project Options',
+        text: 'Configure exported playable site settings like tab title, favicon, and optional point bar buttons (backpack / side menu).'
     }];
     let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appMusic' | 'appProjectName'>('none');
 

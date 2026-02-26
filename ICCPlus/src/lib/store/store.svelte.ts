@@ -649,6 +649,8 @@ export const app = $state<App>({
     enableSearch: true,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
+    exportSiteShowBackpackButton: false,
+    exportSiteShowSideMenuButton: false,
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -778,6 +780,8 @@ export const defaultApp: App = {
     enableSearch: true,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
+    exportSiteShowBackpackButton: false,
+    exportSiteShowSideMenuButton: false,
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -11447,6 +11451,8 @@ export function initializeApp(tempApp: any) {
     if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
     tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
     if (typeof tempApp.exportSiteFavicon !== 'string') tempApp.exportSiteFavicon = '';
+    if (typeof tempApp.exportSiteShowBackpackButton !== 'boolean') tempApp.exportSiteShowBackpackButton = false;
+    if (typeof tempApp.exportSiteShowSideMenuButton !== 'boolean') tempApp.exportSiteShowSideMenuButton = false;
     const keys = Object.keys(tempApp);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];

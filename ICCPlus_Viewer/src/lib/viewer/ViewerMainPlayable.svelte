@@ -1,5 +1,51 @@
 <div bind:clientWidth={width} class="ab-0" style={background}>
     <div class="fadeOverlay" style={fadeStyle}></div>
+    {#if showExportSideMenuButton}
+        <Drawer bind:open={menuOpen} style="top: 0;" variant="modal">
+            <Content class="navigation-drawer">
+                <List>
+                    <Item onSMUIAction={() => menuOpen = false} class="my-0">
+                        <Graphic class="mdi mdi-chevron-left" />
+                        <Text class="w-100 list-text text-center">Close Menu</Text>
+                    </Item>
+                    <Separator class="my-3" />
+                    <Item onSMUIAction={toggleTheme} class="my-0">
+                        <Graphic class="mdi mdi-theme-light-dark" />
+                        <Text class="w-100 list-text text-center">Toogle Dark/Light Theme</Text>
+                    </Item>
+                    <Item onSMUIAction={() => topPointBar = !topPointBar} class="my-0">
+                        <Graphic class="mdi mdi-swap-vertical" />
+                        <Text class="w-100 list-text text-center">Top/Bottom Point Bar</Text>
+                    </Item>
+                    <Item onSMUIAction={() => {confirmDialog.action = () => cleanActivated(); confirmDialog.context = 'Are you sure you want to clear selected choices?<br>This action cannot be undone.'; currentDialog = 'dlgCommon'; menuOpen = false;}} class="my-0">
+                        <Graphic class="mdi mdi-select-off" />
+                        <Text class="w-100 list-text text-center">Clear Selected Choices</Text>
+                    </Item>
+                    {#if app.enableSearch}
+                        <Item onSMUIAction={() => {currentDialog = 'appSearchForm'; menuOpen = false;}} class="my-0">
+                            <Graphic class="mdi mdi-magnify" />
+                            <Text class="w-100 list-text text-center">Search Choice</Text>
+                        </Item>
+                    {/if}
+                    {#if app.importedChoicesIsOpen}
+                        <Item onSMUIAction={() => {currentDialog = 'appBuildForm'; menuOpen = false;}} class="my-0">
+                            <Graphic class="mdi mdi-format-list-checks" />
+                            <Text class="w-100 list-text text-center">Open Build Form</Text>
+                        </Item>
+                        <Item onSMUIAction={() => {currentDialog = 'appSaveLoad'; menuOpen = false;}} class="my-0">
+                            <Graphic class="mdi mdi-content-save" />
+                            <Text class="w-100 list-text text-center">Save/Load Build</Text>
+                        </Item>
+                    {/if}
+                    <Item onSMUIAction={() => {currentDialog = 'appGlobalSettings'; menuOpen = false;}} class="my-0">
+                        <Graphic class="mdi mdi-cog" />
+                        <Text class="w-100 list-text text-center">Settings</Text>
+                    </Item>
+                </List>
+            </Content>
+        </Drawer>
+        <Scrim />
+    {/if}
     <div class="s-main" style={mainStyle}>
         {#if app.showMusicPlayer}
             <TopAppBar class="music-player" variant="fixed" >
@@ -34,7 +80,24 @@
         {/if}
         {#if pointBarIsOn}
             <TopAppBar class="pointBar" style={pointBar} variant="fixed" color="secondary" >
-                <AppBarRow class="justify-center">
+                <AppBarRow class={pointBarHasSideButtons ? 'justify-space-around' : 'justify-center'}>
+                    {#if pointBarHasSideButtons}
+                        <AppBarSection class="py-0 justify-center pointbar-side-slot">
+                            {#if showExportSideMenuButton}
+                                {#if app.importedChoicesIsOpen}
+                                    <IconButton class="pointbar-icons" onclickcapture={() => menuOpen = true} oncontextmenu={buildContext} aria-label="Open Side Menu" style={pointBarIcon}>
+                                        <i class="mdi mdi-format-list-checks"></i>
+                                    </IconButton>
+                                {:else}
+                                    <IconButton class="pointbar-icons" onclickcapture={() => menuOpen = true} aria-label="Open Side Menu" style={pointBarIcon}>
+                                        <i class="mdi mdi-format-list-checks"></i>
+                                    </IconButton>
+                                {/if}
+                            {:else}
+                                <div class="pointbar-side-spacer" aria-hidden="true"></div>
+                            {/if}
+                        </AppBarSection>
+                    {/if}
                     <AppBarSection class="pointbar-center--viewer">
                         {#each app.pointTypes as point}
                             {#if checkPointEnable(point)}
@@ -44,6 +107,17 @@
                             {/if}
                         {/each}
                     </AppBarSection>
+                    {#if pointBarHasSideButtons}
+                        <AppBarSection class="py-0 justify-center pointbar-side-slot">
+                            {#if showExportBackpackButtonActive}
+                                <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'dlgBackpack'} aria-label="Open Backpack Window" style={pointBarIcon}>
+                                    <i class="mdi mdi-checkbox-marked-circle-outline"></i>
+                                </IconButton>
+                            {:else}
+                                <div class="pointbar-side-spacer" aria-hidden="true"></div>
+                            {/if}
+                        </AppBarSection>
+                    {/if}
                 </AppBarRow>
             </TopAppBar>
         {/if}
@@ -60,6 +134,23 @@
         </div>
     </div>
 </div>
+{#if currentDialog === 'appSaveLoad'}
+    <AppSaveLoad open={currentDialog === 'appSaveLoad'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'dlgBackpack'}
+    <DlgBackpack open={currentDialog === 'dlgBackpack'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appGlobalSettings'}
+    <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appBuildForm'}
+    <AppBuildForm open={currentDialog === 'appBuildForm'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'dlgCommon'}
+    <DlgCommon open={currentDialog === 'dlgCommon'} onclose={() => (currentDialog = 'none')} title={confirmDialog.title} context={confirmDialog.context} closeHandler={(e) => {
+        if (e.detail.action === 'accept') {
+            confirmDialog.action();
+        }
+    }}/>
+{:else if currentDialog === 'appSearchForm'}
+    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')} />
+{/if}
 {#if wordDialog.currentDialog === 'dlgCommon' && typeof wordDialog.cFunc !== 'undefined' && typeof wordDialog.context !== 'undefined'}
     <DlgCommon open={wordDialog.currentDialog === 'dlgCommon'} onclose={() => (wordDialog.currentDialog = 'none')} closeHandler={wordDialog.cFunc} title={wordDialog.title} context={wordDialog.context} isWord={wordDialog.isWord} prevText={wordDialog.prevText} isDeselect={wordDialog.isDeselect} isForced={wordDialog.isForced} />
 {/if}
@@ -74,29 +165,54 @@
 <Tooltip />
 
 <script lang="ts">
+    import Drawer, { Content, Scrim } from '@smui/drawer';
     import IconButton from '@smui/icon-button';
+    import List, { Item, Text, Graphic, Separator } from '@smui/list';
     import Slider from '@smui/slider';
     import Tooltip from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, dlgVariables, bgmVariables, checkPointEnable, hexToRgba, musicPlayer, wordDialog, imgDialog, isElementVisible, wrapAudioPlayer, getExpressionProxy } from '$lib/store/store.svelte';
+    import { app as appRaw, currentTheme, dlgVariables, bgmVariables, cleanActivated, checkPointEnable, hexToRgba, musicPlayer, wordDialog, imgDialog, isElementVisible, wrapAudioPlayer, getExpressionProxy } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
+    import AppBuildForm from './AppBuildForm.svelte';
+    import AppGlobalSettings from './AppGlobalSettings.svelte';
     import AppPointBar from './AppPointBar.svelte';
+    import AppSaveLoad from './AppSaveLoad.svelte';
+    import AppSearchForm from './AppSearchForm.svelte';
 	import AppRow from './AppRow.svelte';
+    import DlgBackpack from './DlgBackpack.svelte';
 	import ImageUpload from '$lib/store/ImageUpload.svelte';
     import DlgCommon from './DlgCommon.svelte';
     import ObjectSelectDialog from './Object/ObjectSelectDialog.svelte';
 	import { get } from 'svelte/store';
 
+    const confirmDialog = {
+        action: () => {},
+        title: 'Warning',
+        context: ''
+    };
+
+    let menuOpen = $state(false);
+    let topPointBar = $state(false);
     let app = $derived(getExpressionProxy(appRaw));
+    let currentDialog = $state<'none' | 'appSaveLoad' | 'dlgBackpack' | 'appGlobalSettings' | 'appBuildForm' | 'appSearchForm' | 'dlgCommon'>('none');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
     let mainDiv = $state<HTMLDivElement>();
 
     let hasVisiblePointTypes = $derived(app.pointTypes.some(point => checkPointEnable(point)));
-    let pointBarIsOn = $derived(hasVisiblePointTypes);
+    let pointBarPosition = $derived(topPointBar ? app.showMusicPlayer ? 'top: 32px;' : 'top: 0;' : 'bottom: 0;');
+    let showExportSideMenuButton = $derived(Boolean(app.exportSiteShowSideMenuButton));
+    let showExportBackpackButton = $derived(Boolean(app.exportSiteShowBackpackButton));
+    let showExportBackpackButtonActive = $derived(
+        showExportBackpackButton
+        && app.backpack.length > 0
+        && ((typeof app.hideBackpackBtn === "undefined" || app.hideBackpackBtn === 0) || (app.hideBackpackBtn > 0 && app.hideBackpackBtn === app.btnBackpackIsOn))
+    );
+    let pointBarHasSideButtons = $derived(showExportSideMenuButton || showExportBackpackButtonActive);
+    let pointBarIsOn = $derived(hasVisiblePointTypes || pointBarHasSideButtons);
     let pointBar = $derived.by(() => {
         const pointBarNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'barBg', { scaleBase: `${Math.max(width || 0, 1)}px` });
-        let s = `${!pointBarNineSliceBg ? `background-color: ${hexToRgba(app.styling.barBackgroundColor)}; ` : ''}margin:${app.styling.barMargin}px; padding:${app.styling.barPadding}px; bottom: 0;`;
+        let s = `${!pointBarNineSliceBg ? `background-color: ${hexToRgba(app.styling.barBackgroundColor)}; ` : ''}margin:${app.styling.barMargin}px; padding:${app.styling.barPadding}px; ${pointBarPosition}`;
         if (pointBarNineSliceBg) {
             s += ` ${pointBarNineSliceBg}`;
         } else if (app.styling.barBackgroundImage) {
@@ -122,6 +238,7 @@
         return s;
     });
     let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px;`);
+    let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)};`);
     let background = $derived.by(() => {
         let styles: string[] = [];
 
@@ -193,6 +310,37 @@
             curVolume = app.curVolume;
         }
     });
+
+    function buildContext(e: MouseEvent) {
+        const target = e.currentTarget as HTMLElement;
+        e.preventDefault();
+        target.blur();
+        currentDialog = 'appBuildForm';
+    }
+
+    function toggleTheme() {
+        const t = localStorage.getItem('theme') as string;
+        currentTheme.value = t === 'dark' ? 'light' : 'dark';
+        let themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
+        let themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
+
+        if (currentTheme.value === 'dark') {
+            if (themeDarkLink) {
+                themeDarkLink.media='screen and (prefers-color-scheme: light)';
+            }
+            if (themeLightLink) {
+                themeLightLink.media='screen and (prefers-color-scheme: dark)';
+            }
+        } else {
+            if (themeDarkLink) {
+                themeDarkLink.media='screen and (prefers-color-scheme: dark)';
+            }
+            if (themeLightLink) {
+                themeLightLink.media='screen and (prefers-color-scheme: light)';
+            }
+        }
+        localStorage.setItem('theme', currentTheme.value);
+    }
 
     function calTime(num: number) {
         const h = Math.floor(num / 3600);

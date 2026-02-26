@@ -1271,6 +1271,8 @@ export type App = {
     projectVersion?: string,
     exportSiteTitle?: string,
     exportSiteFavicon?: string,
+    exportSiteShowBackpackButton?: boolean,
+    exportSiteShowSideMenuButton?: boolean,
     musicSettings?: MusicSettings,
     exportMode?: boolean
 } & DefaultSettings;

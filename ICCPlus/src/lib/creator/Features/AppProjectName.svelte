@@ -4,12 +4,12 @@
     onSMUIDialogClosed={handleClose}
 >
     <Title class="dialog-title" tabindex={0} autofocus>
-        Project Name / Export Tab Title
+        Exported Project Options
     </Title>
     <Content>
         <div class="container-fluid pb-2">
             <div class="col-12 pb-2">
-                This name is used for the exported playable site's browser tab title.
+                Configure exported playable site options such as tab title, favicon, and optional point bar buttons.
             </div>
             <Textfield
                 bind:value={app.exportSiteTitle}
@@ -47,6 +47,25 @@
             <div class="col-12 pt-1">
                 Square images are recommended (for example 32x32 or 64x64).
             </div>
+            <div class="col-12 pt-3">
+                Exported Site Point Bar Buttons (disabled by default)
+            </div>
+            <div class="col-12">
+                <FormField>
+                    <Switch bind:checked={() => app.exportSiteShowBackpackButton ?? false, (v) => app.exportSiteShowBackpackButton = v} color="secondary" class="switch-scale" />
+                    {#snippet label()}
+                        Enable Backpack Button in Exported Site Point Bar
+                    {/snippet}
+                </FormField>
+            </div>
+            <div class="col-12">
+                <FormField>
+                    <Switch bind:checked={() => app.exportSiteShowSideMenuButton ?? false, (v) => app.exportSiteShowSideMenuButton = v} color="secondary" class="switch-scale" />
+                    {#snippet label()}
+                        Enable Side Menu Button in Exported Site Point Bar
+                    {/snippet}
+                </FormField>
+            </div>
         </div>
     </Content>
     <Actions>
@@ -59,6 +78,8 @@
 <script lang="ts">
     import Button, { Label } from '@smui/button';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
+    import FormField from '@smui/form-field';
+    import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import { app, defaultExportSiteTitle, imgDialog, isDataURL, snackbarVariables } from '$lib/store/store.svelte';
 
@@ -144,6 +165,8 @@
     $effect(() => {
         if (open && !wasOpen) {
             app.exportSiteTitle = normalizeTitle(app.exportSiteTitle);
+            if (typeof app.exportSiteShowBackpackButton !== 'boolean') app.exportSiteShowBackpackButton = false;
+            if (typeof app.exportSiteShowSideMenuButton !== 'boolean') app.exportSiteShowSideMenuButton = false;
         }
         wasOpen = open;
     });
