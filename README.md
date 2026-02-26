@@ -4,7 +4,9 @@
 ![Edge](https://custom-icon-badges.demolab.com/badge/Edge-15%2B-green?logo=edge-white&logoColor=white)
 ![Safari](https://img.shields.io/badge/Safari-10%2B-lightgrey?logo=safari&logoColor=white)
 
-Stable Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br><br>
+ICC Remix 1 Local Version: [ICC Remix Local](https://www.dropbox.com/scl/fi/aljx6jqci4c7i10z6uf0a/ICCRemixLocal2.zip?rlkey=wjmxug6c3603nre6aat6tm48e&st=unnej765&dl=0)<br>
+
+ICC2 Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
 
 Legacy Version: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
 <i>This version is no longer maintained.</i><br>
