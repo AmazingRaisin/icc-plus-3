@@ -389,25 +389,28 @@
         icon: 'select-off'
     }]);
 
-    function handlePaletteDrop(type: string, targetRowIndex?: number) {
+    function handlePaletteDrop(type: string, targetRowIndex?: number, targetRowInsertIndex?: number) {
+        const insertIndex = typeof targetRowInsertIndex === 'number'
+            ? targetRowInsertIndex
+            : (targetRowIndex !== undefined ? targetRowIndex : -1);
         switch (type) {
             case 'row':
-                createNewRow(targetRowIndex !== undefined ? targetRowIndex : -1);
+                createNewRow(insertIndex);
                 break;
             case 'choice':
                 addChoiceToRow(false, targetRowIndex);
                 break;
             case 'freeform-row':
-                createNewFreeFormRow();
+                createNewFreeFormRow(insertIndex);
                 break;
             case 'freeform-choice':
                 addChoiceToRow(true, targetRowIndex);
                 break;
             case 'text-block':
-                createNewTextBlockRow();
+                createNewTextBlockRow(insertIndex);
                 break;
             case 'image-block':
-                createNewImageBlockRow();
+                createNewImageBlockRow(insertIndex);
                 break;
         }
     }
@@ -451,11 +454,26 @@
         choiceMap.set(id, { choice: targetRow.objects[idx], row: targetRow });
     }
 
-    function createNewFreeFormRow() {
+    function insertCreatedRow(newRow: Row, insertIndex: number = -1) {
+        if (insertIndex < 0 || insertIndex > app.rows.length) {
+            newRow.index = app.rows.length;
+            app.rows.push(newRow);
+            rowMap.set(newRow.id, app.rows[newRow.index]);
+            return;
+        }
+
+        newRow.index = insertIndex;
+        app.rows.splice(insertIndex, 0, newRow);
+        for (let i = insertIndex + 1; i < app.rows.length; i++) {
+            app.rows[i].index = i;
+        }
+        rowMap.set(newRow.id, app.rows[insertIndex]);
+    }
+
+    function createNewFreeFormRow(insertIndex: number = -1) {
         const id = generateRowId(0, app.rowIdLength);
-        const idx = app.rows.length;
-        app.rows.push({
-            index: idx, id, title: '', titleText: '', debugTitle: 'Free Form',
+        const newRow: Row = {
+            index: -1, id, title: '', titleText: '', debugTitle: 'Free Form',
             objectWidth: app.defaultRowWidth, image: '', template: 0,
             isButtonRow: false, isResultRow: false, resultGroupId: '', isInfoRow: false,
             defaultAspectWidth: 1, defaultAspectHeight: 1,
@@ -464,62 +482,89 @@
             objects: [], rowDesignGroups: [],
             isFreeForm: true,
             freeFormData: { id: id + '_ff', images: [], containerHeight: 400 }
-        });
-        rowMap.set(id, app.rows[idx]);
+        };
+        insertCreatedRow(newRow, insertIndex);
     }
 
-    function createNewTextBlockRow() {
+    function createNewTextBlockRow(insertIndex: number = -1) {
         const id = generateRowId(0, app.rowIdLength);
-        const idx = app.rows.length;
-        app.rows.push({
-            index: idx, id, title: 'Text Block', titleText: 'Enter your text here...',
+        const newRow: Row = {
+            index: -1, id, title: 'Text Block', titleText: 'Enter your text here...',
             debugTitle: 'Text', objectWidth: 'col-12', image: '', template: 1,
             isButtonRow: false, isResultRow: false, resultGroupId: '', isInfoRow: true,
             defaultAspectWidth: 1, defaultAspectHeight: 1,
             allowedChoices: -1, currentChoices: 0, rowJustify: '',
             requireds: [], isEditModeOn: false, isRequirementOpen: false,
             objects: [], rowDesignGroups: []
-        });
-        rowMap.set(id, app.rows[idx]);
+        };
+        insertCreatedRow(newRow, insertIndex);
     }
 
-    function createNewImageBlockRow() {
+    function createNewImageBlockRow(insertIndex: number = -1) {
         const id = generateRowId(0, app.rowIdLength);
-        const idx = app.rows.length;
-        app.rows.push({
-            index: idx, id, title: '', titleText: '', debugTitle: 'Image',
+        const newRow: Row = {
+            index: -1, id, title: '', titleText: '', debugTitle: 'Image',
             objectWidth: 'col-12', image: '', template: 1,
             isButtonRow: false, isResultRow: false, resultGroupId: '', isInfoRow: true,
             defaultAspectWidth: 1, defaultAspectHeight: 1,
             allowedChoices: -1, currentChoices: 0, rowJustify: '',
             requireds: [], isEditModeOn: false, isRequirementOpen: false,
             objects: [], rowDesignGroups: []
-        });
-        rowMap.set(id, app.rows[idx]);
+        };
+        insertCreatedRow(newRow, insertIndex);
     }
 
     function handleContentDrop(e: DragEvent) {
         e.preventDefault();
         const type = e.dataTransfer?.getData('text/plain');
         if (type) {
-            // Find which row was dropped onto by traversing up from the drop target
             let targetRowIndex: number | undefined;
+            let targetRowInsertIndex: number | undefined;
+            let preferredRowEl: HTMLElement | null = null;
+            let fallbackRowEl: HTMLElement | null = null;
+            let fallbackRowIndex: number | undefined;
             let el = e.target as HTMLElement | null;
             while (el && el !== e.currentTarget) {
-                // Check if this element has a row class pattern like "row-{id}"
-                const classes = el.className?.toString() || '';
-                const rowMatch = classes.match(/\brow-(\S+)/);
-                if (rowMatch) {
-                    const rowId = rowMatch[1];
+                for (const cls of Array.from(el.classList || [])) {
+                    if (!cls.startsWith('row-')) continue;
+                    let rowId: string | undefined;
+                    let isPreferred = false;
+                    if (cls.endsWith('-bg')) {
+                        rowId = cls.slice(4, -3);
+                        isPreferred = true;
+                    } else if (cls.endsWith('-header')) {
+                        rowId = cls.slice(4, -7);
+                        isPreferred = true;
+                    } else {
+                        const maybeId = cls.slice(4);
+                        if (rowMap.has(maybeId)) rowId = maybeId;
+                    }
+                    if (!rowId) continue;
                     const idx = app.rows.findIndex(r => r.id === rowId);
                     if (idx >= 0) {
-                        targetRowIndex = idx;
-                        break;
+                        if (isPreferred) {
+                            targetRowIndex = idx;
+                            preferredRowEl = el;
+                            break;
+                        }
+                        if (typeof fallbackRowIndex === 'undefined') {
+                            fallbackRowIndex = idx;
+                            fallbackRowEl = el;
+                        }
                     }
                 }
+                if (preferredRowEl) break;
                 el = el.parentElement;
             }
-            handlePaletteDrop(type, targetRowIndex);
+            if (typeof targetRowIndex === 'undefined' && typeof fallbackRowIndex !== 'undefined') {
+                targetRowIndex = fallbackRowIndex;
+                preferredRowEl = fallbackRowEl;
+            }
+            if (typeof targetRowIndex !== 'undefined' && preferredRowEl) {
+                const rect = preferredRowEl.getBoundingClientRect();
+                targetRowInsertIndex = targetRowIndex + (e.clientY >= rect.top + rect.height / 2 ? 1 : 0);
+            }
+            handlePaletteDrop(type, targetRowIndex, targetRowInsertIndex);
         }
     }
 

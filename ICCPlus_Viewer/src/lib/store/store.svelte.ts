@@ -19,6 +19,11 @@ register('max', (...args: number[]) => Math.max(...args));
 register('clamp', (val: number, min: number, max: number) => Math.min(Math.max(val, min), max));
 
 export const appVersion = '2.8.4';
+export const defaultExportSiteTitle = 'ICC Remix 1';
+function normalizeExportSiteTitle(value: unknown): string {
+    const title = typeof value === 'string' ? value.trim() : '';
+    return title || defaultExportSiteTitle;
+}
 export const filterStyling = {
     selFilterBlurIsOn: false,
     selFilterBlur: 0,
@@ -309,6 +314,7 @@ export const objectStyling = {
     objectTextPadding: 10,
     objectMinHeight: 0,
     objectMaxHeight: 0,
+    objectMaxScreenWidthPercent: 0,
     objectBorderStyle: 'solid',
     objectBorderWidth: 2,
     objectBorderIsOn: false,
@@ -641,6 +647,8 @@ export const app = $state<App>({
     defaultUseShowReq: false,
     cropperPosition: 4,
     enableSearch: true,
+    exportSiteTitle: defaultExportSiteTitle,
+    exportSiteFavicon: '',
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -768,6 +776,8 @@ export const defaultApp: App = {
     defaultUseShowReq: false,
     cropperPosition: 4,
     enableSearch: true,
+    exportSiteTitle: defaultExportSiteTitle,
+    exportSiteFavicon: '',
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -10738,6 +10748,7 @@ const objectStylingSchema = z.object({
     objectTextPadding: z.coerce.number().optional(),
     objectMinHeight: z.coerce.number().optional(),
     objectMaxHeight: z.coerce.number().optional(),
+    objectMaxScreenWidthPercent: z.coerce.number().optional(),
     objectBorderWidth: z.coerce.number().optional(),
     objectDropShadowH: z.coerce.number().optional(),
     objectDropShadowV: z.coerce.number().optional(),
@@ -11434,6 +11445,8 @@ export function initializeApp(tempApp: any) {
     musicPlayer.set(null);
     cleanActivated();
     if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
+    tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
+    if (typeof tempApp.exportSiteFavicon !== 'string') tempApp.exportSiteFavicon = '';
     const keys = Object.keys(tempApp);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];

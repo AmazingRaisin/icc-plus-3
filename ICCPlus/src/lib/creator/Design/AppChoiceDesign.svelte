@@ -53,26 +53,6 @@
                             label="If this is checked then every choice in a row will have identical height."
                         />
                     </div>
-                    <div class="row g-2 pb-3">
-                        <div class="col-sm-6 col-12">
-                            <VarField
-                                bind:value={() => styling.objectMinHeight ?? 0, (v) => styling.objectMinHeight = v}
-                                bind:expression={() => entity.varExpressions?.objectMinHeight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.objectMinHeight = v; else delete entity.varExpressions.objectMinHeight; }}
-                                type="number"
-                                label="Choice Min Height (px)"
-                                placeholder="0 = off"
-                            />
-                        </div>
-                        <div class="col-sm-6 col-12">
-                            <VarField
-                                bind:value={() => styling.objectMaxHeight ?? 0, (v) => styling.objectMaxHeight = v}
-                                bind:expression={() => entity.varExpressions?.objectMaxHeight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.objectMaxHeight = v; else delete entity.varExpressions.objectMaxHeight; }}
-                                type="number"
-                                label="Choice Max Height (px)"
-                                placeholder="0 = off"
-                            />
-                        </div>
-                    </div>
                     <div class="col-12 pb-3">
                         <VarField
                             bind:value={() => styling.objectDesignIsAdvanced ?? false, (v) => styling.objectDesignIsAdvanced = v}
@@ -84,6 +64,28 @@
                     {#if styling.objectDesignIsAdvanced}
                         <div class="row">
                             <div class="col-lg-4 col-12 gy-2">
+                                <div class="col-12 px-3">Choice Sizing</div>
+                                <VarField
+                                    bind:value={() => styling.objectMaxScreenWidthPercent ?? 0, (v) => styling.objectMaxScreenWidthPercent = v}
+                                    bind:expression={() => entity.varExpressions?.objectMaxScreenWidthPercent ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.objectMaxScreenWidthPercent = v; else delete entity.varExpressions.objectMaxScreenWidthPercent; }}
+                                    type="number"
+                                    label="Choice Max Width (% of current screen width)"
+                                    placeholder="0 = off"
+                                />
+                                <VarField
+                                    bind:value={() => styling.objectMinHeight ?? 0, (v) => styling.objectMinHeight = v}
+                                    bind:expression={() => entity.varExpressions?.objectMinHeight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.objectMinHeight = v; else delete entity.varExpressions.objectMinHeight; }}
+                                    type="number"
+                                    label="Choice Min Height (px)"
+                                    placeholder="0 = off"
+                                />
+                                <VarField
+                                    bind:value={() => styling.objectMaxHeight ?? 0, (v) => styling.objectMaxHeight = v}
+                                    bind:expression={() => entity.varExpressions?.objectMaxHeight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.objectMaxHeight = v; else delete entity.varExpressions.objectMaxHeight; }}
+                                    type="number"
+                                    label="Choice Max Height (px)"
+                                    placeholder="0 = off"
+                                />
                                 <div class="col-12 px-3">Margin and Padding</div>
                                 <VarField
                                     bind:value={() => styling.objectMargin ?? 0, (v) => styling.objectMargin = v}

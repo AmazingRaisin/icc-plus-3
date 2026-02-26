@@ -136,6 +136,7 @@
         title: 'Warning',
         context: ''
     };
+    const defaultExportSiteTitle = 'ICC Remix 1';
     const slotsPerPage = 9;
     const totalSlots = 99;
 
@@ -148,6 +149,26 @@
     
     let valueTypeFiles: FileList | null = $state(null);
     let fileInput: HTMLInputElement;
+
+    function normalizeExportSiteTitle(value: unknown) {
+        const title = typeof value === 'string' ? value.trim() : '';
+        return title || defaultExportSiteTitle;
+    }
+
+    function escapeHtmlText(value: string) {
+        return value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function escapeHtmlAttr(value: string) {
+        return value
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
 
     function addImage(str: string, base64: string, imgMap: Map<string, string>, zip: JsZip) {
         const img = imgMap.get(base64);
@@ -162,6 +183,14 @@
     }
 
     function extractAndSeparateImages(tempApp: App, imgMap: Map<string, string>, zip: JsZip) {
+        if (tempApp.exportSiteFavicon && isDataURL(tempApp.exportSiteFavicon)) {
+            const mime = getMime(tempApp.exportSiteFavicon);
+            const ext = getExt(mime);
+            const path = `images/Favicon.${ext}`;
+
+            tempApp.exportSiteFavicon = addImage(path, tempApp.exportSiteFavicon, imgMap, zip);
+        }
+
         const stylingKeys = [
             ['backgroundImage', 'Bg'],
             ['rowBackgroundImage', 'RBg'],
@@ -483,6 +512,7 @@
             const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
             tempApp.version = appVersion;
             tempApp.exportMode = true;
+            tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
 
             const imgMap: Map<string, string> = new Map();
             extractAndSeparateImages(tempApp, imgMap, zip);
@@ -503,6 +533,15 @@
                 // Inject project data into index.html
                 // Escape </ sequences to prevent breaking out of script tag
                 let indexHtml = await indexFile.async('string');
+                indexHtml = indexHtml.replace(
+                    /<title>[\s\S]*?<\/title>/i,
+                    `<title>${escapeHtmlText(tempApp.exportSiteTitle)}</title>`
+                );
+                if (tempApp.exportSiteFavicon) {
+                    indexHtml = indexHtml.replace(/<link\b[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\s*/gi, '');
+                    const faviconTag = `<link rel="icon" href="${escapeHtmlAttr(tempApp.exportSiteFavicon)}">`;
+                    indexHtml = indexHtml.replace('</head>', `${faviconTag}\n</head>`);
+                }
                 const safeProjectData = projectData.replace(/<\//g, '<\\/');
                 const scriptTag = `<script>window.__CYOA_PROJECT__=${safeProjectData};<\/script>`;
                 indexHtml = indexHtml.replace('</head>', `${scriptTag}\n</head>`);

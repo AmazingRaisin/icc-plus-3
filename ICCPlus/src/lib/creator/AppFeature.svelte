@@ -9,22 +9,13 @@
     </Title>
     <Content>
         <div class="row p-2">
-            {#each featureMenuComponent as _undefined, i}
-                {#if i === 10}
-                    <div class="col-12 d-column justify-space-between pt-3">
-                        <p class="mb-3">{featureMenuComponent[i].text}</p>
-                        <Button onclickcapture={featureMenuComponent[i].action} variant="raised" >
-                            <Label>{featureMenuComponent[i].name}</Label>
-                        </Button>
-                    </div>
-                {:else}
-                    <div class="col-sm-6 col-12 d-column justify-space-between py-2">
-                        <p class="mb-3">{featureMenuComponent[i].text}</p>
-                        <Button onclickcapture={featureMenuComponent[i].action} variant="raised" >
-                            <Label>{featureMenuComponent[i].name}</Label>
-                        </Button>
-                    </div>
-                {/if}
+            {#each featureMenuComponent as feature, i}
+                <div class="{featureMenuComponent.length % 2 === 1 && i === featureMenuComponent.length - 1 ? 'col-12' : 'col-sm-6 col-12'} d-column justify-space-between py-2">
+                    <p class="mb-3">{feature.text}</p>
+                    <Button onclickcapture={feature.action} variant="raised" >
+                        <Label>{feature.name}</Label>
+                    </Button>
+                </div>
             {/each}
         </div>
     </Content>
@@ -56,6 +47,8 @@
     <AppCategories open={currentDialog === 'appGlobalRequirements'} onclose={() => (currentDialog = 'none')} type='globalReq' />
 {:else if currentDialog === 'appMusic'}
     <AppMusic open={currentDialog === 'appMusic'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appProjectName'}
+    <AppProjectName open={currentDialog === 'appProjectName'} onclose={() => (currentDialog = 'none')} />
 {/if}
 
 <script lang="ts">
@@ -71,6 +64,7 @@
     import AppDesignGroups from './Features/AppDesignGroups.svelte';
     import AppGlobalRequirements from './Features/AppGlobalRequirements.svelte';
     import AppMusic from './Features/AppMusic.svelte';
+    import AppProjectName from './Features/AppProjectName.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Button, { Label } from '@smui/button';
 
@@ -119,7 +113,11 @@
         action: () => { currentDialog = 'appMusic' },
         name: 'Manage Music & Sound Effects',
         text: 'Upload audio files for background music playlists and sound effects that can be triggered when choices are selected or deselected.'
+    }, {
+        action: () => { currentDialog = 'appProjectName' },
+        name: 'Set Project Name / Export Tab Title',
+        text: 'Sets the name used for the exported playable site browser tab. This cannot be empty.'
     }];
-    let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appMusic'>('none');
+    let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appMusic' | 'appProjectName'>('none');
 
 </script>

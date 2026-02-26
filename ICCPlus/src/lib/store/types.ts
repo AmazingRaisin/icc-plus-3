@@ -300,6 +300,7 @@ export type objectStyling = {
     objectTextPadding?: number,
     objectMinHeight?: number,
     objectMaxHeight?: number,
+    objectMaxScreenWidthPercent?: number,
     objectBorderStyle?: string,
     objectBorderWidth?: number,
     objectBorderIsOn?: boolean,
@@ -1268,6 +1269,8 @@ export type App = {
     cropperPosition: number,
     enableSearch: boolean,
     projectVersion?: string,
+    exportSiteTitle?: string,
+    exportSiteFavicon?: string,
     musicSettings?: MusicSettings,
     exportMode?: boolean
 } & DefaultSettings;

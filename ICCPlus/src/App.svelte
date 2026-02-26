@@ -8,7 +8,7 @@
         style="text-align: center"
     >
         <Title class="d-flex d-column" tabindex={0} autofocus>
-            <span class="main-title">Interactive CYOA Creator Plus 3</span>
+            <span class="main-title">Interactive CYOA Creator Remix 1</span>
             <span class="sub-title">Created by MeanDelay / Recreated by Wahaha303 / Remixed by hungrybularia</span>
             <span class="sub-title--version">v1.0.0</span>
             <span class="sub-title--date">Last Updated: {getDate('2026-02-25T12:00:00Z')}</span>

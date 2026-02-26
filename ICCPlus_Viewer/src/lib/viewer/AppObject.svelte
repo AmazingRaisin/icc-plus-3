@@ -1,5 +1,5 @@
 {#if isShown}
-    <div class={objectWidthClass()}>
+    <div class={objectWidthClass()} style={objectWidthClampStyle()}>
         <div class:fullHeight={fullHeight} class="d-flex">
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -745,6 +745,36 @@
         } else {
             return 'col-12';
         }
+    }
+
+    function widthClassToPercent(widthClass: string): number | undefined {
+        if (!widthClass) return;
+        for (const cls of widthClass.split(/\s+/)) {
+            if (!cls) continue;
+            switch (cls) {
+                case 'w-20': return 20;
+                case 'w-14': return 100 / 7;
+                case 'w-12': return 12.5;
+                case 'w-11': return 100 / 9;
+                case 'w-10': return 10;
+                case 'w-9': return 100 / 11;
+            }
+            const match = cls.match(/^col(?:-[a-z]+)?-(\d{1,2})$/);
+            if (match) {
+                const cols = Number(match[1]);
+                if (cols > 0 && cols <= 12) return cols / 12 * 100;
+            }
+        }
+    }
+
+    function objectWidthClampStyle() {
+        if (isSearch) return '';
+        const maxPct = Math.max(0, Number(objectStyle.objectMaxScreenWidthPercent ?? 0) || 0);
+        if (maxPct <= 0) return '';
+        const basePct = widthClassToPercent(objectWidthClass());
+        if (!basePct || maxPct >= basePct) return '';
+        const appliedPct = Number(Math.min(basePct, maxPct).toFixed(4));
+        return `flex: 0 0 ${appliedPct}% !important; max-width: ${appliedPct}% !important;`;
     }
 
     function activateObject(localChoice: Choice, localRow: Row, e?: MouseEvent, isManually: boolean = false) {

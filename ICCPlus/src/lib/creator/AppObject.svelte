@@ -1,5 +1,5 @@
 {#if bCreatorMode && (row.isEditModeOn || choice.isEditModeOn) && !row.isResultRow && !row.isGroupRow && !row.isInfoRow}
-    <div class={objectWidthClass()}>
+    <div class={objectWidthClass()} style={objectWidthClampStyle()}>
         <div bind:clientWidth={width} class:position-relative={app.useChoiceEditBtn && !row.isEditModeOn && choice.isEditModeOn} class="container-fluid gx-0">
             {#if app.useChoiceEditBtn && !row.isEditModeOn && choice.isEditModeOn}
                 <div class="choice-edit-button__edit-mode">
@@ -1052,7 +1052,7 @@
         </div>
     </div>
 {:else if !(bCreatorMode && row.isEditModeOn) && isShown}
-    <div class={objectWidthClass()}>
+    <div class={objectWidthClass()} style={objectWidthClampStyle()}>
         <div class:fullHeight={fullHeight} class:position-relative={(app.useChoiceEditBtn || choice.isFreeFormChoice) && !row.isResultRow && !row.isGroupRow} class="d-flex">
             {#if (app.useChoiceEditBtn || choice.isFreeFormChoice) && !row.isResultRow && !row.isGroupRow && bCreatorMode}
                 <div class="choice-edit-button">
@@ -1066,7 +1066,7 @@
                     {#if choice.isFreeFormChoice && choice.freeFormData}
                         <FreeFormViewer data={choice.freeFormData} overlay={true} />
                     {/if}
-                    <div class="d-column w-100 p-0 align-items-center" style="{objectFilter}{choice.isFreeFormChoice && choice.freeFormData ? ' position: relative; z-index: 1; background: transparent;' : ''}">
+                    <div class="d-column w-100 p-0 align-items-center" style="{sAddons ? objectFilter : ''}{choice.isFreeFormChoice && choice.freeFormData ? ' position: relative; z-index: 1; background: transparent;' : ''}">
                         {#if row.resultShowRowTitle}
                             {#key oriTitleKey}
                                 <div class="col-12" style={scoreText}>
@@ -1165,7 +1165,7 @@
                         {#if choice.isFreeFormChoice && choice.freeFormData}
                             <FreeFormViewer data={choice.freeFormData} overlay={true} />
                         {/if}
-                        <div class="row g-0" style="{objectFilter}{choice.isFreeFormChoice ? ' position: relative; z-index: 1; background: transparent;' : ''}">
+                        <div class="row g-0" style="{sAddons ? objectFilter : ''}{choice.isFreeFormChoice ? ' position: relative; z-index: 1; background: transparent;' : ''}">
                             <div class="col p-0 text-center" style="max-width: {choiceImageBoxWidth}%">
                                 {#if choice.image && !row.objectImageRemoved}
                                     {#if choice.imageSourceTooltip}
@@ -1253,7 +1253,7 @@
                         {#if choice.isFreeFormChoice && choice.freeFormData}
                             <FreeFormViewer data={choice.freeFormData} overlay={true} />
                         {/if}
-                        <div class="row g-0" style="{objectFilter}{choice.isFreeFormChoice ? ' position: relative; z-index: 1; background: transparent;' : ''}">
+                        <div class="row g-0" style="{sAddons ? objectFilter : ''}{choice.isFreeFormChoice ? ' position: relative; z-index: 1; background: transparent;' : ''}">
                             <div class="col p-0 text-center" style="max-width: {100 - choiceImageBoxWidth}%">
                                 {#if choice.title !== '' && !row.objectTitleRemoved}
                                     {#key choiceTitleKey}<h2 class="mb-0" style={objectTitle}>{@html DOMPurify.sanitize(choiceTitleKey, sanitizeArg)}</h2>{/key}
@@ -2361,7 +2361,12 @@
                     filters.sepia = ` sepia(${filterStyle.selFilterGray}%)`;
                 }
                 if (filterStyle.selBgColorIsOn) {
-                    bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.selFilterBgColor)};`;
+                    const overlayColor = hexToRgba(filterStyle.selFilterBgColor);
+                    if (filterStyle.selOverlayOnImage) {
+                        bgStyles.bgColor = `--choice-overlay-color: ${overlayColor};`;
+                    } else {
+                        bgStyles.bgColor = `background-color: ${overlayColor};`;
+                    }
                 }
                 if (objectStyle.objectGradientIsOn) {
                     bgStyles.bgImage = `background-image: linear-gradient(${objectStyle.objectGradientOnSelect});`;
@@ -2430,7 +2435,12 @@
                 filters.sepia = ` sepia(${filterStyle.reqFilterGray}%)`;
             }
             if (filterStyle.reqBgColorIsOn) {
-                bgStyles.bgColor = `background-color: ${hexToRgba(filterStyle.reqFilterBgColor)};`;
+                const overlayColor = hexToRgba(filterStyle.reqFilterBgColor);
+                if (filterStyle.reqOverlayOnImage) {
+                    bgStyles.bgColor = `--choice-overlay-color: ${overlayColor};`;
+                } else {
+                    bgStyles.bgColor = `background-color: ${overlayColor};`;
+                }
             }
             if (objectStyle.objectGradientIsOn) {
                 bgStyles.bgImage = `background-image: linear-gradient(${objectStyle.objectGradientOnReq});`;
@@ -2460,6 +2470,36 @@
         } else {
             return 'col-12';
         }
+    }
+
+    function widthClassToPercent(widthClass: string): number | undefined {
+        if (!widthClass) return;
+        for (const cls of widthClass.split(/\s+/)) {
+            if (!cls) continue;
+            switch (cls) {
+                case 'w-20': return 20;
+                case 'w-14': return 100 / 7;
+                case 'w-12': return 12.5;
+                case 'w-11': return 100 / 9;
+                case 'w-10': return 10;
+                case 'w-9': return 100 / 11;
+            }
+            const match = cls.match(/^col(?:-[a-z]+)?-(\d{1,2})$/);
+            if (match) {
+                const cols = Number(match[1]);
+                if (cols > 0 && cols <= 12) return cols / 12 * 100;
+            }
+        }
+    }
+
+    function objectWidthClampStyle() {
+        if (isSearch) return '';
+        const maxPct = Math.max(0, Number(objectStyle.objectMaxScreenWidthPercent ?? 0) || 0);
+        if (maxPct <= 0) return '';
+        const basePct = widthClassToPercent(objectWidthClass());
+        if (!basePct || maxPct >= basePct) return '';
+        const appliedPct = Number(Math.min(basePct, maxPct).toFixed(4));
+        return `flex: 0 0 ${appliedPct}% !important; max-width: ${appliedPct}% !important;`;
     }
 
     function toggleAutoActive() {
