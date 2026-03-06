@@ -97,11 +97,13 @@
                 </div>
             </div>
             <div class="row gy-2">
-                <div class="col-12">
-                    <Button onclickcapture={() => currentDialog = 'appBuildForm'} variant="raised" >
-                        <Label>Open Build Form</Label>
-                    </Button>
-                </div>
+                {#if canShowBuildFormButton}
+                    <div class="col-12">
+                        <Button onclickcapture={() => currentDialog = 'appBuildForm'} variant="raised" >
+                            <Label>Open Build Form</Label>
+                        </Button>
+                    </div>
+                {/if}
             </div>
         </Content>
         <Actions>
@@ -129,7 +131,7 @@
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield';
     import AppBuildForm from './AppBuildForm.svelte';
-	import { buildAutoSaveSlot, buildSaveSlots, saveToSlot, deleteSlot, getSelectedObjectId, loadActivated, oldSaveSlots, snackbarVariables, loadFromSlot } from '$lib/store/store.svelte';
+	import { app as appRaw, buildAutoSaveSlot, buildSaveSlots, saveToSlot, deleteSlot, getExpressionProxy, getSelectedObjectId, loadActivated, oldSaveSlots, snackbarVariables, loadFromSlot } from '$lib/store/store.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
@@ -149,6 +151,28 @@
     let legacySlots = $derived(Array.from({ length: pageEnd - pageStart + 1}, (_, i) => oldSaveSlots[pageStart + i]));
     let isLegacy = $state(false);
     let pageNum = $derived((currentPage - 1) * 9);
+    let app = $derived(getExpressionProxy(appRaw));
+    let canShowBuildFormButton = $derived.by(() => {
+        if (!app.importedChoicesIsOpen) return false;
+
+        let requiredCount = 0;
+        let activeCount = 0;
+
+        for (const sourceRows of [app.rows ?? [], app.backpack ?? []]) {
+            for (const row of sourceRows) {
+                for (const choice of row?.objects ?? []) {
+                    if (choice.buildFormBtnRequirement) {
+                        requiredCount += 1;
+                        if (choice.isActive) {
+                            activeCount += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        return requiredCount === 0 || requiredCount === activeCount;
+    });
 
     async function loadApp(index: number) {
         const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;

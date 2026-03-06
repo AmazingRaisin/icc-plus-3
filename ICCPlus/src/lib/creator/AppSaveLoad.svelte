@@ -182,6 +182,47 @@
         }
     }
 
+    function normalizePrivateStylingFlags(tempApp: App) {
+        const normalizeEntity = (entity: any, isRow: boolean) => {
+            if (!entity || !entity.isPrivateStyling) return;
+            entity.privateFilterIsOn = !!entity.privateFilterIsOn;
+            entity.privateTextIsOn = !!entity.privateTextIsOn;
+            entity.privateObjectImageIsOn = !!entity.privateObjectImageIsOn;
+            entity.privateObjectIsOn = !!entity.privateObjectIsOn;
+            entity.privateAddonImageIsOn = !!entity.privateAddonImageIsOn;
+            entity.privateAddonIsOn = !!entity.privateAddonIsOn;
+            entity.privateBackgroundIsOn = !!entity.privateBackgroundIsOn;
+            entity.privateMultiChoiceIsOn = !!entity.privateMultiChoiceIsOn;
+            if (isRow) {
+                entity.privateRowImageIsOn = !!entity.privateRowImageIsOn;
+                entity.privateRowIsOn = !!entity.privateRowIsOn;
+            }
+        };
+
+        const normalizeChoiceTree = (choice: any) => {
+            normalizeEntity(choice, false);
+            if (!choice?.addons || !Array.isArray(choice.addons)) return;
+            for (let i = 0; i < choice.addons.length; i++) {
+                normalizeEntity(choice.addons[i], false);
+            }
+        };
+
+        const normalizeRows = (rows: any[] | undefined) => {
+            if (!rows || !Array.isArray(rows)) return;
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                normalizeEntity(row, true);
+                if (!row?.objects || !Array.isArray(row.objects)) continue;
+                for (let j = 0; j < row.objects.length; j++) {
+                    normalizeChoiceTree(row.objects[j]);
+                }
+            }
+        };
+
+        normalizeRows(tempApp.rows);
+        normalizeRows(tempApp.backpack);
+    }
+
     function extractAndSeparateImages(tempApp: App, imgMap: Map<string, string>, zip: JsZip) {
         if (tempApp.exportSiteFavicon && isDataURL(tempApp.exportSiteFavicon)) {
             const mime = getMime(tempApp.exportSiteFavicon);
@@ -471,6 +512,7 @@
             const imgMap: Map<string, string> = new Map();
 
             tempApp.version = appVersion;
+            normalizePrivateStylingFlags(tempApp);
             extractAndSeparateImages(tempApp, imgMap, zip);
 
             const saveData = JSON.stringify(tempApp);
@@ -513,6 +555,7 @@
             tempApp.version = appVersion;
             tempApp.exportMode = true;
             tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
+            normalizePrivateStylingFlags(tempApp);
 
             const imgMap: Map<string, string> = new Map();
             extractAndSeparateImages(tempApp, imgMap, zip);
@@ -521,17 +564,10 @@
             const projectBlob = new Blob([projectData], { type: 'application/json' });
             zip.file('project.json', projectBlob);
 
-            // Patch the ZIP so the site works when opened from file:// protocol.
-            // ES modules don't work from file:// due to CORS restrictions,
-            // so we rewrite core.js to use only the legacy (SystemJS) build.
-            // SystemJS loads scripts via <script> tags which work on file://.
-            // We also patch SystemJS to not set crossOrigin on file:// (which
-            // would force CORS mode and block script loading).
             const indexFile = zip.file('index.html');
-            const coreFile = zip.file('js/core.js');
-            if (indexFile && coreFile) {
-                // Inject project data into index.html
-                // Escape </ sequences to prevent breaking out of script tag
+            if (indexFile) {
+                // Inject project data into index.html.
+                // Escape </ sequences to prevent breaking out of script tag.
                 let indexHtml = await indexFile.async('string');
                 indexHtml = indexHtml.replace(
                     /<title>[\s\S]*?<\/title>/i,
@@ -546,67 +582,12 @@
                 const scriptTag = `<script>window.__CYOA_PROJECT__=${safeProjectData};<\/script>`;
                 indexHtml = indexHtml.replace('</head>', `${scriptTag}\n</head>`);
                 zip.file('index.html', indexHtml);
-
-                // Rewrite core.js to use only the legacy build path
-                let coreJs = await coreFile.async('string');
-
-                // Extract stylesheet link additions from core.js (skip modulepreload)
-                const cssLines: string[] = [];
-                const linkRegex = /add\('link',\s*\{[^}]+\}\);/g;
-                let linkMatch;
-                while ((linkMatch = linkRegex.exec(coreJs)) !== null) {
-                    if (linkMatch[0].includes('modulepreload')) continue;
-                    // Remove crossorigin attribute
-                    cssLines.push(linkMatch[0].replace(/,?\s*crossorigin:\s*'[^']*'/, ''));
-                }
-                const cssSection = cssLines.join('\n') + '\n';
-
-                // Extract legacy script paths
-                const polyfillMatch = coreJs.match(/polyfillScript\.src\s*=\s*basePath\s*\+\s*'([^']+)'/);
-                const entryMatch = coreJs.match(/var entrySrc\s*=\s*basePath\s*\+\s*'([^']+)'/);
-
-                if (polyfillMatch && entryMatch) {
-                    // Keep basePath calculation and add() helper
-                    const helperEnd = coreJs.indexOf("add('link'");
-
-                    // Rebuild: helper + CSS links + polyfills + legacy SystemJS load
-                    // On file://, SystemJS adds crossOrigin="anonymous" to script tags
-                    // which forces CORS mode and blocks loading. We patch createScript
-                    // to remove crossOrigin when running from file://.
-                    coreJs = coreJs.substring(0, helperEnd)
-                        + cssSection
-                        + `add('script', { src: basePath + 'js/polyfills.js' });\n`
-                        + `(function() {\n`
-                        + `    var s = document.createElement('script');\n`
-                        + `    s.src = basePath + '${polyfillMatch[1]}';\n`
-                        + `    s.onload = function() {\n`
-                        + `        var proto = Object.getPrototypeOf(System);\n`
-                        + `        var orig = proto.createScript;\n`
-                        + `        proto.createScript = function(url) {\n`
-                        + `            var el = orig.call(this, url);\n`
-                        + `            el.removeAttribute('crossorigin');\n`
-                        + `            return el;\n`
-                        + `        };\n`
-                        + `        var entrySrc = basePath + '${entryMatch[1]}';\n`
-                        + `        function tryImport(retries) {\n`
-                        + `            if (window.System && typeof window.System.import === 'function') {\n`
-                        + `                window.System.import(entrySrc);\n`
-                        + `            } else if (retries > 0) {\n`
-                        + `                setTimeout(function() { tryImport(retries - 1); }, 100);\n`
-                        + `            }\n`
-                        + `        }\n`
-                        + `        tryImport(100);\n`
-                        + `    };\n`
-                        + `    document.head.appendChild(s);\n`
-                        + `})();\n`;
-
-                    zip.file('js/core.js', coreJs);
-                }
             }
 
             if (includeSaveData) {
                 const editorApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
                 editorApp.version = appVersion;
+                normalizePrivateStylingFlags(editorApp);
                 const editorData = JSON.stringify(editorApp);
                 const editorBlob = new Blob([editorData], { type: 'application/json' });
                 zip.file('project-editor.json', editorBlob);
@@ -688,6 +669,7 @@
         app.activated = getSelectedObjectId().split(',');
         const tempApp = JSON.parse(JSON.stringify(app));
         tempApp.version = appVersion;
+        normalizePrivateStylingFlags(tempApp);
 
         const saveData = JSON.stringify(tempApp);
         const blob = new Blob([saveData], { type: 'application/json' });
@@ -708,6 +690,7 @@
         app.activated = getSelectedObjectId().split(',');
         const tempApp = JSON.parse(JSON.stringify(app));
         tempApp.version = appVersion;
+        normalizePrivateStylingFlags(tempApp);
 
         const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;
         const userLocale = navigator.language;

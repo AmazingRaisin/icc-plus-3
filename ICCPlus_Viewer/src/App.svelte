@@ -7,7 +7,7 @@
 <script lang="ts">
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
-    import { app, AppSchema, bgmPlayer, currentTheme, initBuildSaves, initializeApp, removeNulls, snackbarVariables, isMediaSupport } from '$lib/store/store.svelte';
+    import { app, AppSchema, bgmPlayer, currentTheme, initBuildSaves, initializeApp, removeNulls, snackbarVariables, isMediaSupport, applyThemeVariables } from '$lib/store/store.svelte';
     import { onDestroy, onMount } from 'svelte';
 
     const loadingMessage = $state('Loading');
@@ -59,6 +59,9 @@
                 themeDarkLink.media = 'not all';
             }
         }
+
+        currentTheme.value = t === 'dark' ? 'dark' : 'light';
+        applyThemeVariables(currentTheme.value);
 	}
 
     async function loadImagesSequentially(images: Set<string>) {

@@ -79,6 +79,15 @@
         align-items: flex-start;
         gap: 4px;
         width: 100%;
+        min-width: 0;
+    }
+    .color-picker-row :global(.wrapper) {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0;
+        box-sizing: border-box;
     }
     .var-toggle-btn {
         display: flex;
@@ -119,6 +128,8 @@
         outline: none;
     }
     .color-picker-row :global(.color-picker) {
-        flex: 1;
+        flex: 1 1 auto;
+        max-width: 100%;
+        min-width: 0;
     }
 </style>

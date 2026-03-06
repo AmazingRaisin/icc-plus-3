@@ -292,22 +292,41 @@ img {
     justify-content: space-between;
 }
 .pointbar-center--creator {
-    flex: 1 0 auto !important;
-    max-width: calc(90vw - 152px);
+    display: flex;
+    align-items: center;
+    flex: 1 1 0 !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     white-space: nowrap;
     padding: 0;
-    justify-content: space-around;
+    justify-content: flex-start;
 }
 .pointbar-center--viewer {
-    flex: 1 0 auto !important;
-    max-width: calc(90vw - 96px);
+    display: flex;
+    align-items: center;
+    flex: 1 1 0 !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     white-space: nowrap;
     padding: 0;
-    justify-content: space-around;
+    justify-content: flex-start;
+}
+.pointbar-side-slot {
+    flex: 0 1 48px !important;
+    width: 48px;
+    max-width: 48px;
+    min-width: 0;
+    overflow: hidden;
+}
+.pointbar-point-item {
+    flex: 0 0 auto;
+    min-width: 0;
 }
 .pointbar-icons {
     font-size: 32px;
@@ -989,6 +1008,26 @@ td, th {
 .mdc-select:not(.mdc-select--disabled) .mdc-select__icon {
     color: var(--app-text-secondary, rgba(0, 0, 0, 0.54)) !important;
 }
+/* Native select/options used by VarField and a few custom editors */
+select {
+    color: var(--app-text, rgba(0, 0, 0, 0.87));
+    background-color: var(--app-input-bg, #f5f5f5);
+    color-scheme: var(--app-native-option-scheme, light);
+}
+select option {
+    color: var(--app-native-option-text, var(--app-option-active-text, #111)) !important;
+    background-color: var(--app-native-option-bg, #fff) !important;
+}
+select option:hover,
+select option:focus,
+select option:active {
+    background-color: var(--app-option-active-bg, var(--app-input-hover-bg, #ececec));
+    color: var(--app-option-active-text, #111) !important;
+}
+select option:checked {
+    background-color: var(--app-native-option-bg, #fff) !important;
+    color: var(--app-native-option-text, var(--app-option-active-text, #111)) !important;
+}
 /* Icon buttons (e.g. trash can icon next to inputs) */
 .mdc-icon-button:not(:disabled) {
     color: var(--app-text, inherit) !important;
@@ -1000,18 +1039,126 @@ td, th {
 .mdc-menu-surface {
     background-color: var(--app-card-bg, #fff) !important;
 }
+.mdc-menu,
+.mdc-select__menu,
+.mdc-menu .mdc-deprecated-list,
+.mdc-menu .mdc-list,
+.mdc-select__menu .mdc-deprecated-list,
+.mdc-select__menu .mdc-list,
+.mdc-menu-surface .mdc-deprecated-list,
+.mdc-menu-surface .mdc-list {
+    --mdc-ripple-color: transparent !important;
+    --mdc-ripple-hover-opacity: 0 !important;
+    --mdc-ripple-focus-opacity: 0 !important;
+    --mdc-ripple-selected-opacity: 0 !important;
+    --mdc-ripple-activated-opacity: 0 !important;
+}
 .mdc-menu .mdc-deprecated-list-item,
 .mdc-menu .mdc-list-item,
 .mdc-select__menu .mdc-deprecated-list-item,
-.mdc-select__menu .mdc-list-item {
+.mdc-select__menu .mdc-list-item,
+.mdc-menu-surface .mdc-deprecated-list-item,
+.mdc-menu-surface .mdc-list-item {
+    --mdc-ripple-color: transparent !important;
+    --mdc-ripple-hover-opacity: 0 !important;
+    --mdc-ripple-focus-opacity: 0 !important;
+    --mdc-ripple-selected-opacity: 0 !important;
+    --mdc-ripple-activated-opacity: 0 !important;
     color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
     background-color: transparent !important;
 }
 .mdc-menu .mdc-deprecated-list-item:hover,
 .mdc-menu .mdc-list-item:hover,
 .mdc-select__menu .mdc-deprecated-list-item:hover,
-.mdc-select__menu .mdc-list-item:hover {
+.mdc-select__menu .mdc-list-item:hover,
+.mdc-menu-surface .mdc-deprecated-list-item:hover,
+.mdc-menu-surface .mdc-list-item:hover {
     background-color: var(--app-input-bg, rgba(0, 0, 0, 0.04)) !important;
+}
+/* Select/menu item state-layer in dark mode can render white and wash out labels. */
+.mdc-menu .mdc-deprecated-list-item::before,
+.mdc-menu .mdc-list-item::before,
+.mdc-select__menu .mdc-deprecated-list-item::before,
+.mdc-select__menu .mdc-list-item::before,
+.mdc-menu-surface .mdc-deprecated-list-item::before,
+.mdc-menu-surface .mdc-list-item::before,
+.mdc-menu .mdc-deprecated-list-item__ripple::before,
+.mdc-menu .mdc-deprecated-list-item__ripple::after,
+.mdc-menu .mdc-list-item__ripple::before,
+.mdc-menu .mdc-list-item__ripple::after,
+.mdc-select__menu .mdc-deprecated-list-item__ripple::before,
+.mdc-select__menu .mdc-deprecated-list-item__ripple::after,
+.mdc-select__menu .mdc-list-item__ripple::before,
+.mdc-select__menu .mdc-list-item__ripple::after,
+.mdc-menu-surface .mdc-deprecated-list-item__ripple::before,
+.mdc-menu-surface .mdc-deprecated-list-item__ripple::after,
+.mdc-menu-surface .mdc-list-item__ripple::before,
+.mdc-menu-surface .mdc-list-item__ripple::after {
+    background-color: transparent !important;
+    opacity: 0 !important;
+}
+.mdc-menu .mdc-deprecated-list-item:hover,
+.mdc-menu .mdc-list-item:hover,
+.mdc-select__menu .mdc-deprecated-list-item:hover,
+.mdc-select__menu .mdc-list-item:hover,
+.mdc-menu-surface .mdc-deprecated-list-item:hover,
+.mdc-menu-surface .mdc-list-item:hover,
+.mdc-menu .mdc-deprecated-list-item:focus,
+.mdc-menu .mdc-list-item:focus,
+.mdc-select__menu .mdc-deprecated-list-item:focus,
+.mdc-select__menu .mdc-list-item:focus,
+.mdc-menu-surface .mdc-deprecated-list-item:focus,
+.mdc-menu-surface .mdc-list-item:focus {
+    background-color: var(--app-option-active-bg, var(--app-input-hover-bg, rgba(0, 0, 0, 0.08))) !important;
+    color: var(--app-option-active-text, var(--app-text, rgba(0, 0, 0, 0.87))) !important;
+}
+.mdc-menu .mdc-deprecated-list-item--selected,
+.mdc-menu .mdc-list-item--selected,
+.mdc-select__menu .mdc-deprecated-list-item--selected,
+.mdc-select__menu .mdc-list-item--selected,
+.mdc-menu .mdc-list-item--activated,
+.mdc-select__menu .mdc-list-item--activated,
+.mdc-menu-surface .mdc-deprecated-list-item--selected,
+.mdc-menu-surface .mdc-list-item--selected,
+.mdc-menu-surface .mdc-list-item--activated {
+    background-color: transparent !important;
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
+}
+.mdc-menu .mdc-deprecated-list-item:hover .mdc-deprecated-list-item__text,
+.mdc-menu .mdc-list-item:hover .mdc-list-item__primary-text,
+.mdc-select__menu .mdc-deprecated-list-item:hover .mdc-deprecated-list-item__text,
+.mdc-select__menu .mdc-list-item:hover .mdc-list-item__primary-text,
+.mdc-menu-surface .mdc-deprecated-list-item:hover .mdc-deprecated-list-item__text,
+.mdc-menu-surface .mdc-list-item:hover .mdc-list-item__primary-text,
+.mdc-menu .mdc-deprecated-list-item:focus .mdc-deprecated-list-item__text,
+.mdc-menu .mdc-list-item:focus .mdc-list-item__primary-text,
+.mdc-select__menu .mdc-deprecated-list-item:focus .mdc-deprecated-list-item__text,
+.mdc-select__menu .mdc-list-item:focus .mdc-list-item__primary-text,
+.mdc-menu-surface .mdc-deprecated-list-item:focus .mdc-deprecated-list-item__text,
+.mdc-menu-surface .mdc-list-item:focus .mdc-list-item__primary-text {
+    color: var(--app-option-active-text, var(--app-text, rgba(0, 0, 0, 0.87))) !important;
+}
+.mdc-menu .mdc-deprecated-list-item:hover *,
+.mdc-menu .mdc-list-item:hover *,
+.mdc-select__menu .mdc-deprecated-list-item:hover *,
+.mdc-select__menu .mdc-list-item:hover *,
+.mdc-menu-surface .mdc-deprecated-list-item:hover *,
+.mdc-menu-surface .mdc-list-item:hover *,
+.mdc-menu .mdc-deprecated-list-item:focus *,
+.mdc-menu .mdc-list-item:focus *,
+.mdc-select__menu .mdc-deprecated-list-item:focus *,
+.mdc-select__menu .mdc-list-item:focus *,
+.mdc-menu-surface .mdc-deprecated-list-item:focus *,
+.mdc-menu-surface .mdc-list-item:focus * {
+    color: var(--app-option-active-text, var(--app-text, rgba(0, 0, 0, 0.87))) !important;
+}
+.mdc-menu .mdc-deprecated-list-item--selected .mdc-deprecated-list-item__text,
+.mdc-menu .mdc-list-item--selected .mdc-list-item__primary-text,
+.mdc-select__menu .mdc-deprecated-list-item--selected .mdc-deprecated-list-item__text,
+.mdc-select__menu .mdc-list-item--selected .mdc-list-item__primary-text,
+.mdc-menu .mdc-list-item--activated .mdc-list-item__primary-text,
+.mdc-select__menu .mdc-list-item--activated .mdc-list-item__primary-text {
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
 }
 /* Non-deprecated list items */
 .mdc-list-item {

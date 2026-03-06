@@ -1,0 +1,51 @@
+# How To Use the Editor UI
+
+Now before we move onto the nitty-gritty parts of the editor, we should first discuss the layout of the UI.
+
+---
+
+# Sidebar Buttons
+
+## Top Buttons
+
+The sidebar on the left was already discussed on the previous page. It holds the elements that can be added to your CYOA. However, it also holds a few useful buttons to get to other sections of the editor.
+
+![Sidebar buttons](../media/ui/sidebar_buttons.png)
+
+Starting from the top left and going to the right.
+
+1. **Back Button** - takes you back to the main screen of the editor where you can use the editor and read this documentation.  
+2. **Search Menu Button** - lets you search your CYOA for content that you have added.  
+3. **Additional Dropdown Button** - contains the following sub-buttons when clicked: **Open Row List**, **ID/Title List**, **Viewer Mode**. "Open Row List" and "ID/Title List" are just menus to show list information about your CYOA, like a summary basically. "Viewer Mode" enables the editor layout for your CYOA to act similar to the viewer. This means, rows that do not meet requirements become invisible, and hidden elements also become invisibile.
+4. **Features Menu Button** - Opens the features menu where you can set various settings for your CYOA.  
+5. **Global Design Menu Button** - Opens the design menu which allows you to tweak the default styling for your CYOA.
+
+---
+
+Starting from the bottom left and going to the right.
+
+1. **Save Menu Button** - Opens a menu allowing you to save your CYOA or export it as a playable site.  
+2. **Editor Theme Button** - Swaps the editor theme from lightmode to darkmode.  
+3. **Editor Settings Menu Button** - Allows you to alter the editor itself rather than your CYOA. Most options in here will not need to be tweaked usually.  
+4. **Full Preview Button** - Toggles 'full preview' mode, in which the layout section emulates a full-sized screen. Allows you to view what your CYOA will look like on a normal screen without needing to swap over to the viewer.  
+5. **Clear Selections Button** - Unselects choices you have selected inside the editor.
+
+---
+
+## Bottom Buttons
+
+The two buttons on the bottom are the 'Build Form' button and 'Backpack' button. I have no idea what these do since I never use them, but there is information about them in the original ICC tutorial if you are curious what they do.
+
+---
+
+# Sliding Panel
+
+On the right you may notice a bar with 3 dots on it. This bar is draggable, allowing you to emulate what your CYOA will look like when the screen/browser width shrinks.
+
+This is useful to styling your CYOA for both desktop and mobile devices without needing to actually change the size of your broswer window manually.
+
+Here is an example of a CYOA going from 'full screen' to a smaller screen using the sliding bar:
+
+![Sliding Big](../media/ui/big.png)
+
+![Sliding Small](../media/ui/small.png)

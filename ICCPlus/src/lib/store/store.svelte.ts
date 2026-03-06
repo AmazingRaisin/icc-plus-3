@@ -1,5 +1,5 @@
 import { get, readable, writable } from 'svelte/store';
-import type { App, RowDesignGroup, ObjectDesignGroup, Group, Row, Choice, PointType, GlobalRequirement, Word, Variable, Requireds, Score, ActivatedMap, ChoiceMap, BgmPlayer, SaveSlot, Discount, TempScore, DlgVariables, SnackBarVariables, Addon, ViewerSetting, MenuVariables, ExprNode, Category, MusicPlayer, ChoiceOptions, WordDialog, ImgDialog, SelectableAddon, MDObject, RequirementScript, VariableModification } from './types';
+import type { App, RowDesignGroup, ObjectDesignGroup, Group, Row, Choice, PointType, GlobalRequirement, Word, Variable, Requireds, Score, ActivatedMap, ChoiceMap, BgmPlayer, SaveSlot, Discount, TempScore, DlgVariables, SnackBarVariables, Addon, ViewerSetting, MenuVariables, ExprNode, Category, MusicPlayer, ChoiceOptions, WordDialog, ImgDialog, SelectableAddon, MDObject, RequirementScript, VariableModification, BatchVariableModification, BatchVariableModificationGroup } from './types';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { z } from 'zod';
 import JSZip from 'jszip';
@@ -20,6 +20,7 @@ register('clamp', (val: number, min: number, max: number) => Math.min(Math.max(v
 
 export const appVersion = '2.8.4';
 export const defaultExportSiteTitle = 'ICC Remix 1';
+export const defaultReselectDepth = 3;
 function normalizeExportSiteTitle(value: unknown): string {
     const title = typeof value === 'string' ? value.trim() : '';
     return title || defaultExportSiteTitle;
@@ -221,6 +222,7 @@ export const backgroundStyling = {
     objectBgColor: '#FFFFFFFF',
     isBackgroundRepeat: false,
     isBackgroundFitIn: false,
+    isBackgroundDynamicFollow: false,
     backgroundImage: '',
     isRowBackgroundRepeat: false,
     isRowBackgroundFitIn: false,
@@ -362,6 +364,23 @@ export const rowStyling = {
     rowDropShadowColor: 'grey',
     rowButtonXPadding: 0,
     rowButtonYPadding: 0,
+    rowButtonTextSize: 100,
+    rowButtonTextColorIsOn: false,
+    rowButtonTextColor: '#FFFFFF',
+    rowButtonBgColorIsOn: false,
+    rowButtonBgColor: '#6200EE',
+    rowButtonBackgroundImage: '',
+    rowButtonBackgroundRepeat: false,
+    rowButtonBackgroundFitIn: false,
+    rowButtonBorderRadiusTopLeft: 0,
+    rowButtonBorderRadiusTopRight: 0,
+    rowButtonBorderRadiusBottomRight: 0,
+    rowButtonBorderRadiusBottomLeft: 0,
+    rowButtonBorderRadiusIsPixels: true,
+    rowButtonBorderStyle: 'solid',
+    rowButtonBorderWidth: 1,
+    rowButtonBorderIsOn: false,
+    rowButtonBorderColor: '#000000',
     rowDropShadowIsOn: false,
     rowUseBoxShadowIsOn: false,
     rowBorderRadiusTopLeft: 0,
@@ -460,6 +479,25 @@ export const multiChoiceStyling = {
 export const pointBarStyling = {
     barTextPadding: 17,
     barTextMargin: 0,
+    barContentOffsetIsOn: false,
+    barContentOffsetY: 0,
+    barBgOffsetIsOn: false,
+    barBgOffsetY: 0,
+    barHeight: 56,
+    barScaleWithViewport: false,
+    barContentScaleWithViewport: false,
+    barContentViewScaleWithViewport: false,
+    barContentViewScaleMultiplier: 1,
+    barPointBoxJustify: 'space-around',
+    barTextAdvancedStylingIsOn: false,
+    barTextOutlineIsOn: false,
+    barTextOutlineWidth: 1,
+    barTextOutlineColor: '#000000FF',
+    barTextShadowIsOn: false,
+    barTextShadowX: 1,
+    barTextShadowY: 1,
+    barTextShadowBlur: 2,
+    barTextShadowColor: '#00000080',
     customBarTextFont: false,
     barTextFont: 'Times New Roman',
     barPadding: 0,
@@ -468,6 +506,7 @@ export const pointBarStyling = {
     barTextColor: '#000000',
     barPointPos: '#FF0000FF',
     barPointNeg: '#FF0000FF',
+    barPointIconInPointBoxIsOn: false,
     barIconColor: '#0000008A',
     barBackgroundColor: '#FFFFFFFF',
     barBgNineSliceIsOn: false,
@@ -557,7 +596,7 @@ export const backpackStyling = {
     backpackBgNineBottomRightImage: '',
     backPackWidth: 1400
 }
-export const selectableAddonItems = ['isSelectable', 'scores', 'multipleUseVariable', 'hideMultipleCounter', 'allowSelectByClick', 'hideCounterUntilSelect', 'isSelectableMultiple', 'isMultipleUseVariable', 'multipleScoreId', 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'isNotSelectable', 'requireFulfillableScore', 'selectOnce', 'notDeselectedByClean', 'isNotResult', 'isImageUpload', 'cleanACtivatedOnSelect', 'activateOtherChoice', 'isNotDeactivate', 'isAllowDeselect', 'activateAfterReset', 'isActivateRandom', 'numActivateRandom', 'activateThisChoice', 'isNotActiveUnselectable', 'deactivateOtherChoice', 'deactivateThisChoice', 'discountOther', 'discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountRows', 'discountChoices', 'discountGroups', 'discountPointTypes', 'discountOperator', 'discountValue', 'stackableDiscount', 'useDiscountCount', 'discountCount', 'numDiscountChoices', 'appliedDisChoices', 'duplicateRow', 'dRowAddSufReq', 'dRowAddSufFunc', 'duplicateRowId', 'duplicateRowPlace', 'isContentHidden', 'hiddenContentsRow', 'hiddenContentsType', 'addToAllowChoice', 'idOfAllowChoice', 'numbAddToAllowChoice', 'showAllAddons', 'changeTemplates', 'changeAddonTemplate', 'changeWidth', 'changeTemplatesList', 'changeToThisTemplate', 'changeWidthList', 'changeToThisWidth', 'defaultTemplate', 'defaultWidth', 'scrollToRow', 'scrollToObject', 'scrollObjectId', 'scrollRowId', 'changePointBar', 'changeBarBgColorIsOn', 'changeBarTextColorIsOn', 'changeBarIconColorIsOn', 'changedBarBgColor', 'changedBarTextColor', 'changedBarIconColor', 'changeBackground', 'changeBgImage', 'changedBgColorCode', 'bgImage', 'setBgmIsOn', 'bgmId', 'bgmFadeIn', 'bgmFadeOut', 'bgmFadeInSec', 'bgmFadeOutSec', 'bgmNoLoop', 'muteBgm', 'useAudioURL', 'isFadeTransition', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeInTransitionTime', 'fadeOutTransitionTime', 'multiplyPointtypeIsOn', 'pointTypeToMultiply', 'multiplyWithThis', 'multiplyPointtypeIsId', 'dividePointtypeIsOn', 'pointTypeToDivide', 'divideWithThis', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'isChangeVariables', 'changedVariables', 'changeType', 'textfieldIsOn', 'customTextfieldIsOn', 'idOfTheTextfieldWord', 'wordPromptText', 'wordChangeSelect', 'wordChangeDeselect', 'confirmIsOn', 'backpackBtnRequirement', 'forcedActivated', 'activatedFrom', 'activatedRandom', 'activatedRandomMul', 'defaultImage', 'tempMultipleValue', 'randomWeight', 'useSeperateAddon', 'useSlider', 'hideCounter', 'templateStack', 'widthStack', 'isEditModeOn', 'isSelectDelayed', 'selectDelayTime', 'selectDelayTimer', 'showScoreInAddon', 'showReqInAddon', 'setPointtypeIsOn', 'pointTypeToSet', 'setWithThis'];
+export const selectableAddonItems = ['isSelectable', 'scores', 'multipleUseVariable', 'hideMultipleCounter', 'allowSelectByClick', 'hideCounterUntilSelect', 'isSelectableMultiple', 'isMultipleUseVariable', 'multipleScoreId', 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'isNotSelectable', 'requireFulfillableScore', 'selectOnce', 'notDeselectedByClean', 'isNotResult', 'isImageUpload', 'cleanACtivatedOnSelect', 'activateOtherChoice', 'isNotDeactivate', 'isAllowDeselect', 'activateAfterReset', 'isActivateRandom', 'numActivateRandom', 'activateThisChoice', 'isNotActiveUnselectable', 'reselectChoices', 'reselectTargets', 'reselectOnSelect', 'reselectOnDeselect', 'deactivateOtherChoice', 'deactivateThisChoice', 'discountOther', 'discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountRows', 'discountChoices', 'discountGroups', 'discountPointTypes', 'discountOperator', 'discountValue', 'stackableDiscount', 'useDiscountCount', 'discountCount', 'numDiscountChoices', 'appliedDisChoices', 'duplicateRow', 'dRowAddSufReq', 'dRowAddSufFunc', 'duplicateRowId', 'duplicateRowPlace', 'isContentHidden', 'hiddenContentsRow', 'hiddenContentsType', 'addToAllowChoice', 'idOfAllowChoice', 'numbAddToAllowChoice', 'showAllAddons', 'changeTemplates', 'changeAddonTemplate', 'changeWidth', 'changeTemplatesList', 'changeToThisTemplate', 'changeWidthList', 'changeToThisWidth', 'defaultTemplate', 'defaultWidth', 'scrollToRow', 'scrollToObject', 'scrollObjectId', 'scrollRowId', 'changePointBar', 'changeBarBgColorIsOn', 'changeBarTextColorIsOn', 'changeBarIconColorIsOn', 'changedBarBgColor', 'changedBarTextColor', 'changedBarIconColor', 'changeBackground', 'changeBgImage', 'changedBgColorCode', 'bgImage', 'setBgmIsOn', 'bgmId', 'bgmFadeIn', 'bgmFadeOut', 'bgmFadeInSec', 'bgmFadeOutSec', 'bgmNoLoop', 'muteBgm', 'useAudioURL', 'isFadeTransition', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeInTransitionTime', 'fadeOutTransitionTime', 'multiplyPointtypeIsOn', 'pointTypeToMultiply', 'multiplyWithThis', 'multiplyPointtypeIsId', 'dividePointtypeIsOn', 'pointTypeToDivide', 'divideWithThis', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'isChangeVariables', 'changedVariables', 'changeType', 'textfieldIsOn', 'customTextfieldIsOn', 'idOfTheTextfieldWord', 'wordPromptText', 'wordPromptTextDeselect', 'wordChangeSelect', 'wordChangeDeselect', 'confirmIsOn', 'confirmOnDeselect', 'backpackBtnRequirement', 'forcedActivated', 'activatedFrom', 'activatedRandom', 'activatedRandomMul', 'defaultImage', 'tempMultipleValue', 'randomWeight', 'useSeperateAddon', 'useSlider', 'hideCounter', 'templateStack', 'widthStack', 'isEditModeOn', 'isSelectDelayed', 'selectDelayTime', 'selectDelayTimer', 'showScoreInAddon', 'showReqInAddon', 'setPointtypeIsOn', 'pointTypeToSet', 'setWithThis'];
 export const app = $state<App>({
     version: appVersion,
     isEditModeOnAll: true,
@@ -582,6 +621,7 @@ export const app = $state<App>({
     objectIdLength: 4,
     words: [],
     groups: [],
+    batchVariableModifications: [],
     rowDesignGroups: [],
     objectDesignGroups: [],
     objectsPerRow: 'col-6',
@@ -647,6 +687,7 @@ export const app = $state<App>({
     defaultUseShowReq: false,
     cropperPosition: 4,
     enableSearch: true,
+    reselectDepth: defaultReselectDepth,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
     exportSiteShowBackpackButton: false,
@@ -713,6 +754,7 @@ export const defaultApp: App = {
     objectIdLength: 4,
     words: [],
     groups: [],
+    batchVariableModifications: [],
     rowDesignGroups: [],
     objectDesignGroups: [],
     objectsPerRow: 'col-6',
@@ -778,6 +820,7 @@ export const defaultApp: App = {
     defaultUseShowReq: false,
     cropperPosition: 4,
     enableSearch: true,
+    reselectDepth: defaultReselectDepth,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
     exportSiteShowBackpackButton: false,
@@ -881,7 +924,7 @@ export const objectWidths = [{
 
 const borderStyleOptions = ['none', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset'] as const;
 const objectFitOptions = ['fill', 'contain', 'cover', 'none', 'scale-down'] as const;
-const rowJustifyOptions = ['start', 'center', 'end', 'space-around', 'space-between'] as const;
+const rowJustifyOptions = ['start', 'center', 'end', 'space-around', 'space-between', 'space-evenly'] as const;
 const borderImageRepeatOptions = ['stretch', 'repeat', 'round', 'space'] as const;
 const textAlignOptions = ['left', 'center', 'right', 'justify'] as const;
 const beforeAfterOptions = ['before', 'after'] as const;
@@ -889,6 +932,9 @@ const beforeAfterOptions = ['before', 'after'] as const;
 function mapSelectExpressionIndex(field: string, value: number, fallback?: string): string | undefined {
     if (!Number.isInteger(value) || value < 0) return;
     const idx = value;
+    if (field === 'template') {
+        return String(idx + 1);
+    }
     if (field === 'objectWidth') {
         return objectWidths[idx]?.value;
     }
@@ -1646,7 +1692,9 @@ export function getSelectedObjectId() {
         if (val.isRowButton) {
             const rMap = rowMap.get(id);
             if (typeof rMap !== 'undefined') {
-                let text = `${id}/RP#${val.rndPoint}/NUM#${val.pointNum}`;
+                let text = typeof val.rndPoint !== 'undefined' && typeof val.pointNum !== 'undefined'
+                    ? `${id}/RP#${val.rndPoint}/NUM#${val.pointNum}`
+                    : `${id}/RB#${val.buttonPresses ?? 0}`;
                 result.push(text);
             }
         } else if (val.isVariable) {
@@ -1703,6 +1751,15 @@ export function getSelectedObjectId() {
         }
     });
     return result.join(',');
+}
+export function getBatchVariableModificationIds() {
+    const ids: string[] = [];
+    if (!app.batchVariableModifications) return ids;
+    for (let i = 0; i < app.batchVariableModifications.length; i++) {
+        const group = app.batchVariableModifications[i];
+        if (group.id) ids.push(group.id);
+    }
+    return ids;
 }
 export function getTimestamp() {
     const now = new Date();
@@ -2062,15 +2119,22 @@ export function replaceText(str: string) {
  * Returns the element state for a given ID.
  * 1=disabled, 2=hidden, 3=unselected, 4=selected
  */
-export function getElementState(id: string): number {
+function countActiveChoicesInRow(row: Row, actMap: SvelteMap<string, ActivatedMap> = activatedMap): number {
+    let count = 0;
+    for (let i = 0; i < row.objects.length; i++) {
+        if (actMap.has(row.objects[i].id)) count++;
+    }
+    return count;
+}
+
+export function getElementState(id: string, actMap: SvelteMap<string, ActivatedMap> = activatedMap): number {
     // Check for group prefix
     if (id.startsWith('gid:')) {
         const groupId = id.substring(4);
         const group = groupMap.get(groupId);
         if (typeof group !== 'undefined') {
             for (const elemId of group.elements) {
-                const cMap = choiceMap.get(elemId);
-                if (typeof cMap !== 'undefined' && cMap.choice.isActive) return 4;
+                if (actMap.has(elemId)) return 4;
             }
         }
         return 3;
@@ -2079,48 +2143,60 @@ export function getElementState(id: string): number {
     if (typeof cMap !== 'undefined') {
         const choice = cMap.choice;
         const row = cMap.row;
-        if (!checkRequirements(choice.requireds)) return 1; // disabled
-        if (choice.hidden && resolveHidden(choice.hidden) === '0') return 2; // hidden
-        if (choice.isActive) return 4; // selected
+        if (!checkRequirements(choice.requireds, actMap)) return 1; // disabled
+        if (resolveHidden(choice) === '0') return 2; // hidden
+        if (actMap.has(choice.id)) return 4; // selected
         return 3; // unselected
     }
     // Check if it's a row
     const rMap = rowMap.get(id);
     if (typeof rMap !== 'undefined') {
-        if (!checkRequirements(rMap.requireds)) return 1;
-        if (rMap.hidden && resolveHidden(rMap.hidden) === '0') return 2;
+        if (!checkRequirements(rMap.requireds, actMap)) return 1;
+        if (resolveHidden(rMap) === '0') return 2;
         return 3;
     }
     return 3; // default unselected
 }
 
-function resolveHidden(hidden: string): string {
-    if (!hidden || hidden === '1') return '1';
-    if (hidden === '0') return '0';
-    // Support variable references in hidden field
-    return replaceText(hidden);
+function resolveHidden(elementOrHidden: { hidden?: any; varExpressions?: Record<string, string> } | string | number | boolean | null | undefined): string {
+    let hidden: any = elementOrHidden;
+
+    if (hidden && typeof hidden === 'object' && !Array.isArray(hidden)) {
+        hidden = resolveField(hidden, 'hidden', hidden.hidden ?? '1');
+    }
+
+    if (hidden === undefined || hidden === null || hidden === '' || hidden === '1') return '1';
+    if (hidden === '0' || hidden === 0) return '0';
+
+    if (typeof hidden === 'string') {
+        // Backward-compat: allow legacy normal-mode refs like {/var/} in hidden.
+        return replaceText(hidden).trim();
+    }
+
+    if (typeof hidden === 'number') return String(hidden);
+    if (typeof hidden === 'boolean') return hidden ? '0' : '1';
+    return String(hidden);
 }
 
 /**
  * Check if an element should be visible based on its hidden field.
  * Default visible ("1"). Hidden when resolves to "0".
  */
-export function isElementVisible(element: { hidden?: string }): boolean {
-    if (!element.hidden || element.hidden === '1') return true;
-    return resolveHidden(element.hidden) !== '0';
+export function isElementVisible(element: { hidden?: any; varExpressions?: Record<string, string> }): boolean {
+    return resolveHidden(element) !== '0';
 }
 
 /**
  * Check a RequirementScript against the current state
  */
-export function checkScriptRequirement(reqScript: RequirementScript): boolean {
+export function checkScriptRequirement(reqScript: RequirementScript, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
     if (!reqScript || !reqScript.script || reqScript.script.trim() === '') return true;
     return evaluateScript(reqScript.script, {
         getPointValue: (id: string) => {
             const point = pointTypeMap.get(id);
             return point ? point.startingSum : 0;
         },
-        getElementState: (id: string) => getElementState(id),
+        getElementState: (id: string) => getElementState(id, actMap),
         getVariableValue: (id: string) => {
             const variable = variableMap.get(id);
             if (!variable) return '';
@@ -2134,8 +2210,8 @@ export function checkScriptRequirement(reqScript: RequirementScript): boolean {
 }
 
 /**
- * Replace all variable/point references in an expression string.
- * Handles both {/var_id/} (variables) and {point_id} (points/scores).
+ * Replace all runtime references in an expression string.
+ * Supports {/var_id/}, ?/point_id/?, [/element_id/], and legacy {point_id}.
  */
 type VariableRuntimeOverrideValue =
     | { kind: 'number'; value: number }
@@ -2221,7 +2297,17 @@ export function replaceExpressionRefs(expr: string, stack: Set<string> = new Set
         if (!variable) return '0';
         return `${getVariableExpressionNumber(variable, varId, stack)}`;
     });
-    // Then replace {point_id} with point values (existing syntax)
+    // Then replace ?/point_id/? with point values
+    replaced = replaced.replace(/\?\/([^/]+)\/\?/g, (_, pointId) => {
+        const point = pointTypeMap.get(pointId);
+        if (point) return `${point.startingSum}`;
+        return '0';
+    });
+    // Then replace [/element_id/] with element states
+    replaced = replaced.replace(/\[\/([^/]+)\/\]/g, (_, elementId) => {
+        return `${getElementState(elementId)}`;
+    });
+    // Then replace {point_id} with point values (legacy syntax)
     replaced = replaced.replace(/\{([^{}\/]+)\}/g, (_, pointId) => {
         const point = pointTypeMap.get(pointId);
         if (point) return `${point.startingSum}`;
@@ -2255,9 +2341,107 @@ export function normalizeExpressionFunctions(expr: string): string {
     });
 }
 
+function normalizeExpressionOperators(expr: string): string {
+    let normalized = '';
+
+    for (let i = 0; i < expr.length; i++) {
+        const current = expr[i];
+
+        if (current === '"' || current === "'") {
+            const quote = current;
+            normalized += quote;
+            i++;
+            while (i < expr.length) {
+                normalized += expr[i];
+                if (expr[i] === '\\' && i + 1 < expr.length) {
+                    i++;
+                    normalized += expr[i];
+                    continue;
+                }
+                if (expr[i] === quote) break;
+                i++;
+            }
+            continue;
+        }
+
+        if (expr.startsWith('===', i) || expr.startsWith('!==', i)) {
+            normalized += expr.slice(i, i + 3);
+            i += 2;
+            continue;
+        }
+
+        if (expr.startsWith('==', i)) {
+            normalized += '===';
+            i += 1;
+            continue;
+        }
+
+        if (expr.startsWith('!=', i)) {
+            normalized += '!==';
+            i += 1;
+            continue;
+        }
+
+        if (/[A-Za-z_]/.test(current)) {
+            let end = i + 1;
+            while (end < expr.length && /[A-Za-z0-9_]/.test(expr[end])) {
+                end++;
+            }
+
+            const word = expr.slice(i, end);
+            switch (word.toUpperCase()) {
+                case 'AND':
+                    normalized += '&&';
+                    break;
+                case 'OR':
+                    normalized += '||';
+                    break;
+                case 'NOT':
+                    normalized += '!';
+                    break;
+                case 'TRUE':
+                    normalized += 'true';
+                    break;
+                case 'FALSE':
+                    normalized += 'false';
+                    break;
+                case 'NULL':
+                    normalized += 'null';
+                    break;
+                default:
+                    normalized += word;
+                    break;
+            }
+
+            i = end - 1;
+            continue;
+        }
+
+        normalized += current;
+    }
+
+    return normalized;
+}
+
+function coerceExpressionResultToNumber(value: unknown): number {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : NaN;
+    }
+    if (typeof value === 'boolean') {
+        return value ? 1 : 0;
+    }
+
+    const coerced = Number(value);
+    return Number.isFinite(coerced) ? coerced : NaN;
+}
+
+function buildEvaluableExpression(expr: string, stack: Set<string>): string {
+    return replaceExpressionRefs(normalizeExpressionOperators(normalizeExpressionFunctions(expr)), stack);
+}
+
 /**
- * Evaluate an expression string, replacing {point_id} with point values and {/var_id/} with variable values.
- * Returns the evaluated number, or NaN on failure.
+ * Evaluate an expression string, normalizing logic aliases and replacing runtime refs.
+ * Boolean results are coerced to 1/0 so logical expressions compose with numeric fields.
  */
 export function evaluateExpression(expr: string): number {
     return evaluateExpressionWithStack(expr, new Set());
@@ -2265,7 +2449,7 @@ export function evaluateExpression(expr: string): number {
 
 function evaluateExpressionWithStack(expr: string, stack: Set<string>): number {
     try {
-        return evaluate(replaceExpressionRefs(normalizeExpressionFunctions(expr), stack));
+        return coerceExpressionResultToNumber(evaluate(buildEvaluableExpression(expr, stack)));
     } catch {
         return NaN;
     }
@@ -2357,9 +2541,13 @@ export function resolveField(entity: any, field: string, fallback: any = 0): any
         }
         const result = evaluateExpression(expr);
         if (isNaN(result)) return fallback;
+        const mapped = mapSelectExpressionIndex(field, result, typeof fallback === 'string' ? fallback : undefined);
+        if (typeof mapped !== 'undefined') {
+            if (typeof fallback === 'boolean') return mapped !== '0';
+            if (typeof fallback === 'number') return Number(mapped);
+            return mapped;
+        }
         if (typeof fallback === 'string') {
-            const mapped = mapSelectExpressionIndex(field, result, fallback);
-            if (typeof mapped !== 'undefined') return mapped;
             // Many enum fields are stored as numeric strings (e.g. operators "1".."5").
             // Preserve string typing so downstream switch/case logic keeps matching.
             return String(result);
@@ -2537,17 +2725,42 @@ export function resolveVarExpressions(entity: any): void {
 /**
  * Check all requirement scripts (single + array) for an entity. All must pass.
  */
-export function checkAllScriptRequirements(entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] }): boolean {
+export function checkAllScriptRequirements(entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] }, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
     entity = getExpressionProxy(entity);
     if (entity.requirementScript) {
-        if (!checkScriptRequirement(entity.requirementScript)) return false;
+        if (!checkScriptRequirement(entity.requirementScript, actMap)) return false;
     }
     if (entity.requirementScripts) {
         for (const rs of entity.requirementScripts) {
-            if (!checkScriptRequirement(rs)) return false;
+            if (!checkScriptRequirement(rs, actMap)) return false;
         }
     }
     return true;
+}
+
+function buildProjectedActivatedMap(localChoice: Choice | SelectableAddon, isSel: boolean, baseActMap: SvelteMap<string, ActivatedMap> = activatedMap): SvelteMap<string, ActivatedMap> {
+    const projected: SvelteMap<string, ActivatedMap> = new SvelteMap(JSON.parse(JSON.stringify([...baseActMap])));
+    const existing = projected.get(localChoice.id);
+
+    if (isSel) {
+        if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
+            if (typeof existing !== 'undefined') {
+                existing.multiple += 1;
+            } else {
+                projected.set(localChoice.id, { multiple: localChoice.multipleUseVariable + 1 });
+            }
+        } else {
+            projected.set(localChoice.id, { multiple: 0 });
+        }
+    } else if (typeof existing !== 'undefined') {
+        projected.delete(localChoice.id);
+    }
+
+    return projected;
+}
+
+function getWinningScoreSetForSelection(localChoice: Choice | SelectableAddon, isSel: boolean, baseActMap: SvelteMap<string, ActivatedMap> = activatedMap): Set<Score> {
+    return getWinningScoreSet(localChoice, buildProjectedActivatedMap(localChoice, isSel, baseActMap));
 }
 
 function getScorePriorityValue(score: Score): number {
@@ -2561,28 +2774,42 @@ function getScorePriorityValue(score: Score): number {
     return 0;
 }
 
-function checkScoreRequirementsAndScripts(score: Score, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
+export function checkScoreRequirementsAndScripts(score: Score, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
     const resolvedScore = getExpressionProxy(score) as Score;
     const requireds = Array.isArray((resolvedScore as any).requireds) ? (resolvedScore as any).requireds : [];
-    return checkRequirements(requireds, actMap) && checkAllScriptRequirements(resolvedScore);
+    return checkRequirements(requireds, actMap) && checkAllScriptRequirements(resolvedScore, actMap);
 }
 
 function getWinningScoreSet(localChoice: Choice | SelectableAddon, actMap: SvelteMap<string, ActivatedMap> = activatedMap): Set<Score> {
     const winners = new Set<Score>();
     if (!localChoice?.scores || localChoice.scores.length === 0) return winners;
-    let highestPriority = -Infinity;
+
+    const priorityGroups = new Map<number, Score[]>();
     for (let i = 0; i < localChoice.scores.length; i++) {
         const score = localChoice.scores[i];
-        if (!checkScoreRequirementsAndScripts(score, actMap)) continue;
         const priority = getScorePriorityValue(score);
-        if (priority > highestPriority) {
-            highestPriority = priority;
-            winners.clear();
-            winners.add(score);
-        } else if (priority === highestPriority) {
-            winners.add(score);
+        const group = priorityGroups.get(priority);
+        if (group) {
+            group.push(score);
+        } else {
+            priorityGroups.set(priority, [score]);
         }
     }
+
+    const orderedPriorities = Array.from(priorityGroups.keys()).sort((a, b) => b - a);
+    for (let i = 0; i < orderedPriorities.length; i++) {
+        const group = priorityGroups.get(orderedPriorities[i]) || [];
+        if (group.length === 0) continue;
+
+        const allPass = group.every(score => checkScoreRequirementsAndScripts(score, actMap));
+        if (!allPass) continue;
+
+        for (let j = 0; j < group.length; j++) {
+            winners.add(group[j]);
+        }
+        break;
+    }
+
     return winners;
 }
 
@@ -2611,10 +2838,10 @@ function _runDynamicCheck() {
         for (const choice of row.objects) {
             if (!choice.isActive) continue;
             // Check single requirementScript
-            let hasDynamic = choice.requirementScript?.isDynamic && choice.requirementScript.script?.trim();
+            let hasDynamic = !!(choice.requirementScript?.isDynamic && choice.requirementScript.script?.trim());
             // Check requirementScripts array
             if (!hasDynamic && choice.requirementScripts) {
-                hasDynamic = choice.requirementScripts.some(rs => rs.isDynamic && rs.script?.trim());
+                hasDynamic = choice.requirementScripts.some(rs => !!(rs.isDynamic && rs.script?.trim()));
             }
             if (!hasDynamic) continue;
             const passed = checkAllScriptRequirements(choice);
@@ -2728,6 +2955,172 @@ export function applyVariableModification(variable: Variable, mod: VariableModif
     syncVariableExpressionRuntimeOverride(variable);
 }
 
+function setTempScoreDelta(tmpScores: TempScore | undefined, pointId: string, delta: number) {
+    if (!tmpScores || delta === 0) return;
+    const current = tmpScores.get(pointId) ?? 0;
+    tmpScores.set(pointId, current + delta);
+}
+
+function resolveBatchField<T>(mod: BatchVariableModification, field: string, fallback: T): T {
+    return resolveField(mod as any, field, fallback) as T;
+}
+
+function getBatchRandomNumericValue(minValue: number, maxValue: number, allowFloat: boolean) {
+    const min = Number.isFinite(minValue) ? minValue : 0;
+    const max = Number.isFinite(maxValue) ? maxValue : min;
+    const low = Math.min(min, max);
+    const high = Math.max(min, max);
+    if (allowFloat) {
+        return Math.random() * (high - low) + low;
+    }
+    const lowInt = Math.ceil(low);
+    const highInt = Math.floor(high);
+    if (highInt < lowInt) return lowInt;
+    return Math.floor(Math.random() * (highInt - lowInt + 1)) + lowInt;
+}
+
+function resolveBatchModificationValue(
+    mod: BatchVariableModification,
+    variable?: Variable,
+    point?: PointType
+): number | string {
+    if (resolveBatchField(mod, 'randomIsOn', mod.randomIsOn ?? false)) {
+        if (variable?.varType === 'string') {
+            const values = (mod.randomValues ?? []).filter((value) => value !== '');
+            if (values.length === 0) return String(mod.value ?? '');
+            const index = Math.floor(Math.random() * values.length);
+            return values[index];
+        }
+        const minValue = Number(resolveBatchField(mod, 'randomMin', mod.randomMin ?? 0));
+        const maxValue = Number(resolveBatchField(mod, 'randomMax', mod.randomMax ?? minValue));
+        const allowFloat = point?.allowFloat || variable?.varType === 'float';
+        return getBatchRandomNumericValue(minValue, maxValue, !!allowFloat);
+    }
+    const fallbackValue = typeof mod.value !== 'undefined' ? mod.value : variable?.varType === 'string' ? '' : 0;
+    return resolveBatchField(mod, 'value', fallbackValue);
+}
+
+function applyPointTypeBatchModification(point: PointType, mod: BatchVariableModification, tmpScores?: TempScore): boolean {
+    const oldValue = point.startingSum ?? 0;
+    const resolvedValue = Number(resolveBatchModificationValue(mod, undefined, point) ?? 0);
+    if (!Number.isFinite(resolvedValue)) return false;
+
+    let nextValue = oldValue;
+    switch (mod.operation) {
+        case 'add':
+            nextValue = oldValue + resolvedValue;
+            break;
+        case 'subtract':
+            nextValue = oldValue - resolvedValue;
+            break;
+        case 'multiply':
+            nextValue = oldValue * resolvedValue;
+            break;
+        case 'divide':
+            if (resolvedValue === 0) return false;
+            nextValue = oldValue / resolvedValue;
+            break;
+        case 'set':
+            nextValue = resolvedValue;
+            break;
+    }
+
+    if (!point.allowFloat) {
+        nextValue = Math.floor(nextValue);
+    }
+    if (point.belowZeroNotAllowed && nextValue < 0) {
+        return false;
+    }
+
+    point.startingSum = nextValue;
+    setTempScoreDelta(tmpScores, point.id, nextValue - oldValue);
+    return true;
+}
+
+function applySingleBatchModification(mod: BatchVariableModification, tmpScores?: TempScore): boolean {
+    if (!mod.targetId) return false;
+
+    if (mod.targetType === 'point') {
+        const point = pointTypeMap.get(mod.targetId);
+        if (!point) return false;
+        return applyPointTypeBatchModification(point, mod, tmpScores);
+    }
+
+    const variable = variableMap.get(mod.targetId);
+    if (!variable) return false;
+
+    const resolvedValue = resolveBatchModificationValue(mod, variable);
+    const operation: VariableModification['operation'] = variable.varType === 'string' ? 'set' : mod.operation;
+    applyVariableModification(variable, {
+        variableId: variable.id,
+        operation,
+        value: resolvedValue
+    });
+    return true;
+}
+
+function getBatchGroupsInApplyOrder(
+    batchIds: string[] | undefined,
+    randomIsOn?: boolean,
+    randomCount?: number
+): BatchVariableModificationGroup[] {
+    if (!batchIds || batchIds.length === 0 || !app.batchVariableModifications || app.batchVariableModifications.length === 0) {
+        return [];
+    }
+
+    if (!randomIsOn) {
+        const groups: BatchVariableModificationGroup[] = [];
+        for (let i = 0; i < batchIds.length; i++) {
+            const group = app.batchVariableModifications.find((item) => item.id === batchIds[i]);
+            if (group) groups.push(group);
+        }
+        return groups;
+    }
+
+    const pickCount = Math.max(0, Math.min(batchIds.length, Math.floor(randomCount ?? 0)));
+    if (pickCount === 0) return [];
+
+    const chosenIndexes = new Set<number>();
+    while (chosenIndexes.size < pickCount) {
+        chosenIndexes.add(Math.floor(Math.random() * batchIds.length));
+    }
+
+    const groups: BatchVariableModificationGroup[] = [];
+    for (let i = 0; i < batchIds.length; i++) {
+        if (!chosenIndexes.has(i)) continue;
+        const group = app.batchVariableModifications.find((item) => item.id === batchIds[i]);
+        if (group) groups.push(group);
+    }
+    return groups;
+}
+
+export function applyBatchModificationList(
+    batchIds: string[] | undefined,
+    randomIsOn?: boolean,
+    randomCount?: number,
+    tmpScores?: TempScore
+): number {
+    const groups = getBatchGroupsInApplyOrder(batchIds, randomIsOn, randomCount);
+    let appliedGroups = 0;
+
+    for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
+        let groupApplied = false;
+
+        for (let j = 0; j < group.modifications.length; j++) {
+            if (applySingleBatchModification(group.modifications[j], tmpScores)) {
+                groupApplied = true;
+            }
+        }
+
+        if (groupApplied) {
+            appliedGroups++;
+        }
+    }
+
+    return appliedGroups;
+}
+
 /**
  * Resolve variable value expressions. Iterates all variables and evaluates
  * valueExpression into the appropriate typed field.
@@ -2755,6 +3148,44 @@ function applyRandomVariableInit(): void {
         } else if (variable.varType === 'boolean') {
             variable.boolValue = Math.random() < 0.5;
             variable.isTrue = variable.boolValue;
+        } else if (variable.varType === 'string') {
+            const values = (variable.randomStringValues ?? [])
+                .map((value) => value.trim())
+                .filter((value) => value !== '');
+            if (values.length > 0) {
+                const index = Math.floor(Math.random() * values.length);
+                variable.stringValue = values[index];
+            } else if (typeof variable.stringValue === 'undefined') {
+                variable.stringValue = '';
+            }
+        }
+    }
+}
+
+function getConfiguredPointInitialValue(point: PointType): number {
+    const resolvedPoint = getExpressionProxy(point) as PointType;
+
+    if (resolvedPoint.isRandomInit) {
+        let min = Number(resolvedPoint.randomMinValue ?? 0);
+        let max = Number(resolvedPoint.randomMaxValue ?? 100);
+        if (!Number.isFinite(min)) min = 0;
+        if (!Number.isFinite(max)) max = 100;
+        min = Math.trunc(min);
+        max = Math.trunc(max);
+        if (max < min) [min, max] = [max, min];
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    let initValue = Number(resolvedPoint.initValue ?? point.initValue ?? point.startingSum ?? 0);
+    if (!Number.isFinite(initValue)) initValue = 0;
+    return resolvedPoint.allowFloat ? initValue : Math.trunc(initValue);
+}
+
+function applyInitialPointValues(forceAll: boolean = false): void {
+    for (let i = 0; i < app.pointTypes.length; i++) {
+        const point = app.pointTypes[i];
+        if (forceAll || point.isRandomInit || typeof point.startingSum === 'undefined') {
+            point.startingSum = getConfiguredPointInitialValue(point);
         }
     }
 }
@@ -2994,6 +3425,10 @@ export function checkDupId(id: string, dataMap: Map<string, PointType | Row | Ch
 }
 export function checkPointEnable(point: PointType) {
     point = getExpressionProxy(point);
+    const hasVisibilityExpression = !!(point as PointType & { varExpressions?: Record<string, string> }).varExpressions?.isNotShownPointBar?.trim?.();
+    if (hasVisibilityExpression) {
+        return !point.isNotShownPointBar;
+    }
     if (point.isNotShownPointBar) {
         if (typeof point.activatedId !== 'undefined' && point.activatedId !== '') {
             const globalReq = globalReqMap.get(point.activatedId);
@@ -3136,7 +3571,7 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                         if (typeof data !== 'undefined') {
                             const groupElements = data.elements;
                             for (let j = 0; j < groupElements.length; j++) {
-                                if (activatedMap.has(groupElements[j])) count++;
+                                if (aMap.has(groupElements[j])) count++;
                             }
                         }
                     }
@@ -3159,7 +3594,7 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                     for (let i = 0; i < req.selRows.length; i++) {
                         const data = rowMap.get(req.selRows[i]);
                         if (typeof data !== 'undefined') {
-                            count += data.currentChoices;
+                            count += countActiveChoicesInRow(data, aMap);
                         }
                     }
                     switch (selFromOperators) {
@@ -3178,7 +3613,7 @@ export function checkReq(req: Requireds, aMap: SvelteMap<string, ActivatedMap> =
                 let selFromOperators = typeof req.selFromOperators === 'undefined' ? '1' : req.selFromOperators;
                 let selNum = typeof req.selNum === 'undefined' ? 1 : req.selNum;
                 for (let i = 0; i < app.rows.length; i++) {
-                    count += app.rows[i].currentChoices;
+                    count += countActiveChoicesInRow(app.rows[i], aMap);
                 }
                 switch (selFromOperators) {
                     case '1':
@@ -4204,26 +4639,9 @@ export function expDiscount(point: PointType, score: Score) {
 export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolean) {
     let isPositve = true;
     const scoreMap = new Map<string, number>();
-    const acMap: SvelteMap<string, ActivatedMap> = new SvelteMap(JSON.parse(JSON.stringify([...activatedMap])));
     let hasPositiveWinningScore = false;
     let hasFulfillablePositiveWinningScore = false;
-    const tChoice = acMap.get(localChoice.id);
-    if (isSel) {
-        if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-            if (typeof tChoice !== 'undefined') {
-                tChoice.multiple += 1;
-            } else {
-                acMap.set(localChoice.id, { multiple: localChoice.multipleUseVariable + 1 });
-            }
-        } else {
-            acMap.set(localChoice.id, { multiple: 0 });
-        }
-    } else {
-        if (typeof tChoice !== 'undefined') {
-            acMap.delete(localChoice.id);
-        }
-    }
-    const winningScores = getWinningScoreSet(localChoice, acMap);
+    const winningScores = getWinningScoreSetForSelection(localChoice, isSel);
     for (let i = 0; i < localChoice.scores.length; i++) {
         const score = localChoice.scores[i];
         const point = pointTypeMap.get(score.id);
@@ -4231,10 +4649,9 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             if (score.useExpression && !score.setValue) {
                 if (score.isRandom && score.expMinValue && score.expMaxValue) {
                     try {
-                        const minReplaced = replaceExpressionRefs(score.expMinValue);
-                        const maxReplaced = replaceExpressionRefs(score.expMaxValue);
-                        const minValue = evaluate(minReplaced);
-                        const maxValue = evaluate(maxReplaced);
+                        const minValue = evaluateExpression(score.expMinValue);
+                        const maxValue = evaluateExpression(score.expMaxValue);
+                        if (isNaN(minValue) || isNaN(maxValue)) throw new Error('Invalid score range expression');
                         score.value = Math.floor(Math.random() * (maxValue - minValue + 1)) + minValue;
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
                         score.setValue = true;
@@ -4247,8 +4664,8 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
                     }
                 } else if (score.expValue) {
                     try {
-                        const replaced = replaceExpressionRefs(score.expValue);
-                        score.value = evaluate(replaced);
+                        score.value = evaluateExpression(score.expValue);
+                        if (isNaN(score.value)) throw new Error('Invalid score expression');
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
                         score.setValue = true;
                         if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
@@ -4736,7 +5153,7 @@ export function cleanActivated() {
     }
     for (let i = 0; i < app.pointTypes.length; i++) {
         const point = app.pointTypes[i];
-        point.startingSum = point.initValue;
+        point.startingSum = getConfiguredPointInitialValue(point);
     }
     for (let i = 0; i < app.rows.length; i++) {
         const cRow = app.rows[i];
@@ -5712,7 +6129,7 @@ function deselectUpdateScore(localChoice: Choice | SelectableAddon, tmpScores: T
             const tempDiv = document.createElement('div');
     
             tempDiv.innerHTML = scoreUpdate.join('');
-            snackbarVariables.labelText = tempDiv.textContent;
+            snackbarVariables.labelText = tempDiv.textContent || '';
             snackbarVariables.isOpen = true;
         }
         scoreUpdate.splice(0);
@@ -5727,6 +6144,7 @@ export function selectUpdateScore(localChoice: Choice | SelectableAddon | null, 
         if (typeof cMap !== 'undefined') {
             const aRow = cMap.row;
             const aChoice = cMap.choice;
+            if (localChoice && aChoice.id === localChoice.id) continue;
             const thisTmpScores = new SvelteMap<string, number>();
             const addCountSet = new Set<Choice | SelectableAddon>();
             const removeCountSet = new Set<Choice | SelectableAddon>();
@@ -5783,31 +6201,27 @@ export function selectUpdateScore(localChoice: Choice | SelectableAddon | null, 
                             }
                         }
                         if (!changedScores.has(aScore.idx)) {
-                            const hasScore = localChoice && localChoice.scores.length > 0;
-                            const scoreLeng = localChoice && localChoice.scores.length || 1;
-                            for (let k = 0; k < scoreLeng; k++) {
-                                const lScore = hasScore ? localChoice.scores[k] : null;
-                                const tmpScore = lScore ? (tmpScores.get(lScore.id) || 0) : 0;
-                                const lPoint = lScore ? pointTypeMap.get(lScore.id) : null;
-                                const rPoint = !localChoice ? pointTypeMap.get(tmpScores.keys().next().value || '') : null;
-                                const tmpPoint = rPoint ? tmpScores.values().next().value || 0 : 0;
-                                if (!hasScore || hasScore && lPoint) {
+                            const scoreEntries = tmpScores.size > 0 ? Array.from(tmpScores.entries()) : [[undefined, 0] as const];
+                            for (let k = 0; k < scoreEntries.length; k++) {
+                                const [tmpScoreId, tmpScore] = scoreEntries[k];
+                                const tmpPoint = typeof tmpScoreId === 'string' ? pointTypeMap.get(tmpScoreId) : null;
+                                if (typeof tmpScoreId === 'undefined' || tmpPoint) {
                                     if (aChoice.isActive && !aScore.isChanged) {
                                         const afterSelected = isWinningScore(aChoice, aScore);
                                         const tmpActivated: SvelteMap<string, ActivatedMap> = new SvelteMap(JSON.parse(JSON.stringify([...activatedMap])));
                                         if (localChoice) {
                                             tmpActivated.delete(localChoice.id);
                                             aRow.currentChoices -= 1;
-                                            if (lPoint) lPoint.startingSum += tmpScore;
-                                        } else if (rPoint) {
-                                            rPoint.startingSum -= tmpPoint;
+                                            if (tmpPoint) tmpPoint.startingSum += tmpScore;
+                                        } else if (tmpPoint) {
+                                            tmpPoint.startingSum -= tmpScore;
                                         }
                                         const beforeSelected = isWinningScore(aChoice, aScore, tmpActivated);
                                         if (localChoice) {
                                             aRow.currentChoices += 1;
-                                            if (lPoint) lPoint.startingSum -= tmpScore;
-                                        } else if (rPoint) {
-                                            rPoint.startingSum += tmpPoint;
+                                            if (tmpPoint) tmpPoint.startingSum -= tmpScore;
+                                        } else if (tmpPoint) {
+                                            tmpPoint.startingSum += tmpScore;
                                         }
                                         if (beforeSelected !== afterSelected) {
                                             if (!aScore.setValue) setScoreValue(point, aScore);
@@ -5967,7 +6381,7 @@ export function selectUpdateScore(localChoice: Choice | SelectableAddon | null, 
             const tempDiv = document.createElement('div');
     
             tempDiv.innerHTML = scoreUpdate.join('');
-            snackbarVariables.labelText = tempDiv.textContent;
+            snackbarVariables.labelText = tempDiv.textContent || '';
             snackbarVariables.isOpen = true;
         }
         scoreUpdate.splice(0);
@@ -5993,6 +6407,165 @@ export function activateTempChoices(options: ChoiceOptions) {
     });
     if (isActivated) activateTempChoices(options);
     checkDynamicRequirements();
+}
+
+function getReselectDepthLimit(): number {
+    const parsedDepth = Number(app.reselectDepth);
+    if (Number.isFinite(parsedDepth)) {
+        return Math.max(0, Math.floor(parsedDepth));
+    }
+    return defaultReselectDepth;
+}
+
+function getDeselectConfirmText(localChoice: Choice | SelectableAddon): string {
+    if (typeof localChoice.wordPromptTextDeselect !== 'undefined') return localChoice.wordPromptTextDeselect;
+    if (typeof localChoice.wordPromptText !== 'undefined') return localChoice.wordPromptText;
+    return '';
+}
+
+function canManuallyInteractWithChoice(localChoice: Choice | SelectableAddon, localRow: Row): boolean {
+    return checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !localRow.isInfoRow && !localChoice.isNotSelectable;
+}
+
+function moveMultiChoiceTowardsValue(localChoice: Choice | SelectableAddon, localRow: Row, targetValue: number, options: ChoiceOptions): void {
+    if (!localChoice.isSelectableMultiple || typeof localChoice.multipleUseVariable !== 'number') return;
+
+    let safety = 0;
+    while (localChoice.multipleUseVariable !== targetValue) {
+        if (!canManuallyInteractWithChoice(localChoice, localRow)) break;
+
+        const previousValue = localChoice.multipleUseVariable;
+        if (previousValue < targetValue) {
+            selectedOneMore(localChoice, localRow, options);
+        } else {
+            selectedOneLess(localChoice, localRow, options);
+        }
+
+        if (localChoice.multipleUseVariable === previousValue) break;
+
+        safety += 1;
+        if (safety > 1000) break;
+    }
+}
+
+function getReselectTargets(localChoice: Choice | SelectableAddon): {
+    choice: Choice | SelectableAddon,
+    row: Row,
+    targetValue: number
+}[] {
+    if (!localChoice.reselectChoices || !localChoice.reselectTargets) return [];
+
+    const targets: {
+        choice: Choice | SelectableAddon,
+        row: Row,
+        targetValue: number
+    }[] = [];
+    const seenChoiceIds = new Set<string>();
+    const seenGroupIds = new Set<string>();
+    const parts = localChoice.reselectTargets.split(',');
+
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i].trim();
+        if (!part) continue;
+
+        const choiceMatch = part.match(/^\[\s*\/(.+)\/\s*\]$/);
+        if (choiceMatch) {
+            const choiceId = choiceMatch[1].trim();
+            if (!choiceId || choiceId === localChoice.id || seenChoiceIds.has(choiceId)) continue;
+
+            const cMap = choiceMap.get(choiceId);
+            if (typeof cMap === 'undefined' || !cMap.choice.isActive) continue;
+
+            seenChoiceIds.add(choiceId);
+            targets.push({
+                choice: cMap.choice,
+                row: cMap.row,
+                targetValue: cMap.choice.isSelectableMultiple && typeof cMap.choice.multipleUseVariable === 'number' ? cMap.choice.multipleUseVariable : 1
+            });
+            continue;
+        }
+
+        const groupMatch = part.match(/^\(\s*\/(.+)\/\s*\)$/);
+        if (!groupMatch) continue;
+
+        const groupId = groupMatch[1].trim();
+        if (!groupId || seenGroupIds.has(groupId)) continue;
+
+        seenGroupIds.add(groupId);
+        const groupData = groupMap.get(groupId);
+        if (typeof groupData === 'undefined') continue;
+
+        for (let j = 0; j < groupData.elements.length; j++) {
+            const choiceId = groupData.elements[j];
+            if (!choiceId || choiceId === localChoice.id || seenChoiceIds.has(choiceId)) continue;
+
+            const cMap = choiceMap.get(choiceId);
+            if (typeof cMap === 'undefined' || !cMap.choice.isActive) continue;
+
+            seenChoiceIds.add(choiceId);
+            targets.push({
+                choice: cMap.choice,
+                row: cMap.row,
+                targetValue: cMap.choice.isSelectableMultiple && typeof cMap.choice.multipleUseVariable === 'number' ? cMap.choice.multipleUseVariable : 1
+            });
+        }
+    }
+
+    return targets;
+}
+
+type ReselectTrigger = 'select' | 'deselect';
+
+function shouldRunReselectForTrigger(localChoice: Choice | SelectableAddon, trigger: ReselectTrigger): boolean {
+    if (!localChoice.reselectChoices || !localChoice.reselectTargets) return false;
+
+    const hasTriggerConfig = typeof localChoice.reselectOnSelect !== 'undefined'
+        || typeof localChoice.reselectOnDeselect !== 'undefined'
+        || !!localChoice.varExpressions?.reselectOnSelect
+        || !!localChoice.varExpressions?.reselectOnDeselect;
+
+    // Legacy compatibility: old projects without trigger fields continue to
+    // reselect on select only.
+    if (!hasTriggerConfig) return trigger === 'select';
+    if (trigger === 'select') return !!localChoice.reselectOnSelect;
+    return !!localChoice.reselectOnDeselect;
+}
+
+function reselectListedChoices(localChoice: Choice | SelectableAddon, options: ChoiceOptions, trigger: ReselectTrigger): void {
+    if (!localChoice.reselectChoices || !localChoice.reselectTargets) return;
+    if (!shouldRunReselectForTrigger(localChoice, trigger)) return;
+
+    const nextDepth = (options.reselectChainDepth ?? 0) + 1;
+    const depthLimit = getReselectDepthLimit();
+    if (depthLimit <= 0 || nextDepth > depthLimit) return;
+
+    const targets = getReselectTargets(localChoice);
+    if (targets.length === 0) return;
+
+    const reselectOptions: ChoiceOptions = {
+        ...options,
+        isOverDlg: false,
+        isOverImg: false,
+        reselectChainDepth: nextDepth
+    };
+
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        if (target.choice.isSelectableMultiple && typeof target.choice.multipleUseVariable === 'number') {
+            moveMultiChoiceTowardsValue(target.choice, target.row, 0, reselectOptions);
+        } else if (target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
+            activateObject(target.choice, target.row, true, reselectOptions);
+        }
+    }
+
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        if (target.choice.isSelectableMultiple && typeof target.choice.multipleUseVariable === 'number') {
+            moveMultiChoiceTowardsValue(target.choice, target.row, target.targetValue, reselectOptions);
+        } else if (target.targetValue !== 0 && !target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
+            activateObject(target.choice, target.row, true, reselectOptions);
+        }
+    }
 }
 
 export function deselectObject(localChoice: Choice | SelectableAddon, localRow: Row, options: ChoiceOptions) {
@@ -6595,6 +7168,12 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                 }
             }
             delete localChoice.tempSlots;
+            applyBatchModificationList(
+                localChoice.batchModificationIdsOnDeselect,
+                localChoice.batchModificationsRandomIsOnDeselect,
+                localChoice.batchModificationsRandomCountDeselect,
+                tmpScores
+            );
             deselectUpdateScore(localChoice, tmpScores, 0, undefined, undefined, options);
             activateTempChoices(options);
             delete localChoice.appliedDisChoices;
@@ -6619,6 +7198,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                     }
                 }
             }
+            reselectListedChoices(localChoice, options, 'deselect');
         }
         if (localChoice.isSelectDelayed && typeof localChoice.selectDelayTime !== 'undefined' && !localChoice.selectDelayTimer) {
             localChoice.selectDelayTimer = window.setTimeout(() => {
@@ -6645,6 +7225,20 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                             options.isOverDlg = true;
                         }
                         delete wordDialog.isDeselect;
+                    }
+                    return;
+                }
+                if (localChoice.confirmOnDeselect && !options.isOverDlg) {
+                    wordDialog.choice = localChoice;
+                    wordDialog.row = localRow;
+                    wordDialog.context = getDeselectConfirmText(localChoice);
+                    wordDialog.isWord = false;
+                    wordDialog.currentDialog = 'dlgCommon';
+                    wordDialog.cFunc = (e) => {
+                        if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
+                            options.isOverDlg = true;
+                            deselectObject(wordDialog.choice, wordDialog.row, options);
+                        }
                     }
                     return;
                 }
@@ -6717,6 +7311,20 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                         options.isOverDlg = true;
                     }
                     delete wordDialog.isDeselect;
+                }
+                return;
+            }
+            if (localChoice.confirmOnDeselect && !options.isOverDlg) {
+                wordDialog.choice = localChoice;
+                wordDialog.row = localRow;
+                wordDialog.context = getDeselectConfirmText(localChoice);
+                wordDialog.isWord = false;
+                wordDialog.currentDialog = 'dlgCommon';
+                wordDialog.cFunc = (e) => {
+                    if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
+                        options.isOverDlg = true;
+                        deselectObject(wordDialog.choice, wordDialog.row, options);
+                    }
                 }
                 return;
             }
@@ -6797,6 +7405,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
     if (selectable) {
         const pointCheck = checkPoints(localChoice, true);
         if (pointCheck) {
+            const winningScores = getWinningScoreSetForSelection(localChoice, true);
             const selectProcess = () => {
                 const tmpScores = new SvelteMap<string, number>();
                 localChoice.isActive = true;
@@ -6849,7 +7458,6 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                     }
                 }
                 let countSet = new Set<Choice | SelectableAddon>();
-                const winningScores = getWinningScoreSet(localChoice);
                 for (let i = 0; i < localChoice.scores.length; i++) {
                     const score = localChoice.scores[i];
                     if (winningScores.has(score) && !score.isActive) {
@@ -6916,7 +7524,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         duplicateRow(localChoice, localRow);
                     }
                 }
-                
+
                 if (localChoice.activateOtherChoice && typeof localChoice.activateThisChoice !== 'undefined') {
                     if (localChoice.isActivateRandom) {
                         const newOptions = {...options};
@@ -7043,6 +7651,12 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         }
                     }
                 });
+                applyBatchModificationList(
+                    localChoice.batchModificationIds,
+                    localChoice.batchModificationsRandomIsOn,
+                    localChoice.batchModificationsRandomCount,
+                    tmpScores
+                );
                 if (localChoice.multiplyPointtypeIsOn && typeof localChoice.pointTypeToMultiply !== 'undefined' && typeof localChoice.multiplyWithThis !== 'undefined') {
                     let count = 0;
                     localChoice.multiplyPointtypeIsOnCheck = true;
@@ -7101,14 +7715,8 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         if (typeof point !== 'undefined') {
                             let val = 0;
                             try {
-                                const replaced = localChoice.setWithThis.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                                    const vPoint = pointTypeMap.get(vStr);
-                                    if (typeof vPoint !== 'undefined') {
-                                        return `${vPoint.startingSum}`;
-                                    }
-                                    throw new Error(`Undefined variable: "${vStr}"`);
-                                });
-                                val = evaluate(replaced);
+                                val = evaluateExpression(localChoice.setWithThis);
+                                if (isNaN(val)) throw new Error('Invalid point set expression');
                                 val = point.allowFloat ? val : Math.floor(val);
                             } catch (e) {
                                 console.error(e);
@@ -7436,6 +8044,8 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                 if (!checkRequirements(localChoice.requireds) && localChoice.isActive) {
                     deselectObject(localChoice, localRow, options);
                 }
+
+                reselectListedChoices(localChoice, options, 'select');
             }
             if (localChoice.isSelectDelayed && typeof localChoice.selectDelayTime !== 'undefined' && !localChoice.selectDelayTimer) {
                 localChoice.selectDelayTimer = window.setTimeout(() => {
@@ -7620,6 +8230,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
     if (selectable) {
         const pointCheck = checkPoints(localChoice, true);
         if (pointCheck) {
+            const winningScores = getWinningScoreSetForSelection(localChoice, true);
             const selectProcess = () => {
                 const tmpScores = new SvelteMap<string, number>();
                 const wasActive = localChoice.isActive;
@@ -7682,7 +8293,6 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                         }
                     }
                     let countSet = new Set<Choice | SelectableAddon>();
-                    const winningScores = getWinningScoreSet(localChoice);
                     for (let i = 0; i < localChoice.scores.length; i++) {
                         const score = localChoice.scores[i];
                         if (typeof score.isActiveMul === 'undefined') score.isActiveMul = [];
@@ -7841,6 +8451,12 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                         }
                     }
                 });
+                applyBatchModificationList(
+                    localChoice.batchModificationIds,
+                    localChoice.batchModificationsRandomIsOn,
+                    localChoice.batchModificationsRandomCount,
+                    tmpScores
+                );
                 if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
                     for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                         const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -8834,6 +9450,12 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
             }
+            applyBatchModificationList(
+                localChoice.batchModificationIdsOnDeselect,
+                localChoice.batchModificationsRandomIsOnDeselect,
+                localChoice.batchModificationsRandomCountDeselect,
+                tmpScores
+            );
             deselectUpdateScore(localChoice, tmpScores, 0, undefined, undefined, options);
             activateTempChoices(options);
             if (!localChoice.isActive && localChoice.deselectParent && localChoice.parentId) {
@@ -8856,6 +9478,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
             }
+            reselectListedChoices(localChoice, options, 'deselect');
         }
         if (!localRow.isInfoRow && !localChoice.isNotSelectable && !localChoice.selectOnce) {
             if (localChoice.isMultipleUseVariable) {
@@ -8887,6 +9510,20 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                             options.isOverDlg = true;
                                         }
                                         delete wordDialog.isDeselect;
+                                    }
+                                    return;
+                                }
+                                if (localChoice.confirmOnDeselect && !options.isOverDlg && localChoice.multipleUseVariable === localChoice.numMultipleTimesMinus! + 1) {
+                                    wordDialog.choice = localChoice;
+                                    wordDialog.row = localRow;
+                                    wordDialog.context = getDeselectConfirmText(localChoice);
+                                    wordDialog.isWord = false;
+                                    wordDialog.currentDialog = 'dlgCommon';
+                                    wordDialog.cFunc = (e) => {
+                                        if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
+                                            options.isOverDlg = true;
+                                            selectedOneLess(wordDialog.choice, wordDialog.row, options);
+                                        }
                                     }
                                     return;
                                 }
@@ -8949,6 +9586,20 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                             }
                             return;
                         }
+                        if (localChoice.confirmOnDeselect && !options.isOverDlg && localChoice.multipleUseVariable === localChoice.numMultipleTimesMinus! + 1) {
+                            wordDialog.choice = localChoice;
+                            wordDialog.row = localRow;
+                            wordDialog.context = getDeselectConfirmText(localChoice);
+                            wordDialog.isWord = false;
+                            wordDialog.currentDialog = 'dlgCommon';
+                            wordDialog.cFunc = (e) => {
+                                if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
+                                    options.isOverDlg = true;
+                                    selectedOneLess(wordDialog.choice, wordDialog.row, options);
+                                }
+                            }
+                            return;
+                        }
                         
                         if (options.linkedObjects.indexOf(localChoice.id) === -1) {
                             if (localChoice.isFadeTransition) {
@@ -9000,6 +9651,7 @@ function updateScores(localChoice: Choice | SelectableAddon, tmpScores: TempScor
         if (typeof cMap !== 'undefined') {
             const aRow = cMap.row;
             const aChoice = cMap.choice;
+            if (aChoice.id === localChoice.id) continue;
             const thisTmpScores = new SvelteMap<string, number>();
             let isDiscounted = false;
             let isChanged = false;
@@ -9439,6 +10091,12 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                 }
             }
         }
+        applyBatchModificationList(
+            localChoice.batchModificationIds,
+            localChoice.batchModificationsRandomIsOn,
+            localChoice.batchModificationsRandomCount,
+            tmpScores
+        );
         if (localChoice.multiplyPointtypeIsOn && typeof localChoice.pointTypeToMultiply !== 'undefined' && typeof localChoice.multiplyWithThis !== 'undefined') {
             let count = 0;
             localChoice.multiplyPointtypeIsOnCheck = true;
@@ -9497,14 +10155,8 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                 if (typeof point !== 'undefined') {
                     let val = 0;
                     try {
-                        const replaced = localChoice.setWithThis.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                            const vPoint = pointTypeMap.get(vStr);
-                            if (typeof vPoint !== 'undefined') {
-                                return `${vPoint.startingSum}`;
-                            }
-                            throw new Error(`Undefined variable: "${vStr}"`);
-                        });
-                        val = evaluate(replaced);
+                        val = evaluateExpression(localChoice.setWithThis);
+                        if (isNaN(val)) throw new Error('Invalid point set expression');
                         val = point.allowFloat ? val : Math.floor(val);
                     } catch (e) {
                         console.error(e);
@@ -10095,6 +10747,12 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
                 }
             }
         }
+        applyBatchModificationList(
+            localChoice.batchModificationIds,
+            localChoice.batchModificationsRandomIsOn,
+            localChoice.batchModificationsRandomCount,
+            tmpScores
+        );
         if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
             for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                 const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -10406,28 +11064,33 @@ export function loadActivated(str: string) {
             }
             activatedMap.set(rStr[0], {multiple: 0, isRowButton: true, rndPoint: pStr[0], pointNum: pNum});
         } else {
-            const cStr = strList[i].split(/\/(IMG|WORD|RND|RS)#/)[0];
-            const baseId = cStr.split('/ON#');
-            const tmpNum = baseId.length > 1 ? parseInt(baseId[1]) : 0;
-            const cMap = choiceMap.get(baseId[0]);
-            if (typeof cMap !== 'undefined') {
-                const aChoice = cMap.choice;
-                if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable) {
-                    for (let j = 0; j < Math.abs(tmpNum); j++) {
-                        if (tmpNum > 0) { 
-                            selectedOneMoreL(strList[i], strList);
-                        } else {
-                            selectedOneLessL(aChoice, cMap.row);
+            const bStr = strList[i].split('/RB#');
+            if (bStr.length > 1) {
+                activatedMap.set(bStr[0], {multiple: 0, isRowButton: true, buttonPresses: parseInt(bStr[1]) || 0});
+            } else {
+                const cStr = strList[i].split(/\/(IMG|WORD|RND|RS)#/)[0];
+                const baseId = cStr.split('/ON#');
+                const tmpNum = baseId.length > 1 ? parseInt(baseId[1]) : 0;
+                const cMap = choiceMap.get(baseId[0]);
+                if (typeof cMap !== 'undefined') {
+                    const aChoice = cMap.choice;
+                    if (aChoice.isSelectableMultiple && aChoice.isMultipleUseVariable) {
+                        for (let j = 0; j < Math.abs(tmpNum); j++) {
+                            if (tmpNum > 0) { 
+                                selectedOneMoreL(strList[i], strList);
+                            } else {
+                                selectedOneLessL(aChoice, cMap.row);
+                            }
                         }
+                    } else {
+                        selectObjectL(strList[i], strList);
                     }
                 } else {
-                    selectObjectL(strList[i], strList);
-                }
-            } else {
-                const variable = variableMap.get(baseId[0]);
-                if (typeof variable !== 'undefined') {
-                    variable.isTrue = true;
-                    activatedMap.set(variable.id, {multiple: 0, isVariable: true});
+                    const variable = variableMap.get(baseId[0]);
+                    if (typeof variable !== 'undefined') {
+                        variable.isTrue = true;
+                        activatedMap.set(variable.id, {multiple: 0, isVariable: true});
+                    }
                 }
             }
         }
@@ -10781,6 +11444,12 @@ const rowStylingSchema = z.object({
     rowDropShadowSpread: z.coerce.number().optional(),
     rowButtonXPadding: z.coerce.number().optional(),
     rowButtonYPadding: z.coerce.number().optional(),
+    rowButtonTextSize: z.coerce.number().optional(),
+    rowButtonBorderRadiusTopLeft: z.coerce.number().optional(),
+    rowButtonBorderRadiusTopRight: z.coerce.number().optional(),
+    rowButtonBorderRadiusBottomRight: z.coerce.number().optional(),
+    rowButtonBorderRadiusBottomLeft: z.coerce.number().optional(),
+    rowButtonBorderWidth: z.coerce.number().optional(),
     rowBorderRadiusTopLeft: z.coerce.number().optional(),
     rowBorderRadiusTopRight: z.coerce.number().optional(),
     rowBorderRadiusBottomRight: z.coerce.number().optional(),
@@ -10818,9 +11487,27 @@ const multiChoiceStylingSchema = z.object({
 const pointBarStylingSchema = z.object({
     barTextPadding: z.coerce.number().optional(),
     barTextMargin: z.coerce.number().optional(),
+    barContentOffsetIsOn: z.coerce.boolean().optional(),
+    barContentOffsetY: z.coerce.number().optional(),
+    barBgOffsetIsOn: z.coerce.boolean().optional(),
+    barBgOffsetY: z.coerce.number().optional(),
+    barHeight: z.coerce.number().optional(),
+    barScaleWithViewport: z.coerce.boolean().optional(),
+    barContentScaleWithViewport: z.coerce.boolean().optional(),
+    barContentViewScaleWithViewport: z.coerce.boolean().optional(),
+    barContentViewScaleMultiplier: z.coerce.number().optional(),
+    barPointBoxJustify: z.string().optional(),
+    barTextAdvancedStylingIsOn: z.coerce.boolean().optional(),
+    barTextOutlineIsOn: z.coerce.boolean().optional(),
+    barTextOutlineWidth: z.coerce.number().optional(),
+    barTextShadowIsOn: z.coerce.boolean().optional(),
+    barTextShadowX: z.coerce.number().optional(),
+    barTextShadowY: z.coerce.number().optional(),
+    barTextShadowBlur: z.coerce.number().optional(),
     barPadding: z.coerce.number().optional(),
     barMargin: z.coerce.number().optional(),
     barTextSize: z.coerce.number().optional(),
+    barPointIconInPointBoxIsOn: z.coerce.boolean().optional(),
 }).passthrough();
 const backpackStylingSchema = z.object({
     backPackWidth: z.coerce.number().optional()
@@ -10855,6 +11542,8 @@ const ChoiceSchema = z.object({
     discountLowLimit: z.coerce.number().optional(),
     discountValue: z.coerce.number().optional(),
     numbAddToAllowChoice: z.coerce.number().optional(),
+    batchModificationsRandomCount: z.coerce.number().optional(),
+    batchModificationsRandomCountDeselect: z.coerce.number().optional(),
     bgmFadeInSec: z.coerce.number().optional(),
     bgmFadeOutSec: z.coerce.number().optional(),
     fadeTransitionTime: z.coerce.number().optional(),
@@ -10873,21 +11562,52 @@ const RowSchema = z.object({
     styling: StylingSchema.optional(),
     objectImgObjectFillHeight: z.coerce.number().optional(),
     randomMin: z.coerce.number().optional(),
-    randomMax: z.coerce.number().optional()
+    randomMax: z.coerce.number().optional(),
+    buttonBatchModificationsRandomCount: z.coerce.number().optional(),
+    buttonPressLimit: z.coerce.number().optional()
 }).passthrough();
 const PointTypeSchema = z.object({
     startingSum: z.coerce.number().optional(),
     initValue: z.coerce.number().optional(),
+    isRandomInit: z.coerce.boolean().optional(),
+    randomMinValue: z.coerce.number().optional(),
+    randomMaxValue: z.coerce.number().optional(),
+    pointChoiceTextSize: z.coerce.number().optional(),
+    pointChoiceTextOutlineIsOn: z.coerce.boolean().optional(),
+    pointChoiceTextOutlineWidth: z.coerce.number().optional(),
+    pointChoiceTextShadowIsOn: z.coerce.boolean().optional(),
+    pointChoiceTextShadowX: z.coerce.number().optional(),
+    pointChoiceTextShadowY: z.coerce.number().optional(),
+    pointChoiceTextShadowBlur: z.coerce.number().optional(),
+    pointPrivateTextSize: z.coerce.number().optional(),
+    pointPrivateTextOutlineIsOn: z.coerce.boolean().optional(),
+    pointPrivateTextOutlineWidth: z.coerce.number().optional(),
+    pointPrivateTextShadowIsOn: z.coerce.boolean().optional(),
+    pointPrivateTextShadowX: z.coerce.number().optional(),
+    pointPrivateTextShadowY: z.coerce.number().optional(),
+    pointPrivateTextShadowBlur: z.coerce.number().optional(),
     iconWidth: z.coerce.number().optional(),
     iconHeight: z.coerce.number().optional(),
     negativeIconWidth: z.coerce.number().optional(),
     negativeIconHeight: z.coerce.number().optional(),
+    barPointIconWidth: z.coerce.number().optional(),
+    barPointIconHeight: z.coerce.number().optional(),
+    barPointIconScaleWithViewport: z.coerce.boolean().optional(),
 }).passthrough();
 const RowDesignGroupSchema = z.object({
     styling: StylingSchema.optional()
 }).passthrough();
 const ObjectDesignGroupSchema = z.object({
     styling: StylingSchema.optional()
+}).passthrough();
+const BatchVariableModificationSchema = z.object({
+    value: z.any().optional(),
+    randomMin: z.coerce.number().optional(),
+    randomMax: z.coerce.number().optional(),
+    randomValues: z.array(z.string()).optional()
+}).passthrough();
+const BatchVariableModificationGroupSchema = z.object({
+    modifications: z.array(BatchVariableModificationSchema).optional()
 }).passthrough();
 const RequiredSchema = z.object({
     required: z.boolean(),
@@ -10909,10 +11629,12 @@ export const AppSchema = z.object({
     fadeTransitionTime: z.coerce.number().optional(),
     hideBackpackBtn: z.coerce.number().optional(),
     btnBackpackIsOn: z.coerce.number().optional(),
+    reselectDepth: z.coerce.number().optional(),
     rowIdLength: z.coerce.number().optional(),
     objectIdLength: z.coerce.number().optional(),
     rowDesignGroups: z.array(RowDesignGroupSchema).optional(),
     objectDesignGroups: z.array(ObjectDesignGroupSchema).optional(),
+    batchVariableModifications: z.array(BatchVariableModificationGroupSchema).optional(),
     rows: z.array(RowSchema).optional(),
     pointTypes: z.array(PointTypeSchema).optional(),
     backpack: z.array(RowSchema).optional(),
@@ -12001,6 +12723,7 @@ export function initializeApp(tempApp: any) {
         if (typeof iPoint.isNotShownPointBar === 'undefined' && iPoint.activatedId !== '') iPoint.isNotShownPointBar = true;
         pointTypeMap.set(iPoint.id, iPoint);
     }
+    applyInitialPointValues();
     for (let i = 0; i < app.rows.length; i++) {
         const iRow = app.rows[i];
         if (typeof iRow.id === 'undefined' || iRow.id === '') iRow.id = generateRowId(0, 4);
@@ -12367,6 +13090,9 @@ function replaceImages(imgMap: Map<string, string>) {
             }
         }
     }
+    for (let i = 0; i < app.pointTypes.length; i++) {
+        replaceFields(app.pointTypes[i], ['image', 'negativeImage', 'barPointIconImage'], imgMap);
+    }
     if (typeof app.rowDesignGroups !== 'undefined') {
         for (let i = 0; i < app.rowDesignGroups.length; i++) {
             const dGroup = app.rowDesignGroups[i];
@@ -12622,6 +13348,11 @@ export function applyThemeVariables(theme: string) {
         root.setProperty('--app-toolbar-bg', '#333');
         root.setProperty('--app-input-hover-bg', 'rgb(57, 57, 61)');
         root.setProperty('--app-input-focus-bg', 'rgb(86, 86, 89)');
+        root.setProperty('--app-option-active-bg', 'rgb(57, 57, 61)');
+        root.setProperty('--app-option-active-text', 'rgba(255, 255, 255, 0.87)');
+        root.setProperty('--app-native-option-bg', '#2a2a2e');
+        root.setProperty('--app-native-option-text', 'rgba(255, 255, 255, 0.87)');
+        root.setProperty('--app-native-option-scheme', 'dark');
         root.setProperty('--cp-input-color', '#3a3a3a');
         root.setProperty('--cp-text-color', 'rgba(255, 255, 255, 0.87)');
         root.setProperty('--cp-border-color', 'rgba(255, 255, 255, 0.5)');
@@ -12647,6 +13378,11 @@ export function applyThemeVariables(theme: string) {
         root.setProperty('--app-toolbar-bg', '#f5f5f5');
         root.setProperty('--app-input-hover-bg', 'rgb(236, 236, 236)');
         root.setProperty('--app-input-focus-bg', 'rgb(219, 219, 219)');
+        root.setProperty('--app-option-active-bg', 'rgb(236, 236, 236)');
+        root.setProperty('--app-option-active-text', 'rgba(0, 0, 0, 0.87)');
+        root.setProperty('--app-native-option-bg', '#fff');
+        root.setProperty('--app-native-option-text', 'rgba(0, 0, 0, 0.87)');
+        root.setProperty('--app-native-option-scheme', 'light');
         root.removeProperty('--cp-input-color');
         root.removeProperty('--cp-text-color');
         root.removeProperty('--cp-border-color');

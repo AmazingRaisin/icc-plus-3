@@ -1,0 +1,11 @@
+# Rows
+
+![Row Image 1](../media/menus/rowhidden.png)
+
+Most row options are identical from how they work in ICC Plus 2, the only difference is the inclusion of the 'Hidden' option. The hidden option hides the row from view without needing to add a requirement to the row to do so.
+
+![Row Image 2](../media/menus/rowbutton.png)
+
+Row buttons have been changed quite a bit. Now, they can be styled and have different options listed inside them.
+
+The 'Other' option still remains, so you can have the button select a random amount of choices, but now there is the ability to allow the button to apply 'Batch Variable Modifications' instead. By default, if 'random selection' is not turned on, all batch modifications selected will be applied. If 'random selection' is enabled, the batch modifications will be chosen randomly up to a certain amount as set.

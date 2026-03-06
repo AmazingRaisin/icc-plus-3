@@ -1,0 +1,9 @@
+# Freeform and Freeform Choices
+
+![Freeform](../media/menus/freeform.png)
+
+Freeform elements are pretty straightforward. When you open them, there is a little 'Canvas'. You can add images to the canvas by clicking the 'Add Image' button at the bottom. The image can be scaled, its transparency can be changed, its z-layer value can be changed (which images go behind eachother), and the 'settings' icon allows you to change the scaling/positioning behavior of the image as the site width shrinks.
+
+By default, all images keep their relative position inside the freeform container, as well as their aspect ratios.
+
+At the moment, the Freeform element itself works, but Freeform Choice elements are somewhat janky due to choices automatically changing their size based on screen width. Freeform choices are best used when you want to add some varied graphics in the background of a choice. For example, adding star .pngs in random areas of the choice.

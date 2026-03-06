@@ -85,6 +85,8 @@
     <AppDesignGroups open={currentDialog === 'appDesignGroups'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} isRow={isRowGroup} slots={catSlots} />
 {:else if currentDialog === 'appGlobalRequirements'}
     <AppGlobalRequirements open={currentDialog === 'appGlobalRequirements'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} slots={catSlots} />
+{:else if currentDialog === 'appBatchVariableModifications'}
+    <AppBatchVariableModifications open={currentDialog === 'appBatchVariableModifications'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} slots={catSlots} />
 {/if}
 
 <script lang="ts">
@@ -99,6 +101,7 @@
     import AppGroups from './AppGroups.svelte';
     import AppDesignGroups from './AppDesignGroups.svelte';
     import AppGlobalRequirements from './AppGlobalRequirements.svelte';
+    import AppBatchVariableModifications from './AppBatchVariableModifications.svelte';
     import type { Category } from '$lib/store/types';
 
     let { open, onclose, type }: { open: boolean; onclose: () => void; type: string } = $props();
@@ -121,7 +124,8 @@
         word: 'appVariables',
         rDesign: 'appDesignGroups',
         cDesign: 'appDesignGroups',
-        globalReq: 'appGlobalRequirements'
+        globalReq: 'appGlobalRequirements',
+        batchVarMod: 'appBatchVariableModifications'
     }
     const typeString: Record<string, string> = {
         point: 'Point Type',
@@ -129,7 +133,8 @@
         group: 'Group',
         word: 'Word',
         designGroup: 'Design Group',
-        globalReq: 'Global Requirement'
+        globalReq: 'Global Requirement',
+        batchVarMod: 'Batch Variable Modification'
     }
     const dType = $derived(type === 'designGroup' ? isRowGroup ? 'rDesign' : 'cDesign' : type);
 
@@ -219,6 +224,10 @@
                     globalReq: () => {
                         if (typeof app.globalRequirements === 'undefined') app.globalRequirements = [];
                         return app.globalRequirements;
+                    },
+                    batchVarMod: () => {
+                        if (typeof app.batchVariableModifications === 'undefined') app.batchVariableModifications = [];
+                        return app.batchVariableModifications;
                     }
                 }
                 if (dType in sources) clearCategory(sources[dType as keyof typeof sources](), idx);

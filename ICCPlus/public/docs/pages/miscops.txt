@@ -1,0 +1,5 @@
+# Misc Page
+
+![Misc Page](../media/menus/miscopts.png)
+
+There is not much in this menu for now, except for the reselection depth option. This value controls how deep reselection can occur to prevent infinite loops. It is recommended to keep it at 3.

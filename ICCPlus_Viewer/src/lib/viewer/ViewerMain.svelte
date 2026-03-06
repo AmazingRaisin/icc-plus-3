@@ -53,10 +53,12 @@
                     </Item>
                 {/if}
                 {#if app.importedChoicesIsOpen}
-                    <Item onSMUIAction={() => {currentDialog = 'appBuildForm'; menuOpen = false;}} class="my-0">
-                        <Graphic class="mdi mdi-format-list-checks" />
-                        <Text class="w-100 list-text text-center">Open Build Form</Text>
-                    </Item>
+                    {#if canShowBuildFormButton}
+                        <Item onSMUIAction={() => {currentDialog = 'appBuildForm'; menuOpen = false;}} class="my-0">
+                            <Graphic class="mdi mdi-format-list-checks" />
+                            <Text class="w-100 list-text text-center">Open Build Form</Text>
+                        </Item>
+                    {/if}
                     <Item onSMUIAction={() => {currentDialog = 'appSaveLoad'; menuOpen = false;}} class="my-0">
                         <Graphic class="mdi mdi-content-save" />
                         <Text class="w-100 list-text text-center">Save/Load Build</Text>
@@ -104,11 +106,11 @@
         {/if}
         {#if pointBarIsOn}
             <TopAppBar class="pointBar" style={pointBar} variant="fixed" color="secondary" >
-                <AppBarRow class={isPlayableSite ? 'justify-center' : 'justify-space-around'}>
+                <AppBarRow class="justify-center" style={pointBarRowStyle}>
                     {#if !isPlayableSite}
-                        <AppBarSection class="py-0 justify-center">
+                        <AppBarSection class="py-0 justify-center pointbar-side-slot">
                             {#if app.importedChoicesIsOpen}
-                                <Wrapper text="L-Click: Open Side Menu<br>R-Click: Open Build Form">
+                                <Wrapper text={canShowBuildFormButton ? 'L-Click: Open Side Menu<br>R-Click: Open Build Form' : 'Open Side Menu'}>
                                     <IconButton class="pointbar-icons" onclickcapture={() => menuOpen = true} oncontextmenu={buildContext} aria-label="Open Import Window" style={pointBarIcon}>
                                         <i class="mdi mdi-format-list-checks"></i>
                                     </IconButton>
@@ -120,17 +122,19 @@
                             {/if}
                         </AppBarSection>
                     {/if}
-                    <AppBarSection class="pointbar-center--viewer">
-                        {#each app.pointTypes as point}
-                            {#if checkPointEnable(point)}
-                                <div class="py-0 justify-center" style={pointBarText}>
-                                    <AppPointBar point={point} />
-                                </div>
-                            {/if}
-                        {/each}
+                    <AppBarSection class="pointbar-center--viewer" style={pointBarCenterShellStyle}>
+                        <div style="display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; width: 100%; {pointBarCenterStyle} {pointBarCenterContentStyle}">
+                            {#each app.pointTypes as point}
+                                {#if checkPointEnable(point)}
+                                    <div class="py-0 justify-center" style={`flex: 0 0 auto; ${pointBarText}`}>
+                                        <AppPointBar point={point} barViewportScaleFactor={pointBarViewportScaleFactor} />
+                                    </div>
+                                {/if}
+                            {/each}
+                        </div>
                     </AppBarSection>
                     {#if !isPlayableSite}
-                        <AppBarSection class="py-0 justify-center">
+                        <AppBarSection class="py-0 justify-center pointbar-side-slot">
                             {#if app.backpack.length > 0 && ((typeof app.hideBackpackBtn === "undefined" || app.hideBackpackBtn === 0) || (app.hideBackpackBtn > 0 && app.hideBackpackBtn === app.btnBackpackIsOn))}
                                 <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'dlgBackpack'} aria-label="Open Backpack Window" style={pointBarIcon}>
                                     <i class="mdi mdi-checkbox-marked-circle-outline"></i>
@@ -218,10 +222,34 @@
     let topPointBar = $state(false);
     let app = $derived(getExpressionProxy(appRaw));
     let currentDialog = $state<'none' | 'appSaveLoad' | 'dlgBackpack' | 'appGlobalSettings' | 'appBuildForm' | 'appSearchForm' | 'dlgCommon'>('none');
+    let canShowBuildFormButton = $derived.by(() => {
+        if (!app.importedChoicesIsOpen) return false;
+
+        let requiredCount = 0;
+        let activeCount = 0;
+
+        for (const sourceRows of [app.rows ?? [], app.backpack ?? []]) {
+            for (const row of sourceRows) {
+                for (const choice of row?.objects ?? []) {
+                    if (choice.buildFormBtnRequirement) {
+                        requiredCount += 1;
+                        if (choice.isActive) {
+                            activeCount += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        return requiredCount === 0 || requiredCount === activeCount;
+    });
     let pointBarPosition = $derived(topPointBar ? app.showMusicPlayer ? 'top: 32px;' : 'top: 0;' : 'bottom: 0;');
     let viewerMenuStyle = $derived(topPointBar ? app.showMusicPlayer ? 'margin-top: 88px;' : 'margin-top: 56px;' : app.showMusicPlayer ? 'margin-top: 32px;' : '');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
+    let dynamicBgImageSize = $state<{ width: number; height: number } | null>(null);
+    let dynamicBgOffsetY = $state(0);
+    let dynamicBgCanLock = $state(false);
     let thisDiv = $state<HTMLDivElement>();
     let mainDiv = $state<HTMLDivElement>();
     
@@ -230,9 +258,28 @@
     
     let hasVisiblePointTypes = $derived(app.pointTypes.some(point => checkPointEnable(point)));
     let pointBarIsOn = $derived(isPlayableSite ? hasVisiblePointTypes : (app.pointTypes.length > 0 || app.backpack.length > 0 || app.importedChoicesIsOpen));
+    let pointBarScaleBaseWidth = $derived(Math.max(width || 0, 1));
+    let pointBarViewportScaleFactor = $derived.by(() => {
+        if (!app.styling.barScaleWithViewport) return 1;
+        const factor = pointBarScaleBaseWidth / 1920;
+        return Number.isFinite(factor) && factor > 0 ? factor : 1;
+    });
+    let pointBarRenderHeight = $derived.by(() => {
+        const baseHeight = Number(app.styling.barHeight ?? 56);
+        const safeBaseHeight = Number.isFinite(baseHeight) && baseHeight > 0 ? baseHeight : 56;
+        return Math.max(1, safeBaseHeight * pointBarViewportScaleFactor);
+    });
+    let pointBarReservedSpacePx = $derived(Math.max(1, Math.round(pointBarRenderHeight)));
+    let pointBarBgOffsetY = $derived.by(() => {
+        if (!app.styling.barBgOffsetIsOn) return 0;
+        let y = Number(app.styling.barBgOffsetY ?? 0);
+        if (!Number.isFinite(y)) y = 0;
+        if (app.styling.barScaleWithViewport) y *= pointBarViewportScaleFactor;
+        return y;
+    });
     let pointBar = $derived.by(() => {
-        const pointBarNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'barBg', { scaleBase: `${Math.max(width || 0, 1)}px` });
-        let s = `${!pointBarNineSliceBg ? `background-color: ${hexToRgba(app.styling.barBackgroundColor)}; ` : ''}margin:${app.styling.barMargin}px; padding:${app.styling.barPadding}px; ${pointBarPosition}`;
+        const pointBarNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'barBg', { scaleBase: `${pointBarScaleBaseWidth}px` });
+        let s = `${!pointBarNineSliceBg ? `background-color: ${hexToRgba(app.styling.barBackgroundColor)}; ` : ''}margin:${app.styling.barMargin}px; padding:${app.styling.barPadding}px; height:${pointBarRenderHeight}px; min-height:${pointBarRenderHeight}px; ${pointBarPosition}`;
         if (pointBarNineSliceBg) {
             s += ` ${pointBarNineSliceBg}`;
         } else if (app.styling.barBackgroundImage) {
@@ -255,10 +302,124 @@
                 s += ' background-size: cover;';
             }
         }
+        if (pointBarBgOffsetY !== 0) {
+            s += ` transform: translateY(${pointBarBgOffsetY}px);`;
+        }
         return s;
     });
     let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px;`);
     let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)};`);
+    let pointBarCenterStyle = $derived.by(() => {
+        const raw = String(app.styling.barPointBoxJustify ?? 'space-around');
+        const justify = raw === 'start' ? 'flex-start' : raw === 'end' ? 'flex-end' : raw;
+        return `justify-content: ${justify};`;
+    });
+    let pointBarCenterShellStyle = $derived(pointBarCenterContentStyle ? 'overflow-x: hidden;' : '');
+    let pointBarCenterContentStyle = $derived.by(() => {
+        let contentViewScaleMultiplier = Number(app.styling.barContentViewScaleMultiplier ?? 1);
+        if (!Number.isFinite(contentViewScaleMultiplier) || contentViewScaleMultiplier <= 0) contentViewScaleMultiplier = 1;
+        let viewScale = app.styling.barContentViewScaleWithViewport
+            ? ((app.styling.barScaleWithViewport ? pointBarViewportScaleFactor : 1) * contentViewScaleMultiplier)
+            : 1;
+        if (!Number.isFinite(viewScale) || viewScale <= 0) viewScale = 1;
+        if (viewScale === 1) return '';
+        return `width: ${(100 / viewScale)}%; transform: scale(${viewScale}); transform-origin: left center;`;
+    });
+    let pointBarRowStyle = $derived.by(() => {
+        let s = `height:${pointBarRenderHeight}px; min-height:${pointBarRenderHeight}px;`;
+        const transforms: string[] = [];
+        if (app.styling.barContentOffsetIsOn) {
+            let y = Number(app.styling.barContentOffsetY ?? 0);
+            if (Number.isFinite(y) && y !== 0) {
+                if (app.styling.barScaleWithViewport && app.styling.barContentScaleWithViewport) {
+                    y *= pointBarViewportScaleFactor;
+                }
+                transforms.push(`translateY(${y}px)`);
+            }
+        }
+        if (transforms.length > 0) {
+            s += ` transform: ${transforms.join(' ')}; transform-origin: center center;`;
+        }
+        return s;
+    });
+    let canUseDynamicBackgroundFollow = $derived.by(() => {
+        return !!(
+            app.styling.isBackgroundDynamicFollow &&
+            app.styling.backgroundImage &&
+            !app.styling.isBackgroundFitIn &&
+            !app.styling.bgNineSliceIsOn
+        );
+    });
+    let canUseDynamicBackgroundLock = $derived(canUseDynamicBackgroundFollow && !app.styling.isBackgroundRepeat);
+    function updateDynamicBackgroundPosition() {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !dynamicBgImageSize || dynamicBgImageSize.width <= 0 || dynamicBgImageSize.height <= 0) {
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        const renderWidth = Math.max(width || window.innerWidth || 0, 1);
+        const viewportHeight = Math.max(window.innerHeight || 0, 1);
+        const scaledHeight = dynamicBgImageSize.height * (renderWidth / dynamicBgImageSize.width);
+        if (!Number.isFinite(scaledHeight) || scaledHeight <= viewportHeight) {
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        dynamicBgCanLock = true;
+        const maxShift = scaledHeight - viewportHeight;
+        const scrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
+        dynamicBgOffsetY = -Math.min(scrollY, maxShift);
+    }
+    $effect(() => {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !app.styling.backgroundImage) {
+            dynamicBgImageSize = null;
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        let cancelled = false;
+        const img = new Image();
+        img.onload = () => {
+            if (cancelled) return;
+            dynamicBgImageSize = {
+                width: Math.max(img.naturalWidth || 1, 1),
+                height: Math.max(img.naturalHeight || 1, 1)
+            };
+            updateDynamicBackgroundPosition();
+        };
+        img.onerror = () => {
+            if (cancelled) return;
+            dynamicBgImageSize = null;
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+        };
+        img.src = app.styling.backgroundImage;
+        return () => {
+            cancelled = true;
+        };
+    });
+    $effect(() => {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock) {
+            return;
+        }
+        const update = () => updateDynamicBackgroundPosition();
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        return () => {
+            window.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+        };
+    });
+    $effect(() => {
+        width;
+        dynamicBgImageSize;
+        canUseDynamicBackgroundLock;
+        updateDynamicBackgroundPosition();
+    });
     let background = $derived.by(() => {
         let styles: string[] = [];
 
@@ -282,14 +443,22 @@
                 if (app.styling.bgTileShiftX || app.styling.bgTileShiftY) {
                     styles.push(`background-position: ${app.styling.bgTileShiftX ?? 0}px ${app.styling.bgTileShiftY ?? 0}px;`);
                 }
+                if (app.styling.isBackgroundDynamicFollow) {
+                    styles.push('background-attachment: scroll;');
+                }
             } else if (app.styling.isBackgroundFitIn) {
                 styles.push(`background-size: 100% 100%;`);
+            } else if (canUseDynamicBackgroundLock && dynamicBgCanLock) {
+                styles.push('background-repeat: no-repeat;');
+                styles.push('background-size: 100% auto;');
+                styles.push('background-attachment: fixed;');
+                styles.push(`background-position: center ${dynamicBgOffsetY}px;`);
             } else {
                 styles.push(`background-size: cover;`);
             }
         }
         if (pointBarIsOn) {
-            styles.push(`padding-bottom: 56px;`);
+            styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
         }
 
         if(app.useVW) {
@@ -335,6 +504,9 @@
         const target = e.currentTarget as HTMLElement;
         e.preventDefault();
         target.blur();
+        if (!canShowBuildFormButton) {
+            return;
+        }
         currentDialog = 'appBuildForm';
     }
 

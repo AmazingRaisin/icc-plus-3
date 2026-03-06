@@ -49,6 +49,10 @@
     <AppMusic open={currentDialog === 'appMusic'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appProjectName'}
     <AppProjectName open={currentDialog === 'appProjectName'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appMiscellaneousOptions'}
+    <AppMiscellaneousOptions open={currentDialog === 'appMiscellaneousOptions'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appBatchVariableModifications'}
+    <AppCategories open={currentDialog === 'appBatchVariableModifications'} onclose={() => (currentDialog = 'none')} type='batchVarMod' />
 {/if}
 
 <script lang="ts">
@@ -65,6 +69,7 @@
     import AppGlobalRequirements from './Features/AppGlobalRequirements.svelte';
     import AppMusic from './Features/AppMusic.svelte';
     import AppProjectName from './Features/AppProjectName.svelte';
+    import AppMiscellaneousOptions from './Features/AppMiscellaneousOptions.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Button, { Label } from '@smui/button';
 
@@ -98,17 +103,9 @@
         name: 'Symbols and Image Compression',
         text: 'Symbols will show off some of the alt-codes that can be used in your project where you can place text. This is also where you can compress all the images in your project.'
     }, {
-        action: () => { currentDialog = 'appIdSearch' },
-        name: 'ID / Name List',
-        text: 'Will show you a list of ID\'s and the names of the choices they belong to.'
-    }, {
         action: () => { currentDialog = 'appDesignGroups' },
         name: 'Manage Design Groups',
         text: 'In Design Groups, you can manage Private Styling in a granular way.'
-    }, {
-        action: () => { currentDialog = 'appGlobalRequirements' },
-        name: 'Manage Global Requirements',
-        text: 'In Global Requirements, You can define requirements that are common to multiple choices.'
     }, {
         action: () => { currentDialog = 'appMusic' },
         name: 'Manage Music & Sound Effects',
@@ -117,7 +114,15 @@
         action: () => { currentDialog = 'appProjectName' },
         name: 'Exported Project Options',
         text: 'Configure exported playable site settings like tab title, favicon, and optional point bar buttons (backpack / side menu).'
+    }, {
+        action: () => { currentDialog = 'appMiscellaneousOptions' },
+        name: 'Miscellaneous Options',
+        text: 'Project-wide safety and utility settings, including the maximum depth allowed for chained reselections.'
+    }, {
+        action: () => { currentDialog = 'appBatchVariableModifications' },
+        name: 'Batch Variable Modification',
+        text: 'Create reusable batches of point and variable changes that choices and row buttons can trigger in order.'
     }];
-    let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appMusic' | 'appProjectName'>('none');
+    let currentDialog = $state<'none' | 'appPoints' | 'appVariables' | 'appGroups' | 'appBackpack' | 'appTemplates' | 'appDefaults' | 'appSymbols' | 'appIdSearch' | 'appDesignGroups' | 'appGlobalRequirements' | 'appMusic' | 'appProjectName' | 'appMiscellaneousOptions' | 'appBatchVariableModifications'>('none');
 
 </script>

@@ -58,18 +58,6 @@
                                                     {/snippet}
                                                 </FormField>
                                                 <FormField>
-                                                    <Switch bind:checked={() => point.isNotShownPointBar ?? false, (e) => point.isNotShownPointBar = e} color="secondary" class="switch-scale" />
-                                                    {#snippet label()}
-                                                        This score is not shown in the Point-Bar.
-                                                    {/snippet}
-                                                </FormField>
-                                                <FormField>
-                                                    <Switch bind:checked={() => point.isNotShownObjects ?? false, (e) => point.isNotShownObjects = e} color="secondary" class="switch-scale" />
-                                                    {#snippet label()}
-                                                        This score is not shown in the Choices.
-                                                    {/snippet}
-                                                </FormField>
-                                                <FormField>
                                                     <Switch bind:checked={() => point.allowFloat ?? false, (e) => point.allowFloat = e} onSMUISwitchChange={() => {
                                                         if (point.allowFloat) {
                                                             point.decimalPlaces = 2;
@@ -123,32 +111,42 @@
                                             <Textfield bind:value={point.name} label="The Pointtype Name" variant="filled" />
                                         </div>
                                         <div class="col-sm-4 col-12 my-2">
-                                            <Textfield bind:value={point.startingSum} onchange={() => {
-                                                if (!point.allowFloat) {
-                                                    point.startingSum = Math.floor(point.startingSum);
-                                                }
-                                                point.initValue = point.startingSum;
-                                            }} label="Starting Sum" type="number" variant="filled" />
-                                            </div>
-                                        <div class="col-12 my-2">
                                             <Textfield bind:value={point.initValue} onchange={() => {
                                                 if (!point.allowFloat) {
                                                     point.initValue = Math.floor(point.initValue);
                                                 }
+                                                point.startingSum = point.initValue;
                                             }} label="Initial Value" type="number" variant="filled" />
                                         </div>
-                                        <div class="col-sm-4 col-12 my-2">
-                                            <Wrapper text={!point.isNotShownPointBar && !point.isNotShownObjects ? 'Enable the \'Not shown\' option to use this.' : 'Enter a Choice ID, Global Requirement ID, or Variable ID.'}>
-                                                <VarField
-                                                    bind:value={() => point.activatedId ?? '', (v) => point.activatedId = v}
-                                                    bind:expression={() => point.varExpressions?.activatedId ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.activatedId = v; else delete point.varExpressions.activatedId; }}
-                                                    type="text"
-                                                    label="Id Needed to Show"
-                                                    placeholder="Id Needed to Show"
-                                                />
-                                            </Wrapper>
+                                        <div class="col-12 my-2">
+                                            <FormField>
+                                                <Switch bind:checked={() => point.isRandomInit ?? false, (e) => point.isRandomInit = e} onSMUISwitchChange={() => togglePointRandomInit(point)} color="secondary" class="switch-scale" />
+                                                {#snippet label()}
+                                                    Random Starting Value (whole numbers only)
+                                                {/snippet}
+                                            </FormField>
                                         </div>
-                                        <div class="col-sm-4 col-12 my-2">
+                                        {#if point.isRandomInit}
+                                            <div class="col-sm-6 col-12 my-2">
+                                                <VarField
+                                                    bind:value={() => point.randomMinValue ?? 0, (v) => point.randomMinValue = normalizePointRandomBound(v, 0)}
+                                                    bind:expression={() => point.varExpressions?.randomMinValue ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.randomMinValue = v; else delete point.varExpressions.randomMinValue; }}
+                                                    type="number"
+                                                    label="Random Min"
+                                                    placeholder="Random Min"
+                                                />
+                                            </div>
+                                            <div class="col-sm-6 col-12 my-2">
+                                                <VarField
+                                                    bind:value={() => point.randomMaxValue ?? 100, (v) => point.randomMaxValue = normalizePointRandomBound(v, 100)}
+                                                    bind:expression={() => point.varExpressions?.randomMaxValue ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.randomMaxValue = v; else delete point.varExpressions.randomMaxValue; }}
+                                                    type="number"
+                                                    label="Random Max"
+                                                    placeholder="Random Max"
+                                                />
+                                            </div>
+                                        {/if}
+                                        <div class="col-sm-6 col-12 my-2">
                                             <VarField
                                                 bind:value={() => point.beforeText ?? '', (v) => point.beforeText = v}
                                                 bind:expression={() => point.varExpressions?.beforeText ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.beforeText = v; else delete point.varExpressions.beforeText; }}
@@ -157,13 +155,21 @@
                                                 placeholder="Text Before Number"
                                             />
                                         </div>
-                                        <div class="col-sm-4 col-12 my-2">
+                                        <div class="col-sm-6 col-12 my-2">
                                             <VarField
                                                 bind:value={() => point.afterText ?? '', (v) => point.afterText = v}
                                                 bind:expression={() => point.varExpressions?.afterText ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.afterText = v; else delete point.varExpressions.afterText; }}
                                                 type="text"
                                                 label="Text After Number"
                                                 placeholder="Text After Number"
+                                            />
+                                        </div>
+                                        <div class="col-12 my-2">
+                                            <VarField
+                                                bind:value={() => point.isNotShownPointBar ?? false, (v) => { if (v) point.isNotShownPointBar = v; else delete point.isNotShownPointBar; }}
+                                                bind:expression={() => point.varExpressions?.isNotShownPointBar ?? '', (v) => { if (!point.varExpressions) point.varExpressions = {}; if (v) point.varExpressions.isNotShownPointBar = v; else delete point.varExpressions.isNotShownPointBar; }}
+                                                type="checkbox"
+                                                label="This score is not shown in the Point-Bar."
                                             />
                                         </div>
                                     </div>
@@ -318,6 +324,21 @@
         });
 
         scrollToLastRow($virtualizer, virtualListEl, Math.floor(num / 3) + (num % 3 === 2 ? 1 : 0));
+    }
+
+    function normalizePointRandomBound(value: number, fallback: number) {
+        return Number.isFinite(value) ? Math.trunc(value) : fallback;
+    }
+
+    function togglePointRandomInit(point: PointType) {
+        if (point.isRandomInit) {
+            if (typeof point.randomMinValue === 'undefined') point.randomMinValue = 0;
+            if (typeof point.randomMaxValue === 'undefined') point.randomMaxValue = 100;
+        } else {
+            delete point.isRandomInit;
+            delete point.randomMinValue;
+            delete point.randomMaxValue;
+        }
     }
 
     function createNewPointType() {

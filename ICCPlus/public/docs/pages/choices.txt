@@ -1,0 +1,29 @@
+# Choices
+
+Most options with choices are the same, but they have been moved into categories for better organization. Here are a few new options and what they do...
+
+![Choice Image 1](../media/menus/choicescore.png)
+
+Scores have a new `Priority` field. This field determines which score will be used before the other listed. For example, say we had two point types (point type 1 and point type 2), and we wanted a choice to use point type 1 until it ran out, then start using point type 2. We could do this by setting the priority of the score for point type 1 to a higher value than the score for point type 2. 
+
+If two scores both have an equal priority, they are both used at the same time. If two equal priority scores have differing requirement scripts, and one script fails, than the two scores are ignored and the next lower priority is checked.
+
+By default, even if all scores cannot be fulfilled due to point values not being high enough, the lowest priority score will still be used. If you do not want this to occur, you can use the 'Cannot Select If No Score Can Be Fulfilled' option under the choice functions => 'This Choice' => 'Control Selection'.
+
+---
+
+![Choice Image 2](../media/menus/choicefuncresel.png)
+
+Let's say you set up some system so that when one choice is selected, the score of another will change. This works fine, until you notice that when the other choice is already selected, its score cannot be updated until you deselect it. This is where the 'Reselect Choices' option becomes helpful. You can add choice IDs and group IDs within this option, and when the choice is either selected or deselected, it quickly simulates the player reselecting those other choices themselves. This makes it so that those other choices have their scores updated, and rechecks for any changes requirements. Think of it like a dynamic update.
+
+Do be careful with this though. It is easy to set up a large chain of reselection, since those choices that you reselect may also have reselection for other choices enabled. By default, the maximum depth of reselection is set to 3. So, there will not be infinite reselection loops, but you could still cause some lag if a ton of choices are reselected at once with many different option changes applied to each.
+
+---
+
+![Choice Image 3](../media/menus/choicefuncmods.png)
+
+The modification options in choices allows you to dynamically change variable values when a choice is interacted with.
+
+Variable modifications let you change a single variable per modification written. They are reversable, so when you deselect the choices, the modification is un-applied. Therefore, these modifications are not permanant. There are many use cases for these, such as multiplying the cost of a choice based on the selection of another, etc.
+
+Batch Modifications let you change multiple variables at once. They are permanant, so one the choice is deselected, the changes remain on the variable. There are many use cases for these, for example, giving a random 'loadout' to a player upon selecting a choice.

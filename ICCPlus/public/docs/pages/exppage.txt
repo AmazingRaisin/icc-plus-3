@@ -1,0 +1,19 @@
+# Exporting
+
+There are a few things to know while exporting / saving your site.
+
+To begin with, let's go over the export settings page.
+
+![Export Options](../media/menus/expoptions.png)
+
+This page allows you to set the tab title and icon (favicon) in the tab bar for your CYOA. For the Favicon, any image can be used, as it will automatically be scaled down to the normal size of a favicon. Though, it is best to use a square image rather than a rectangular one, as the favicon is square when shown so your rectangular image will be distorted.
+
+Alongside these options, there are switches to enable the viewer buttons in your exported site. These are turned off by default for better styling. The backpack toggle allows your user to access the backpack menu while playing your CYOA. The side menu toggle allows the user to access the viewer side menu. For what each of these buttons/side menus do, I would recommend reading the original ICC Tutorial linked in the 'About' page.
+
+---
+
+![Export Page](../media/menus/exportpage.png)
+
+In the export page, you can either save your CYOA (using 'Save to Disk (JSON)') or export your site as a playable CYOA using 'Export Playable Website'. 'Load From Disk' uses the JSON given by the 'Save to Disk (JSON)' option. The playable website cannot be loaded inside ICC Remix, so make sure to save your CYOA using 'Save to Disk (JSON)', not 'Export Playable Website'.
+
+'Export Project With Seperate Images' is a legacy option that was still kept for compatability. It saves your project to JSON, while also including the images you used. This is not needed now, as the 'Save to Disk (JSON)' JSON saves your images in base64 format, so your images will still remain when loading with this JSON file.

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --config vite.config.local.ts && node build-core.js && node build-index.js && node add-comment.js && node build-local-index.js",
-    "build:template": "vite build --config vite.config.template.ts && node build-core.js && node build-index.js && node build-template.js",
+    "build:template": "npm run prepare && vite build --config vite.config.playable.ts && node build-template-playable.js",
     "preview": "vite build && node build-core.js && node build-index.js && node add-comment.js && vite preview",
     "prepare": "npm run smui-theme-light && npm run smui-theme-dark",
     "smui-theme-light": "smui-theme compile public/css/smui.css -i src/theme",

@@ -1,0 +1,46 @@
+# Variables and You
+
+What are variables? Variables hold a value which you can change or retrieve at will by calling its name. For example, you can have the variable named 'number' and give it the value of '1'. Now you can change that variable to '2' instead.
+
+Variables can be created by going to the `Features` menu, then to the `MANAGE VARIABLES` menu. 
+
+Inside this menu, click any of the plus boxes to create a new category where you will place your variables. !_These categories are just for organization purposes, and have no impact on how variables work._!
+
+Inside this new category you will see another 'plus' box. Each press of this box creates a new variable.
+
+## What Do The Variable Options Do?
+
+![Variable Screen](../media/variables/var.png)
+
+There are a few options when you create a new variable. `Category` is pretty straightforward, as you created the category for this variable just a second ago after you opened the `MANAGE VARIABLES` menu.
+
+`Id` is the name you will use to refer to the variable. In the intro section for this page, we talked about how the name for our variable was 'number', so our 'Id' in this example is 'number'.
+
+`Type` is a bit more complex, but you can think of it as the type of info the variable will store. Does it store a whole number, or a sentence, or maybe a decimal, etc. The types a variable can be are:
+
+ - **Boolean** : A boolean variable can only store two values, true (1) and false (0). It is useful for saving a 'state' of something. For example, "is my switch on (true/1) or off (false/0)?".
+ - **String** : A string variable is just text. For example, this is a string: "a 83unn e9i", or this: "egg", or this: "hey man 0_0". Basically, a string is a group of characters.
+ - **Int** : An int/integer variable is a whole number (so a number that does not have a decimal point). It is useful for storing numerical info, for example, the amount of choices selected, or how many points a player has. It would not make sense for a player to select 1.5 choices or have 2.24 points, so we use integers to get "clean" values (1 choice, 2 points).
+ - **Float** : A float is just any number that has a decimal. It functions like an 'int', but can have a decimal added to it. That is about it.
+
+Now, the section below the `Type` and `Id` options is the `value` area. It lets you set the value for the type of variable you chose.
+
+Finally, there is a `Random Init` option. Turning this on lets you select a random value for the variable to have. On game/cyoa load, the variable will start with this random value, rather than starting with a single value every time. This is useful it you want to add a bit of randomness to your CYOA. For example, having the amount of points a player starts off with being random, or making a choice a random cost, etc.
+
+## How Do You Use Variables?
+
+Okay, big whoop, how do I actually do cool stuff and things with these variables? Well, you can use them in multiple ways by referring to their `Id`. All variables follow this rule to call them:
+
+You must surround the variable ID using the following format: `{/variable_id/}`
+
+So, if I had a variable with the `Id` "daves_number", I would 'call' it by writing `{/daves_number/}`
+
+This call can be used in multiple areas. You can put it in text, such as choice titles to have the titles updates as the variable does, or in requirements to change a requirement dynamically, or in options, etc.
+
+I will give an example of using a variable in an option field. To enable the usage of variables in options, you must toggle the 'Expression Mode' for the option as discussed in the 'Options' page. Then, you must write the expression you want using the variable. For instance, the expression below clears all selected choices when the variable `game_over` is equal to 1.
+
+![Variable Screen](../media/variables/game_over.png)
+
+## Conclusion
+
+Variables are a way to add dynamic changes to your CYOA while the user plays. You can add a variable to various sections of your CYOA, then change that variable value to alter the section without needing to alter it manually. This opens up many possibilities that were not possible before, or needed workarounds to produce.

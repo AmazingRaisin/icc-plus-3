@@ -26,13 +26,13 @@ a:visited {
 
 .toolbar {
   background-color: var(--bs-gray-200);
-  color: rgba(0, 0, 0, 0.87);
+  color: rgba(0, 0, 0, .87);
 }
 .toolbar--row {
   background-color: var(--bs-gray-300);
 }
 .point-slot {
-  border: thin solid rgba(0,0,0,.12);
+  border: thin solid rgba(0, 0, 0, .12);
 }
 .smui-chip-input {
   background-color: rgb(244.8, 244.8, 244.8);
@@ -43,4 +43,36 @@ a:visited {
 }
 .music-player--button {
   color: theme.$on-surface !important;
+}
+.create-box {
+  background-color: var(--bs-gray-200);
+  color: gray;
+  border: 2px grey dashed;
+}
+.create-box:hover {
+  background-color: var(--bs-gray-300);
+}
+.create-box:active {
+  background-color: var(--bs-gray-400);
+}
+.title--text {
+  color: rgba(0, 0, 0, .87);
+}
+.tiptap-wrapper {
+  background-color: rgb(244.8, 244.8, 244.8);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.42);
+}
+.tiptap-wrapper:not(.tiptap-wrapper--focused):hover {
+  background-color: rgb(236, 236, 236);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.87);
+}
+.tiptap-wrapper--focused {
+  background-color: rgb(219, 219, 219);
+  border-bottom: 2px solid rgb(103, 103, 120);
+}
+.tiptap-headmenu {
+  background-color: rgb(244.8, 244.8, 244.8);
+}
+.tiptap-submenu {
+  background-color: #fff;
 }

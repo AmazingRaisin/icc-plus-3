@@ -1,4 +1,4 @@
-{#if isPointtypeActivated() && checkRequirements(score.requireds)}
+{#if isPointtypeActivated()}
     <div class="row m-0">
         <div class="col-12 p-0 m-0 d-flex align-items-center justify-center" style={scoreText}>
             {#key scoreWholeText}
@@ -19,9 +19,8 @@
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
-    import { checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, variableMap, hexToRgba, choiceMap, calcStackDiscount, getExpressionProxy } from '$lib/store/store.svelte';
-    import type { Addon, Choice, Row, Score } from '$lib/store/types';
-    import { evaluate } from '@antv/expr';
+    import { checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, variableMap, hexToRgba, choiceMap, calcStackDiscount, evaluateExpression, getExpressionProxy } from '$lib/store/store.svelte';
+    import type { Addon, Choice, Row, Score, PointType } from '$lib/store/types';
 
     let { score: scoreRaw, row: rowRaw, choice: choiceRaw, addon: addonRaw }: { score: Score; row?: Row; choice: Choice; addon?: Addon; } = $props();
     let score = $derived(getExpressionProxy(scoreRaw));
@@ -31,7 +30,10 @@
     let data = $derived(addon ? addon : choice);
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let filterStyle = $derived(getStyling('privateFilterIsOn', row, choice));
-    let pointType = $derived(pointTypeMap.get(score.id));
+    let pointType = $derived.by(() => {
+        const point = pointTypeMap.get(score.id);
+        return point ? getExpressionProxy(point) : point;
+    });
     let isEnabled = $derived(checkRequirements(data.requireds));
     let discountFlags = $derived.by(() => {
         let result = { isWithinCount: false, isSimple: false };
@@ -137,20 +139,9 @@
                 return scoreRandomValue;
             }
             if (!score.setValue && score.useExpression && score.expValue) {
-                const point = pointTypeMap.get(score.id);
-                if (typeof point !== 'undefined') {
-                    try {
-                        const replaced = score.expValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                            const vPoint = pointTypeMap.get(vStr);
-                            if (typeof vPoint !== 'undefined') {
-                                return `${vPoint.startingSum}`;
-                            }
-                            throw new Error(`Undefined variable: "${vStr}"`);
-                        });
-                        value = evaluate(replaced);
-                    } catch (e) {
-                        console.error(e);
-                    }
+                const evaluated = evaluateExpression(score.expValue);
+                if (!isNaN(evaluated)) {
+                    value = evaluated;
                 }
             }
             if (score.discountShow) {
@@ -217,33 +208,17 @@
         let isMinNegative = false;
         if (score.useExpression) {
             if (score.expMaxValue) {
-                try {
-                    const replaced = score.expMaxValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                        const vPoint = pointTypeMap.get(vStr);
-                        if (typeof vPoint !== 'undefined') {
-                            return `${vPoint.startingSum}`;
-                        }
-                        throw new Error(`Undefined variable: "${vStr}"`);
-                    });
-                    maxVal = evaluate(replaced);
+                const evaluated = evaluateExpression(score.expMaxValue);
+                if (!isNaN(evaluated)) {
+                    maxVal = evaluated;
                     isMaxNegative = maxVal < 0;
-                } catch (e) {
-                    console.error(e);
                 }
             }
             if (score.expMinValue) {
-                try {
-                    const replaced = score.expMinValue.replace(/\{([^{}]+)\}/g, (_, vStr) => {
-                        const vPoint = pointTypeMap.get(vStr);
-                        if (typeof vPoint !== 'undefined') {
-                            return `${vPoint.startingSum}`;
-                        }
-                        throw new Error(`Undefined variable: "${vStr}"`);
-                    });
-                    minVal = evaluate(replaced);
+                const evaluated = evaluateExpression(score.expMinValue);
+                if (!isNaN(evaluated)) {
+                    minVal = evaluated;
                     isMinNegative = minVal < 0;
-                } catch (e) {
-                    console.error(e);
                 }
             }
         } else if (typeof score.maxValue !== 'undefined' && typeof score.minValue !== 'undefined') {
@@ -282,6 +257,7 @@
             } else {
                 style.push(`color: ${hexToRgba(pointType.negativeColor)};`);
             }
+            style.push(buildPointChoiceTextEffects(pointType));
         } else {
             style.push(`color: ${hexToRgba(textStyle.scoreTextColor)};`);
         }
@@ -347,6 +323,28 @@
     let iconAfterTextL = $derived(imageSidePlacement && !imageOnSide);
     let iconAfterTextR = $derived(imageSidePlacement && imageOnSide);
     let scoreWholeText = $derived(`${scoreBeforeText} ${scoreValueText} ${scoreAfterText}`);
+
+    function buildPointChoiceTextEffects(point: PointType) {
+        let s = '';
+        const size = Number(point.pointChoiceTextSize);
+        if (Number.isFinite(size) && size > 0) s += `font-size: ${size}%;`;
+
+        if (point.pointChoiceTextOutlineIsOn) {
+            const width = Number(point.pointChoiceTextOutlineWidth ?? 1);
+            if (Number.isFinite(width) && width > 0) {
+                s += ` -webkit-text-stroke: ${width}px ${hexToRgba(point.pointChoiceTextOutlineColor || '#000000FF')}; paint-order: stroke fill;`;
+            }
+        }
+
+        if (point.pointChoiceTextShadowIsOn) {
+            const x = Number(point.pointChoiceTextShadowX ?? 1);
+            const y = Number(point.pointChoiceTextShadowY ?? 1);
+            const blur = Number(point.pointChoiceTextShadowBlur ?? 2);
+            s += ` text-shadow: ${Number.isFinite(x) ? x : 0}px ${Number.isFinite(y) ? y : 0}px ${Number.isFinite(blur) ? Math.max(0, blur) : 0}px ${hexToRgba(point.pointChoiceTextShadowColor || '#00000080')};`;
+        }
+
+        return s;
+    }
 
     function isPointtypeActivated() {
         if (score.showScore) {

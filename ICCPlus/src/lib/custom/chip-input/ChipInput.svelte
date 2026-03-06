@@ -27,6 +27,10 @@
       class={classMap({
         [chipSet$class]: true,
         'smui-chip-input__chip-set': true,
+        'smui-chip-input__chip-set--has-chips': chips.length > 0,
+        'smui-chip-input__chip-set--empty': chips.length === 0,
+        'smui-chip-input__chip-set--collapsed': chips.length > 0 && !isExpanded,
+        'smui-chip-input__chip-set--expanded': chips.length > 0 && isExpanded,
         'align-items-center': true,
         'flex-nowrap': !isExpanded
       })}
@@ -59,8 +63,8 @@
       {/snippet}
     </Set>
     {#if chips.length > 1}
-      <div>
-        <IconButton toggle pressed={isExpanded} onclick={() => isExpanded = !isExpanded} size="button">
+      <div class="smui-chip-input__toggle-wrap">
+        <IconButton class="smui-chip-input__toggle-btn" toggle pressed={isExpanded} onclick={() => isExpanded = !isExpanded} size="button">
             <Icon class="mdi mdi-chevron-up" on></Icon>
             <Icon class="mdi mdi-chevron-down"></Icon>
         </IconButton>
@@ -447,3 +451,91 @@
     return element;
   }
 </script>
+
+<style>
+  .smui-chip-input {
+    width: 100%;
+  }
+
+  :global(.smui-chip-input__chip-set) {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.smui-chip-input__chip-set--has-chips) {
+    min-height: 34px;
+    padding: 3px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--app-border, rgba(0, 0, 0, 0.12));
+    background: var(--app-input-bg, var(--var-field-bg, #f5f5f5));
+    gap: 4px;
+  }
+
+  :global(.smui-chip-input__chip-set--empty) {
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  :global(.smui-chip-input__chip-set--collapsed) {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  :global(.smui-chip-input__chip-set--collapsed::-webkit-scrollbar) {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  :global(.smui-chip-input__chip-set--expanded) {
+    overflow: visible;
+  }
+
+  :global(.smui-chip-input__chip-set .mdc-chip),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip) {
+    background: var(--app-input-hover-bg, #ececec) !important;
+    border-radius: 999px;
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
+  }
+
+  :global(.smui-chip-input__chip-set .mdc-chip__text),
+  :global(.smui-chip-input__chip-set .mdc-chip__text-label),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip__text-label) {
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
+  }
+
+  :global(.smui-chip-input__chip-set .mdc-chip__icon--trailing),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip__icon--trailing),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip__action--trailing) {
+    color: var(--app-text-secondary, rgba(0, 0, 0, 0.6)) !important;
+  }
+
+  :global(.smui-chip-input__chip-set .mdc-chip:hover),
+  :global(.smui-chip-input__chip-set .mdc-chip:focus-within),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip:hover),
+  :global(.smui-chip-input__chip-set .mdc-evolution-chip:focus-within) {
+    background: var(--app-input-focus-bg, #dbdbdb) !important;
+  }
+
+  .smui-chip-input__toggle-wrap {
+    display: flex;
+    align-items: center;
+    padding-left: 4px;
+  }
+
+  :global(.smui-chip-input__toggle-btn) {
+    border-radius: 8px;
+    background: var(--app-input-bg, var(--var-field-bg, #f5f5f5));
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
+  }
+
+  :global(.smui-chip-input__toggle-btn:hover),
+  :global(.smui-chip-input__toggle-btn:focus-within) {
+    background: var(--app-input-hover-bg, #ececec);
+  }
+</style>

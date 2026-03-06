@@ -21,8 +21,56 @@
                         <i class="mdi mdi-clipboard-list"></i>
                         <span>ID/Title List</span>
                     </button>
+                    <button class="list-menu-item" onclick={() => { isViewerMode = !isViewerMode; listMenuOpen = false; }}>
+                        <i class={isViewerMode ? 'mdi mdi-eye-off' : 'mdi mdi-eye'}></i>
+                        <span>Viewer Mode: {isViewerMode ? 'On' : 'Off'}</span>
+                    </button>
                 </div>
             {/if}
+        {/if}
+        {#if bCreatorMode && isViewerMode}
+            <Drawer bind:open={viewerMenuOpen} class="creator-viewer-drawer" style={`top: 0;`} variant="modal">
+                <Content class="navigation-drawer">
+                    <List>
+                        <Item onSMUIAction={() => viewerMenuOpen = false} class="my-0">
+                            <Graphic class="mdi mdi-chevron-left" />
+                            <Text class="w-100 list-text text-center">Close Menu</Text>
+                        </Item>
+                        <Separator class="my-3" />
+                        <Item onSMUIAction={() => { toggleTheme(); viewerMenuOpen = false; }} class="my-0">
+                            <Graphic class="mdi mdi-theme-light-dark" />
+                            <Text class="w-100 list-text text-center">Toggle Dark/Light Theme</Text>
+                        </Item>
+                        <Item onSMUIAction={() => { cleanActivated(); viewerMenuOpen = false; }} class="my-0">
+                            <Graphic class="mdi mdi-select-off" />
+                            <Text class="w-100 list-text text-center">Clear Selected Choices</Text>
+                        </Item>
+                        {#if app.enableSearch}
+                            <Item onSMUIAction={() => { currentDialog = 'appSearchForm'; viewerMenuOpen = false; }} class="my-0">
+                                <Graphic class="mdi mdi-magnify" />
+                                <Text class="w-100 list-text text-center">Search Choice</Text>
+                            </Item>
+                        {/if}
+                        {#if app.importedChoicesIsOpen}
+                            {#if canShowBuildFormButton}
+                                <Item onSMUIAction={() => { currentDialog = 'appBuildForm'; viewerMenuOpen = false; }} class="my-0">
+                                    <Graphic class="mdi mdi-format-list-checks" />
+                                    <Text class="w-100 list-text text-center">Open Build Form</Text>
+                                </Item>
+                            {/if}
+                            <Item onSMUIAction={() => { currentDialog = 'appSaveLoad'; viewerMenuOpen = false; }} class="my-0">
+                                <Graphic class="mdi mdi-content-save" />
+                                <Text class="w-100 list-text text-center">Save/Load Build</Text>
+                            </Item>
+                        {/if}
+                        <Item onSMUIAction={() => { currentDialog = 'appGlobalSettings'; viewerMenuOpen = false; }} class="my-0">
+                            <Graphic class="mdi mdi-cog" />
+                            <Text class="w-100 list-text text-center">Settings</Text>
+                        </Item>
+                    </List>
+                </Content>
+            </Drawer>
+            <Scrim class="creator-viewer-scrim" />
         {/if}
         <div class="creator-content-area" style="max-width: {contentAreaWidth}px; min-width: 320px; {bCreatorMode ? `margin-left: ${CREATOR_SIDEBAR_WIDTH}px;` : 'margin: 0 auto;'} flex: 1; overflow-x: hidden; {creatorContentAreaBackground}" ondrop={handleContentDrop} ondragover={handleContentDragOver} role="region">
         {#if app.showMusicPlayer}
@@ -92,22 +140,52 @@
                                 </Card>
                             </div>
                         {/if}
-                        <AppRow row={row} bCreatorMode={bCreatorMode} windowWidth={previewWindowWidth} mainDiv={mainDiv} />
+                        <AppRow row={row} bCreatorMode={bCreatorMode} windowWidth={previewWindowWidth} viewerMode={isViewerMode} mainDiv={mainDiv} />
                     </div>
                 {/each}
             </div>
         </div>
         </div>
         {#if pointBarIsOn}
-            <div class="pointbar-bottom" style="position: fixed; bottom: 0; {bCreatorMode ? `left: ${CREATOR_SIDEBAR_WIDTH}px; width: ${contentAreaWidth}px;` : 'left: 0; width: 100%;'} z-index: 50; display: flex; align-items: center; justify-content: space-around; min-height: 48px; {pointBar}">
-                <div class="pointbar-center--creator" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center;">
-                    {#each app.pointTypes as point}
-                        {#if checkPointEnable(point)}
-                            <div class="py-0 justify-center" style={pointBarText}>
-                                <AppPointBar point={point} />
-                            </div>
-                        {/if}
-                    {/each}
+            <div class="pointbar-bottom" style="position: fixed; bottom: 0; {bCreatorMode ? `left: ${CREATOR_SIDEBAR_WIDTH}px; width: ${contentAreaWidth}px;` : 'left: 0; width: 100%;'} z-index: 50; display: flex; align-items: center; justify-content: center; min-height: 48px; {pointBar}">
+                <div style="display: flex; align-items: center; width: 100%; height: 100%;">
+                    {#if isViewerMode}
+                        <div class="py-0 justify-center pointbar-side-slot d-flex align-items-center">
+                            {#if showViewerSideMenuButton}
+                                {#if canShowBuildFormButton}
+                                    <Wrapper text="L-Click: Open Side Menu<br>R-Click: Open Build Form">
+                                        <IconButton class="pointbar-icons" onclickcapture={() => viewerMenuOpen = true} oncontextmenu={buildContext} aria-label="Open Side Menu" style={pointBarIcon}>
+                                            <i class="mdi mdi-format-list-checks"></i>
+                                        </IconButton>
+                                    </Wrapper>
+                                {:else}
+                                    <IconButton class="pointbar-icons" onclickcapture={() => viewerMenuOpen = true} aria-label="Open Side Menu" style={pointBarIcon}>
+                                        <i class="mdi mdi-format-list-checks"></i>
+                                    </IconButton>
+                                {/if}
+                            {/if}
+                        </div>
+                    {/if}
+                    <div class="pointbar-center--creator" style={pointBarCenterShellStyle}>
+                        <div style="display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; width: 100%; {pointBarCenterStyle} {pointBarContentStyle}">
+                            {#each app.pointTypes as point}
+                                {#if checkPointEnable(point)}
+                                    <div class="py-0 justify-center" style={`flex: 0 0 auto; ${pointBarText}`}>
+                                        <AppPointBar point={point} barViewportScaleFactor={pointBarViewportScaleFactor} />
+                                    </div>
+                                {/if}
+                            {/each}
+                        </div>
+                    </div>
+                    {#if isViewerMode}
+                        <div class="py-0 justify-center pointbar-side-slot d-flex align-items-center">
+                            {#if showViewerBackpackButton}
+                                <IconButton class="pointbar-icons" onclickcapture={() => currentDialog = 'dlgBackpack'} aria-label="Open Backpack Window" style={pointBarIcon}>
+                                    <i class="mdi mdi-checkbox-marked-circle-outline"></i>
+                                </IconButton>
+                            {/if}
+                        </div>
+                    {/if}
                 </div>
             </div>
         {/if}
@@ -191,14 +269,14 @@
 <script lang="ts">
     import Card, { Content as CardContent } from '@smui/card';
     import Button, { Icon as BtnIcon } from '@smui/button';
-    import Drawer, { Content } from '@smui/drawer';
+    import Drawer, { Content, Scrim } from '@smui/drawer';
     import List, { Item, Text, Graphic, Separator } from '@smui/list';
     import IconButton from '@smui/icon-button';
     import Menu from '@smui/menu';
     import Slider from '@smui/slider';
     import Tooltip, { Wrapper } from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy } from '$lib/store/store.svelte';
+    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy, getResolvedStyling } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import type { Row, SelectableAddon } from '$lib/store/types';
     import AppBuildForm from './AppBuildForm.svelte';
@@ -297,6 +375,9 @@
     let pointBarPosition = $state('bottom:0');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
+    let dynamicBgImageSize = $state<{ width: number; height: number } | null>(null);
+    let dynamicBgOffsetY = $state(0);
+    let dynamicBgCanLock = $state(false);
     let mainDiv = $state<HTMLDivElement>();
     let menu: Menu;
     let valueTypeFiles: FileList | null = $state(null);
@@ -307,7 +388,30 @@
     const RESPONSIVE_SLIDER_MIN = PREVIEW_CONTENT_MIN + PREVIEW_SLIDER_GUTTER;
     let responsiveWidth = $state(typeof window !== 'undefined' ? Math.max(RESPONSIVE_SLIDER_MIN, window.innerWidth - 260) : 1200);
     let listMenuOpen = $state(false);
+    let isViewerMode = $state(false);
+    let viewerMenuOpen = $state(false);
     let isFullPreview = $state(false);
+    let showViewerBackpackButton = $derived(Boolean(app.exportSiteShowBackpackButton));
+    let showViewerSideMenuButton = $derived(Boolean(app.exportSiteShowSideMenuButton));
+    let canShowBuildFormButton = $derived.by(() => {
+        if (!app.importedChoicesIsOpen) return false;
+
+        let requiredCount = 0;
+        let activeCount = 0;
+
+        for (const sourceRows of [app.rows ?? [], app.backpack ?? []]) {
+            for (const row of sourceRows) {
+                for (const choice of row?.objects ?? []) {
+                    if (choice.buildFormBtnRequirement) {
+                        requiredCount += 1;
+                        if (choice.isActive) activeCount += 1;
+                    }
+                }
+            }
+        }
+
+        return requiredCount === 0 || requiredCount === activeCount;
+    });
     let contentAreaWidth = $derived(bCreatorMode ? Math.max(PREVIEW_CONTENT_MIN, responsiveWidth - PREVIEW_SLIDER_GUTTER) : responsiveWidth);
     let fullPreviewEmulatedWidth = $derived.by(() => {
         if (!bCreatorMode) return width || 0;
@@ -342,6 +446,9 @@
         } else if (responsiveWidth < RESPONSIVE_SLIDER_MIN) {
             responsiveWidth = RESPONSIVE_SLIDER_MIN;
         }
+    });
+    $effect(() => {
+        if (!isViewerMode) viewerMenuOpen = false;
     });
 
     let paletteToolbarItems = $derived([{
@@ -575,12 +682,38 @@
         }
     }
 
-    let pointBarIsOn = $derived(app.pointTypes.length > 0 || app.backpack.length > 0 || app.importedChoicesIsOpen);
+    let pointBarIsOn = $derived(
+        app.pointTypes.length > 0
+        || app.backpack.length > 0
+        || app.importedChoicesIsOpen
+        || (isViewerMode && (showViewerBackpackButton || showViewerSideMenuButton))
+    );
+    let pointBarScaleBaseWidth = $derived(Math.max((isFullPreview ? previewWindowWidth : contentAreaWidth) || 0, 1));
+    let pointBarViewportScaleFactor = $derived.by(() => {
+        if (!app.styling.barScaleWithViewport) return 1;
+        const factor = pointBarScaleBaseWidth / 1920;
+        return Number.isFinite(factor) && factor > 0 ? factor : 1;
+    });
+    let pointBarRenderHeight = $derived.by(() => {
+        const baseHeight = Number(app.styling.barHeight ?? 56);
+        const safeBaseHeight = Number.isFinite(baseHeight) && baseHeight > 0 ? baseHeight : 56;
+        return Math.max(1, safeBaseHeight * pointBarViewportScaleFactor);
+    });
+    let pointBarReservedSpacePx = $derived(Math.max(1, Math.round(pointBarRenderHeight)));
+    let pointBarBgOffsetY = $derived.by(() => {
+        if (!app.styling.barBgOffsetIsOn) return 0;
+        let y = Number(app.styling.barBgOffsetY ?? 0);
+        if (!Number.isFinite(y)) y = 0;
+        if (app.styling.barScaleWithViewport) y *= pointBarViewportScaleFactor;
+        return y;
+    });
     let pointBar = $derived.by(() => {
         let styles: string[] = [];;
-        const pointBarNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'barBg', { scaleBase: `${Math.max((isFullPreview ? previewWindowWidth : contentAreaWidth) || 0, 1)}px` });
+        const pointBarNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'barBg', { scaleBase: `${pointBarScaleBaseWidth}px` });
 
         styles.push(`max-width: 100%;`);
+        styles.push(`height:${pointBarRenderHeight}px;`);
+        styles.push(`min-height:${pointBarRenderHeight}px;`);
         
         if (!pointBarNineSliceBg && typeof app.styling.barBackgroundColor !== 'undefined') {
             styles.push(`background-color: ${hexToRgba(app.styling.barBackgroundColor)};`);
@@ -618,52 +751,181 @@
             }
         }
         styles.push(`${pointBarPosition}`);
+        if (pointBarBgOffsetY !== 0) {
+            styles.push(`transform: translateY(${pointBarBgOffsetY}px);`);
+        }
 
         return styles.join(' ');
     });
     let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px`);
     let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)};`);
-    let creatorBgNineSlice = $derived(bCreatorMode ? buildNineSliceBackgroundStyle(app.styling, 'bg', { scaleBase: `${Math.max((isFullPreview ? fullPreviewEmulatedWidth : contentAreaWidth) || 0, 1)}px` }) : '');
+    let pointBarCenterStyle = $derived.by(() => {
+        const raw = String(app.styling.barPointBoxJustify ?? 'space-around');
+        const justify = raw === 'start' ? 'flex-start' : raw === 'end' ? 'flex-end' : raw;
+        return `justify-content: ${justify};`;
+    });
+    let pointBarCenterShellStyle = $derived(pointBarContentStyle.includes('scale(') ? 'overflow-x: hidden;' : '');
+    let pointBarContentStyle = $derived.by(() => {
+        let contentViewScaleMultiplier = Number(app.styling.barContentViewScaleMultiplier ?? 1);
+        if (!Number.isFinite(contentViewScaleMultiplier) || contentViewScaleMultiplier <= 0) contentViewScaleMultiplier = 1;
+        let viewScale = app.styling.barContentViewScaleWithViewport
+            ? ((app.styling.barScaleWithViewport ? pointBarViewportScaleFactor : 1) * contentViewScaleMultiplier)
+            : 1;
+        if (!Number.isFinite(viewScale) || viewScale <= 0) viewScale = 1;
+
+        const styles: string[] = [];
+        const transforms: string[] = [];
+        if (app.styling.barContentOffsetIsOn) {
+            let y = Number(app.styling.barContentOffsetY ?? 0);
+            if (Number.isFinite(y) && y !== 0) {
+                if (app.styling.barScaleWithViewport && app.styling.barContentScaleWithViewport) {
+                    y *= pointBarViewportScaleFactor;
+                }
+                transforms.push(`translateY(${y}px)`);
+            }
+        }
+        if (app.styling.barContentViewScaleWithViewport && viewScale !== 1) {
+            styles.push(`width: ${(100 / viewScale)}%;`);
+            transforms.push(`scale(${viewScale})`);
+        }
+        if (transforms.length > 0) {
+            styles.push(`transform: ${transforms.join(' ')};`);
+            styles.push(`transform-origin: left center;`);
+        }
+        return styles.join(' ');
+    });
+    let globalBackgroundStyle = $derived(getResolvedStyling(app, app.styling));
+    let creatorBgNineSlice = $derived(bCreatorMode ? buildNineSliceBackgroundStyle(globalBackgroundStyle, 'bg', { scaleBase: `${Math.max((isFullPreview ? fullPreviewEmulatedWidth : contentAreaWidth) || 0, 1)}px` }) : '');
     let creatorUsesScopedNineSliceBg = $derived(!!(bCreatorMode && creatorBgNineSlice));
+    let canUseDynamicBackgroundFollow = $derived.by(() => {
+        return !!(
+            globalBackgroundStyle.isBackgroundDynamicFollow &&
+            globalBackgroundStyle.backgroundImage &&
+            !globalBackgroundStyle.isBackgroundFitIn &&
+            !creatorUsesScopedNineSliceBg
+        );
+    });
+    let canUseDynamicBackgroundLock = $derived(canUseDynamicBackgroundFollow && !globalBackgroundStyle.isBackgroundRepeat);
+    function updateDynamicBackgroundPosition() {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !dynamicBgImageSize || dynamicBgImageSize.width <= 0 || dynamicBgImageSize.height <= 0) {
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        const renderWidth = Math.max((bCreatorMode ? previewWindowWidth : width) || window.innerWidth || 0, 1);
+        const viewportHeight = Math.max(window.innerHeight || 0, 1);
+        const scaledHeight = dynamicBgImageSize.height * (renderWidth / dynamicBgImageSize.width);
+        if (!Number.isFinite(scaledHeight) || scaledHeight <= viewportHeight) {
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        dynamicBgCanLock = true;
+        const maxShift = scaledHeight - viewportHeight;
+        const scrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
+        dynamicBgOffsetY = -Math.min(scrollY, maxShift);
+    }
+    $effect(() => {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !globalBackgroundStyle.backgroundImage) {
+            dynamicBgImageSize = null;
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+            return;
+        }
+
+        let cancelled = false;
+        const img = new Image();
+        img.onload = () => {
+            if (cancelled) return;
+            dynamicBgImageSize = {
+                width: Math.max(img.naturalWidth || 1, 1),
+                height: Math.max(img.naturalHeight || 1, 1)
+            };
+            updateDynamicBackgroundPosition();
+        };
+        img.onerror = () => {
+            if (cancelled) return;
+            dynamicBgImageSize = null;
+            dynamicBgOffsetY = 0;
+            dynamicBgCanLock = false;
+        };
+        img.src = globalBackgroundStyle.backgroundImage;
+        return () => {
+            cancelled = true;
+        };
+    });
+    $effect(() => {
+        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock) {
+            return;
+        }
+        const update = () => updateDynamicBackgroundPosition();
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        return () => {
+            window.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+        };
+    });
+    $effect(() => {
+        width;
+        previewWindowWidth;
+        bCreatorMode;
+        dynamicBgImageSize;
+        canUseDynamicBackgroundLock;
+        updateDynamicBackgroundPosition();
+    });
     let creatorContentAreaBackground = $derived.by(() => {
         if (!creatorUsesScopedNineSliceBg) return '';
         const styles: string[] = [creatorBgNineSlice];
-        if (pointBarIsOn) styles.push('padding-bottom: 56px;');
+        if (pointBarIsOn) styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
         return styles.join(' ');
     });
     let background = $derived.by(() => {
         let styles: string[] = [];;
 
-        const nineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'bg', { scaleBase: `${Math.max(width || 0, 1)}px` });
+        const nineSliceBg = buildNineSliceBackgroundStyle(globalBackgroundStyle, 'bg', { scaleBase: `${Math.max(width || 0, 1)}px` });
         if (creatorUsesScopedNineSliceBg) {
             styles.push('background: none;');
         } else if (nineSliceBg) {
             styles.push(nineSliceBg);
         } else {
-            if (app.styling.backgroundImage) {
-                styles.push(`background-image: url('${app.styling.backgroundImage}');`);
+            if (globalBackgroundStyle.backgroundImage) {
+                styles.push(`background-image: url('${globalBackgroundStyle.backgroundImage}');`);
             }
-            styles.push(`background-color: ${hexToRgba(app.styling.backgroundColor)};`);
-            if (app.styling.isBackgroundRepeat) {
+            styles.push(`background-color: ${hexToRgba(globalBackgroundStyle.backgroundColor)};`);
+            if (globalBackgroundStyle.isBackgroundRepeat) {
                 styles.push(`background-repeat: repeat;`);
-                if (app.styling.bgTileSize && app.styling.bgTileSize > 0) {
-                    if (app.styling.bgTileScale) {
-                        styles.push(`background-size: calc(${app.styling.bgTileSize} / 1920 * 100vw);`);
+                if (globalBackgroundStyle.bgTileSize && globalBackgroundStyle.bgTileSize > 0) {
+                    const tileSize = Number(globalBackgroundStyle.bgTileSize);
+                    if (globalBackgroundStyle.bgTileScale) {
+                        const previewScaleWidth = Math.max((bCreatorMode ? previewWindowWidth : width) || (typeof window !== 'undefined' ? window.innerWidth : 0) || 1, 1);
+                        styles.push(`background-size: ${(tileSize * previewScaleWidth) / 1920}px;`);
                     } else {
-                        styles.push(`background-size: ${app.styling.bgTileSize}px;`);
+                        styles.push(`background-size: ${tileSize}px;`);
                     }
                 }
-                if (app.styling.bgTileShiftX || app.styling.bgTileShiftY) {
-                    styles.push(`background-position: ${app.styling.bgTileShiftX ?? 0}px ${app.styling.bgTileShiftY ?? 0}px;`);
+                if (globalBackgroundStyle.bgTileShiftX || globalBackgroundStyle.bgTileShiftY) {
+                    styles.push(`background-position: ${globalBackgroundStyle.bgTileShiftX ?? 0}px ${globalBackgroundStyle.bgTileShiftY ?? 0}px;`);
                 }
-            } else if (app.styling.isBackgroundFitIn) {
+                if (globalBackgroundStyle.isBackgroundDynamicFollow) {
+                    styles.push('background-attachment: scroll;');
+                }
+            } else if (globalBackgroundStyle.isBackgroundFitIn) {
                 styles.push(`background-size: 100% 100%;`);
+            } else if (canUseDynamicBackgroundLock && dynamicBgCanLock) {
+                styles.push('background-repeat: no-repeat;');
+                styles.push('background-size: 100% auto;');
+                styles.push('background-attachment: fixed;');
+                styles.push(`background-position: center ${dynamicBgOffsetY}px;`);
             } else {
                 styles.push(`background-size: cover;`);
             }
         }
         if (pointBarIsOn && !creatorUsesScopedNineSliceBg) {
-            styles.push(`padding-bottom: 56px;`);
+            styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
         }
 
         if(app.useVW) {
@@ -1313,6 +1575,14 @@
         (document.activeElement as HTMLElement)?.blur();
     }
 
+    function buildContext(e: MouseEvent) {
+        const target = e.currentTarget as HTMLElement;
+        e.preventDefault();
+        target.blur();
+        if (!canShowBuildFormButton) return;
+        currentDialog = 'appBuildForm';
+    }
+
 </script>
 <style>
     .list-menu-overlay {
@@ -1363,5 +1633,14 @@
         height: 100vh;
         background: var(--mdc-theme-surface, #f5f5f5);
         z-index: 99;
+    }
+    :global(.creator-viewer-drawer.mdc-drawer--modal) {
+        left: 220px !important;
+        z-index: 70 !important;
+    }
+    :global(.creator-viewer-scrim) {
+        left: 220px !important;
+        width: calc(100% - 220px) !important;
+        z-index: 69 !important;
     }
 </style>

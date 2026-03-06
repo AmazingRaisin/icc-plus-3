@@ -1,0 +1,81 @@
+{
+  "title": "ICC Remix Documentation",
+  "defaultPageId": "about",
+  "sections": [
+    {
+      "title": "Getting Started",
+      "pages": [
+        {
+          "id": "about",
+          "title": "About",
+          "file": "About-1.txt"
+        },
+        {
+          "id": "elements",
+          "title": "What Are Elements?",
+          "file": "Elements-2.txt"
+        },
+		{
+          "id": "ui",
+          "title": "The Editor UI",
+          "file": "UI-3.txt"
+        }
+      ]
+    },
+    {
+      "title": "Basics",
+      "pages": [
+        {
+          "id": "variables",
+          "title": "What Are Variables?",
+          "file": "Variables-5.txt"
+        },
+		{
+          "id": "options",
+          "title": "What Are Options?",
+          "file": "Options-6.txt"
+        },
+		{
+          "id": "requs",
+          "title": "What Are Requirements?",
+          "file": "Reqs-7.txt"
+        }
+      ]
+    },
+	{
+      "title": "Option and Menu Reference",
+      "pages": [
+        {
+          "id": "rows",
+          "title": "Rows",
+          "file": "rows.txt"
+        },
+		{
+          "id": "choices",
+          "title": "Choices",
+          "file": "choices.txt"
+        },
+		{
+          "id": "batchvar",
+          "title": "Batch Variable Modifications",
+          "file": "batchvars.txt"
+        },
+		{
+          "id": "freeform",
+          "title": "Freeform",
+          "file": "freeform.txt"
+        },
+		{
+          "id": "export",
+          "title": "Exporting",
+          "file": "exppage.txt"
+        },
+		{
+          "id": "misc",
+          "title": "Misc",
+          "file": "miscops.txt"
+        }
+      ]
+    }
+  ]
+}

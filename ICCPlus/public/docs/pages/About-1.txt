@@ -1,0 +1,71 @@
+# What is This Documentation For?
+
+This documentation serves as a tutorial for the new mechanics in ICC Remix.
+
+Many changes were added that differ from the original ICC Plus 1 an 2 builds, so I figured a bit of an explanation for each of these changes would be good.
+
+Alongside these changes, I will also go over basic mechanics for new users who do not have previous experience with ICC Plus or are new to the community in general.
+
+---
+
+# What Is ICC?
+
+ICC (Plus 1, Plus 2, Remix, etc) is a tool designed to create CYOA's (choose your own adventure) style games.
+
+Although they are named 'choose your own adventure', they should not be confused with the original choose your own adventure media, where you read through a novel and chose which pages to read based on your decision.
+
+![CYOA Books](../media/about/cyoa.jpg)
+
+Rather, CYOA here refers to web/image games where you select choices, usually influenced by points.
+
+For instance, picking as many unique items as you can (choices) for your character using the gold you have on hand (points).
+
+CYOA's can come in:
+
+- Text form  
+- Image form  
+- Interactive form using a website  
+
+---
+
+# Examples of where CYOA's can be found
+
+If you'd like to view the different mediums that can be used, here are some links to where you can find some of each:
+
+## 1. Text Form
+
+[r/6Perks](https://www.reddit.com/r/6Perks/)
+
+## 2. Image Form
+
+[r/makeyourchoice](https://www.reddit.com/r/makeyourchoice/)
+
+## 3. Interactive Form
+
+[r/InteractiveCYOA](https://www.reddit.com/r/InteractiveCYOA/)
+
+Unfortunelty, this is all I know of the top of my head, but if you know more links focused on the specific mediums above, feel free to send them to me on reddit @hungrybularia so I can add them to the list above.
+
+---
+
+Alongside that, here are some various links to indexes (sites holding links to CYOA's)
+
+[CYOA-Archives](https://cyoa-archive.getgrist.com/iRRjcoVdXJNV/CYOA-Archives/p/5) - a large index featuring many, many CYOAs.
+
+[Interactive Index](https://infaera.neocities.org/) - a index focusing on interactive CYOAs only
+
+[NSFW CYOA Reddit](https://www.reddit.com/r/nsfwcyoa) - a subreddit focusing on naughty CYOAs. Do not open this if in a room other people.
+
+---
+
+# Other Resources
+
+ICC Remix is built off of ICC Plus 2. Due to this, much of the information in the original tutorial for ICC Plus 2 is still relevant.
+
+I recommend checking it out for context, alongside the large amount of resources listed in the tutorial for CYOA creation.
+
+I did contemplate pulling the info from there and putting it into here, but felt that would be a little disrespectful due to the effort in making the original tutorial, so I highly recommend checking it out before reading through this documenation : [ICC Tutorial](https://icctutorial.pages.dev)
+
+# Anyways
+
+With all that info listed, it is time to move onto the tutorial. The next 2 pages give basic information about the UI and CYOA objects, then there is a "basics" section for important information about the more complex topics of ICC Remix, and finally, the rest of the tutorial is a list of new menus and what their options do for reference.

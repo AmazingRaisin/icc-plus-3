@@ -220,7 +220,7 @@
 
     function removeInvalidStyles(data: any) {
         const bgKeys = [
-            'bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage',
+            'bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage',
             'bgNineSliceIsOn', 'bgNineScaleWithViewport', 'bgNineLeft', 'bgNineRight', 'bgNineTop', 'bgNineBottom', 'bgNineTileWidth', 'bgNineTileHeight', 'bgNineTileShiftX', 'bgNineTileShiftY', 'bgNineCenterUseImage', 'bgNineCenterColor', 'bgNineTopLeftImage', 'bgNineTopImage', 'bgNineTopRightImage', 'bgNineLeftImage', 'bgNineCenterImage', 'bgNineRightImage', 'bgNineBottomLeftImage', 'bgNineBottomImage', 'bgNineBottomRightImage',
             'rowBgNineSliceIsOn', 'rowBgNineScaleWithViewport', 'rowBgNineLeft', 'rowBgNineRight', 'rowBgNineTop', 'rowBgNineBottom', 'rowBgNineTileWidth', 'rowBgNineTileHeight', 'rowBgNineTileShiftX', 'rowBgNineTileShiftY', 'rowBgNineCenterUseImage', 'rowBgNineCenterColor', 'rowBgNineTopLeftImage', 'rowBgNineTopImage', 'rowBgNineTopRightImage', 'rowBgNineLeftImage', 'rowBgNineCenterImage', 'rowBgNineRightImage', 'rowBgNineBottomLeftImage', 'rowBgNineBottomImage', 'rowBgNineBottomRightImage'
         ];

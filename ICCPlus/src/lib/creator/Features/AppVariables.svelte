@@ -68,17 +68,21 @@
                                         </div>
                                         {#if variable.varType === 'boolean'}
                                             <div class="col-12">
-                                                <VarField
-                                                    bind:value={() => variable.boolValue ?? false, (v) => { variable.boolValue = v; variable.isTrue = v; resolveVariableExpressions(); }}
-                                                    bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
-                                                    type="checkbox"
-                                                    label="Value: {variable.boolValue ? 'true' : 'false'}"
-                                                />
+                                                {#if variable.isRandomInit}
+                                                    <Textfield value={(variable.boolValue ?? variable.isTrue ?? false) ? 'true' : 'false'} label="Random Preview" variant="filled" disabled />
+                                                {:else}
+                                                    <VarField
+                                                        bind:value={() => variable.boolValue ?? false, (v) => { variable.boolValue = v; variable.isTrue = v; resolveVariableExpressions(); }}
+                                                        bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
+                                                        type="checkbox"
+                                                        label="Value: {variable.boolValue ? 'true' : 'false'}"
+                                                    />
+                                                {/if}
                                             </div>
                                             {#if !hasValueExpression(variable)}
                                                 <div class="col-12">
                                                     <FormField>
-                                                        <Switch bind:checked={() => variable.isRandomInit ?? false, (e) => { variable.isRandomInit = e; }} color="secondary" class="switch-scale" />
+                                                        <Switch bind:checked={() => variable.isRandomInit ?? false, (e) => { variable.isRandomInit = e; }} onSMUISwitchChange={() => toggleVariableRandomInit(variable)} color="secondary" class="switch-scale" />
                                                         {#snippet label()}
                                                             Random Init (50/50 true/false)
                                                         {/snippet}
@@ -87,28 +91,55 @@
                                             {/if}
                                         {:else if variable.varType === 'string'}
                                             <div class="col-12">
-                                                <VarField
-                                                    bind:value={() => variable.stringValue ?? '', (v) => { variable.stringValue = v; resolveVariableExpressions(); }}
-                                                    bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
-                                                    type="text"
-                                                    label="String Value"
-                                                    placeholder="String Value"
-                                                />
-                                            </div>
-                                        {:else if variable.varType === 'int' || variable.varType === 'float'}
-                                            <div class="col-12">
-                                                <VarField
-                                                    bind:value={() => variable.numValue ?? 0, (v) => { variable.numValue = v; resolveVariableExpressions(); }}
-                                                    bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
-                                                    type="number"
-                                                    label="Number Value"
-                                                    placeholder="Number Value"
-                                                />
+                                                {#if variable.isRandomInit}
+                                                    <Textfield value={variable.stringValue ?? ''} label="Random Preview" variant="filled" disabled />
+                                                {:else}
+                                                    <VarField
+                                                        bind:value={() => variable.stringValue ?? '', (v) => { variable.stringValue = v; resolveVariableExpressions(); }}
+                                                        bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
+                                                        type="text"
+                                                        label="String Value"
+                                                        placeholder="String Value"
+                                                    />
+                                                {/if}
                                             </div>
                                             {#if !hasValueExpression(variable)}
                                                 <div class="col-12">
                                                     <FormField>
-                                                        <Switch bind:checked={() => variable.isRandomInit ?? false, (e) => { variable.isRandomInit = e; }} color="secondary" class="switch-scale" />
+                                                        <Switch bind:checked={() => variable.isRandomInit ?? false, (e) => { variable.isRandomInit = e; }} onSMUISwitchChange={() => toggleVariableRandomInit(variable)} color="secondary" class="switch-scale" />
+                                                        {#snippet label()}
+                                                            Random Init
+                                                        {/snippet}
+                                                    </FormField>
+                                                </div>
+                                            {/if}
+                                            {#if variable.isRandomInit}
+                                                <div class="col-12">
+                                                    <Textfield
+                                                        bind:value={() => getRandomStringValuesText(variable), (v) => updateRandomStringValues(variable, v)}
+                                                        label="Random String Options (comma-separated)"
+                                                        variant="filled"
+                                                    />
+                                                </div>
+                                            {/if}
+                                        {:else if variable.varType === 'int' || variable.varType === 'float'}
+                                            <div class="col-12">
+                                                {#if variable.isRandomInit}
+                                                    <Textfield value={variable.numValue ?? 0} label="Random Preview" type="number" variant="filled" disabled />
+                                                {:else}
+                                                    <VarField
+                                                        bind:value={() => variable.numValue ?? 0, (v) => { variable.numValue = v; resolveVariableExpressions(); }}
+                                                        bind:expression={() => variable.valueExpression ?? '', (v) => setVariableValueExpression(variable, v)}
+                                                        type="number"
+                                                        label="Number Value"
+                                                        placeholder="Number Value"
+                                                    />
+                                                {/if}
+                                            </div>
+                                            {#if !hasValueExpression(variable)}
+                                                <div class="col-12">
+                                                    <FormField>
+                                                        <Switch bind:checked={() => variable.isRandomInit ?? false, (e) => { variable.isRandomInit = e; }} onSMUISwitchChange={() => toggleVariableRandomInit(variable)} color="secondary" class="switch-scale" />
                                                         {#snippet label()}
                                                             Random Init
                                                         {/snippet}
@@ -243,8 +274,64 @@
             delete variable.isRandomInit;
             delete variable.randomMinValue;
             delete variable.randomMaxValue;
+            delete variable.randomStringValues;
         } else {
             delete variable.valueExpression;
+        }
+        resolveVariableExpressions();
+    }
+
+    function getRandomStringValuesText(variable: Variable) {
+        return (variable.randomStringValues ?? []).join(', ');
+    }
+
+    function pickRandomStringValue(variable: Variable) {
+        const values = (variable.randomStringValues ?? [])
+            .map((value) => value.trim())
+            .filter((value) => value !== '');
+
+        if (values.length === 0) {
+            variable.stringValue = '';
+        } else {
+            const index = Math.floor(Math.random() * values.length);
+            variable.stringValue = values[index];
+        }
+        resolveVariableExpressions();
+    }
+
+    function updateRandomStringValues(variable: Variable, value: string) {
+        variable.randomStringValues = value
+            .split(',')
+            .map((item) => item.trim())
+            .filter((item) => item !== '');
+        pickRandomStringValue(variable);
+    }
+
+    function toggleVariableRandomInit(variable: Variable) {
+        if (variable.isRandomInit) {
+            delete variable.valueExpression;
+            if (variable.varType === 'string') {
+                if (!Array.isArray(variable.randomStringValues)) {
+                    const current = (variable.stringValue ?? '').trim();
+                    variable.randomStringValues = current ? [current] : [];
+                }
+                pickRandomStringValue(variable);
+            } else if (variable.varType === 'int' || variable.varType === 'float') {
+                variable.randomMinValue = variable.randomMinValue ?? 0;
+                variable.randomMaxValue = variable.randomMaxValue ?? 100;
+            }
+        } else {
+            delete variable.isRandomInit;
+            if (variable.varType === 'string') {
+                delete variable.randomStringValues;
+            } else if (variable.varType === 'int' || variable.varType === 'float') {
+                delete variable.randomMinValue;
+                delete variable.randomMaxValue;
+                if (variable.varExpressions) {
+                    delete variable.varExpressions.randomMinValue;
+                    delete variable.varExpressions.randomMaxValue;
+                }
+            }
         }
         resolveVariableExpressions();
     }

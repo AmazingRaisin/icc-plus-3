@@ -1,0 +1,7 @@
+# Batch Variable Modifications
+
+Batch variable modifications are an easy way to apply changes to many variables at once. They can be called in two ways, either using a row button, or interaction with a choice element. The changes they make a permanant, so there is no way to reverse them besides applying a batch modification that reverses the previous one using math logic.
+
+![Batch Var](../media/menus/batchvar.png)
+
+You reference the batch modification using its `Batch ID` option value. Each modification in a batch can alter either a point type of variable. A random value can be applied instead of a fixed one. For example, in the image above, the user is adding a random amount to variable `variable-yh5t` ranging from 0 to 5.

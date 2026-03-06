@@ -40,6 +40,7 @@
                                     if (row.isButtonRow) {
                                         row.image = '';
                                         row.buttonType = true;
+                                        row.buttonTypeRadio = 'choiceselect';
                                         row.buttonId = '';
                                         row.buttonText = 'Click';
                                         row.buttonRandom = false;
@@ -55,6 +56,11 @@
                                         delete row.randomMax;
                                         delete row.buttonRandom;
                                         delete row.buttonRandomNumber;
+                                        delete row.buttonBatchModificationIds;
+                                        delete row.buttonBatchModificationsRandomIsOn;
+                                        delete row.buttonBatchModificationsRandomCount;
+                                        delete row.buttonUsePressLimit;
+                                        delete row.buttonPressLimit;
                                         delete row.isWeightedRandom;
                                         delete row.onlyUnselectedChoices;
                                         delete row.onlyIfNoChoices;
@@ -143,7 +149,12 @@
                                 type="number"
                                 label="Selected Choices"
                             />
-                            <Textfield bind:value={() => row.hidden ?? '1', (e) => row.hidden = e} label="Hidden (1=visible, 0=hidden, supports {'{/var/}'})" variant="filled" />
+                            <VarField
+                                bind:value={() => row.hidden ?? '1', (v) => row.hidden = v}
+                                bind:expression={() => row.varExpressions?.hidden ?? '', (v) => { if (!row.varExpressions) row.varExpressions = {}; if (v) row.varExpressions.hidden = v; else delete row.varExpressions.hidden; }}
+                                type="text"
+                                label="Hidden (1=visible, 0=hidden)"
+                            />
                         </div>
                     </div>
                     <div class={col4}>
@@ -290,7 +301,7 @@
                 <div class="{row.isInfoRow ? row.objectWidth : 'col-12'} m-0 p-0">
                     {#if (row.template === 1 || windowWidth <= 1280)}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -306,7 +317,7 @@
                     {/if}
                     {#if row.template === 5 && windowWidth > 1280}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -326,7 +337,7 @@
                     {/if}
                     {#if row.template === 4 && windowWidth > 1280}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -354,7 +365,7 @@
                     </div>
                     <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -368,7 +379,7 @@
                 {:else if row.template === 3}
                     <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -395,7 +406,7 @@
             {/if}
         </div>
     {/if}
-    {#if (bCreatorMode && row.isEditModeOn) || isEnabled}
+    {#if (bCreatorMode && row.isEditModeOn && !viewerMode) || isEnabled}
         {#if row.isFreeForm && row.freeFormData}
             <div class="p-2">
                 {#if bCreatorMode && row.isEditModeOn}
@@ -408,15 +419,15 @@
         <div class="row gx-0 m-0 p-0 {rowJustify}">
             {#if row.isResultRow}
                 {#each resultRow as val, i}
-                    <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} />
+                    <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} viewerMode={viewerMode} preloadImages={preloadImages} />
                 {/each}
             {:else if row.isGroupRow}
                 {#each groupRow as val, i}
-                    <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
+                    <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} viewerMode={viewerMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
                 {/each}
             {:else}
                 {#each row.objects as choice, i}
-                    <AppObject bind:this={choiceRef} row={row} choice={choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
+                    <AppObject bind:this={choiceRef} row={row} choice={choice} index={i} windowWidth={windowWidth} bCreatorMode={bCreatorMode} viewerMode={viewerMode} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
                 {/each}
             {/if}
             {#if (bCreatorMode && row.isEditModeOn && !row.isResultRow && !row.isGroupRow && !row.isInfoRow)}
@@ -449,7 +460,7 @@
 	import IconButton from '@smui/icon-button';
     import Textfield from '$lib/custom/textfield';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkDupId, groupMap, getStyling, objectWidths, rowMap, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, objectWidthToNum, generateObjectId, activatedMap, dlgVariables, variableMap, getGroups, winWidth, getGroupLabel, hexToRgba, pasteObject, snackbarVariables, menuVariables, clearClipboard, removeAnchor, exportData, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, imgDialog, getResolvedStyling, resolveField, getExpressionProxy } from '$lib/store/store.svelte';
+    import { app as appRaw, checkDupId, groupMap, getStyling, objectWidths, rowMap, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, objectWidthToNum, generateObjectId, activatedMap, dlgVariables, variableMap, getGroups, winWidth, getGroupLabel, hexToRgba, pasteObject, snackbarVariables, menuVariables, clearClipboard, removeAnchor, exportData, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, imgDialog, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, isElementVisible, checkScriptRequirement } from '$lib/store/store.svelte';
     import type { Choice, ChoiceOptions, Requireds, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { tick } from 'svelte';
@@ -460,7 +471,7 @@
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { SvelteMap } from 'svelte/reactivity';
 
-    const { row: rowRaw, bCreatorMode, windowWidth, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, bCreatorMode: boolean, windowWidth: number, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
+    const { row: rowRaw, bCreatorMode, windowWidth, viewerMode = false, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, bCreatorMode: boolean, windowWidth: number, viewerMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let row = $derived(getExpressionProxy(rowRaw));
     function showExprSubOptions(entity: any, field: string) {
@@ -528,7 +539,15 @@
     let width = $state(0);
     let rowId = row.id;
     let rowImageBoxWidth = $derived(typeof rowImageStyle.rowImageBoxWidth !== 'undefined' ? rowImageStyle.rowImageBoxWidth : 50);
-    let isEnabled = $derived(checkRequirements(row.requireds));
+    let rowRequirementsMet = $derived(checkRequirements(row.requireds));
+    let rowViewerVisible = $derived.by(() => {
+        let result = rowRequirementsMet && isElementVisible(row);
+        if (result && row.requirementScript?.script) {
+            result = checkScriptRequirement(row.requirementScript);
+        }
+        return result;
+    });
+    let isEnabled = $derived(viewerMode ? rowViewerVisible : rowRequirementsMet);
     let col2 = $derived.by(() => {
         if (width > 1264) return 'col-2';
         else if (width > 960) return 'col-3';
@@ -547,7 +566,14 @@
         else if (width > 600) return 'col-8';
         else return 'col-12';
     });
-    let isButtonPressable = $derived(row.onlyIfNoChoices && row.currentChoices !== 0);
+    let isButtonPressable = $derived(row.buttonTypeRadio !== 'batchmods' && row.buttonRandom && row.onlyIfNoChoices && row.currentChoices !== 0);
+    let isButtonLimitReached = $derived.by(() => {
+        if (!row.buttonUsePressLimit) return false;
+        const limit = row.buttonPressLimit ?? 0;
+        const currentCount = activatedMap.get(row.id)?.buttonPresses ?? 0;
+        return limit <= 0 || currentCount >= limit;
+    });
+    let isRowButtonDisabled = $derived((row.buttonTypeRadio !== 'batchmods' && !row.buttonRandom && !row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId))) || isButtonPressable || isButtonLimitReached);
     let rowJustify = $derived.by(() => {
         const justify = resolveField(row, 'rowJustify', row.rowJustify);
         return justify ? `justify-${justify}` : '';
@@ -697,7 +723,23 @@
             styles.push(rowBodyNineSlice);
         } else {
             if (rowBodyBgImage) {
-                styles.push(`background-image: url('${rowBodyBgImage.backgroundImage}'); ${rowBodyBgImage.isBackgroundRepeat ? 'background-repeat: repeat;' : (rowBodyBgImage.isBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;')}`);
+                let bodyBgStyle = `background-image: url('${rowBodyBgImage.backgroundImage}');`;
+                if (rowBodyBgImage.isBackgroundRepeat) {
+                    bodyBgStyle += ' background-repeat: repeat;';
+                    if (rowBodyBgImage.bgTileSize && rowBodyBgImage.bgTileSize > 0) {
+                        bodyBgStyle += rowBodyBgImage.bgTileScale
+                            ? ` background-size: calc(${rowBodyBgImage.bgTileSize} / 1920 * 100%);`
+                            : ` background-size: ${rowBodyBgImage.bgTileSize}px;`;
+                    }
+                    if (rowBodyBgImage.bgTileShiftX || rowBodyBgImage.bgTileShiftY) {
+                        bodyBgStyle += ` background-position: ${rowBodyBgImage.bgTileShiftX ?? 0}px ${rowBodyBgImage.bgTileShiftY ?? 0}px;`;
+                    }
+                } else if (rowBodyBgImage.isBackgroundFitIn) {
+                    bodyBgStyle += ' background-size: 100% 100%;';
+                } else {
+                    bodyBgStyle += ' background-size: cover;';
+                }
+                styles.push(bodyBgStyle);
             }
             if (rowBodyBgColor) {
                 styles.push(`background-color: ${hexToRgba(rowBodyBgColor.backgroundColor)};`);
@@ -726,8 +768,8 @@
                     bgImgStyle += ' background-repeat: repeat;';
                     if (backgroundStyle.rowBgTileSize && backgroundStyle.rowBgTileSize > 0) {
                         bgImgStyle += backgroundStyle.rowBgTileScale
-                            ? ` background-size: calc(${backgroundStyle.rowBgTileSize} / 1920 * 100vw);`
-                            : ` background-size: ${backgroundStyle.rowBgTileSize}px;`;
+                            ? ` background-size: calc(${backgroundStyle.rowBgTileSize} / 1920 * 100%);`
+                            : ` background-size: ${Number(backgroundStyle.rowBgTileSize)}px;`;
                     }
                     if (backgroundStyle.rowBgTileShiftX || backgroundStyle.rowBgTileShiftY) {
                         bgImgStyle += ` background-position: ${backgroundStyle.rowBgTileShiftX ?? 0}px ${backgroundStyle.rowBgTileShiftY ?? 0}px;`;
@@ -796,7 +838,50 @@
         return styles.join(' ');
     });
 
-    let rowButton = $derived(`padding-left: ${rowStyle.rowButtonYPadding}px; padding-right: ${rowStyle.rowButtonYPadding}px; padding-top: ${rowStyle.rowButtonXPadding}px; padding-bottom: ${rowStyle.rowButtonXPadding}px;`);
+    let rowButton = $derived.by(() => {
+        const styles: string[] = [];
+        const buttonTextSize = rowStyle.rowButtonTextSize ?? 100;
+        const buttonRadii = [
+            rowStyle.rowButtonBorderRadiusTopLeft ?? 0,
+            rowStyle.rowButtonBorderRadiusTopRight ?? 0,
+            rowStyle.rowButtonBorderRadiusBottomRight ?? 0,
+            rowStyle.rowButtonBorderRadiusBottomLeft ?? 0
+        ];
+
+        styles.push(`padding-left: ${rowStyle.rowButtonYPadding ?? 0}px;`);
+        styles.push(`padding-right: ${rowStyle.rowButtonYPadding ?? 0}px;`);
+        styles.push(`padding-top: ${rowStyle.rowButtonXPadding ?? 0}px;`);
+        styles.push(`padding-bottom: ${rowStyle.rowButtonXPadding ?? 0}px;`);
+        if (buttonTextSize !== 100) {
+            styles.push(`font-size: ${buttonTextSize}%;`);
+        }
+        if (rowStyle.rowButtonTextColorIsOn) {
+            styles.push(`color: ${hexToRgba(rowStyle.rowButtonTextColor ?? '#FFFFFF')};`);
+        }
+        if (rowStyle.rowButtonBgColorIsOn) {
+            styles.push(`background-color: ${hexToRgba(rowStyle.rowButtonBgColor ?? '#6200EE')};`);
+        } else if (rowStyle.rowButtonBackgroundImage) {
+            styles.push('background-color: transparent;');
+        }
+        if (rowStyle.rowButtonBackgroundImage) {
+            let backgroundStyle = `background-image: url('${rowStyle.rowButtonBackgroundImage}'); background-position: center;`;
+            if (rowStyle.rowButtonBackgroundRepeat) {
+                backgroundStyle += ' background-repeat: repeat;';
+            } else {
+                backgroundStyle += ` background-repeat: no-repeat; ${rowStyle.rowButtonBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;'}`;
+            }
+            styles.push(backgroundStyle);
+        }
+        if (rowStyle.rowButtonBorderIsOn) {
+            styles.push(`border: ${rowStyle.rowButtonBorderWidth ?? 1}px ${rowStyle.rowButtonBorderStyle ?? 'solid'} ${hexToRgba(rowStyle.rowButtonBorderColor ?? '#000000')};`);
+        }
+        if (buttonRadii.some((value) => value !== 0)) {
+            const suffix = rowStyle.rowButtonBorderRadiusIsPixels ?? true ? 'px' : '%';
+            styles.push(`border-radius: ${buttonRadii[0]}${suffix} ${buttonRadii[1]}${suffix} ${buttonRadii[2]}${suffix} ${buttonRadii[3]}${suffix};`);
+        }
+
+        return styles.join(' ');
+    });
 
     $effect(() => {
         if (row.deselectChoices && !isEnabled) {
@@ -967,6 +1052,18 @@
     }
 
     function buttonActivate() {
+        const currentRowButtonState = activatedMap.get(row.id);
+        const currentPressCount = currentRowButtonState?.buttonPresses ?? 0;
+
+        if (row.buttonUsePressLimit) {
+            const limit = row.buttonPressLimit ?? 0;
+            if (limit <= 0 || currentPressCount >= limit) {
+                return;
+            }
+        } else if (currentRowButtonState?.isRowButton && typeof currentRowButtonState.rndPoint === 'undefined' && typeof currentRowButtonState.pointNum === 'undefined') {
+            activatedMap.delete(row.id);
+        }
+
         if (row.btnPointAddon && row.buttonTypeRadio === 'sumaddon' && typeof row.pointTypeRandom !== 'undefined') {
             const rndMax = row.randomMax || 0;
             const rndMin = row.randomMin || 0;
@@ -1019,7 +1116,7 @@
                     }
                 });
 
-                activatedMap.set(row.id, {multiple: 0, isRowButton: true, rndPoint: row.pointTypeRandom, pointNum: pNum + rnd});
+                activatedMap.set(row.id, {multiple: 0, isRowButton: true, rndPoint: row.pointTypeRandom, pointNum: pNum + rnd, buttonPresses: row.buttonUsePressLimit ? currentPressCount + 1 : currentRowButtonState?.buttonPresses});
                 tmpScores.set(point.id, rnd);
 
                 selectUpdateScore(null, tmpScores, 0, undefined, undefined, blankOptions);
@@ -1028,6 +1125,28 @@
             return;
         }
 
+        if (row.buttonTypeRadio === 'batchmods') {
+            const tmpScores = new SvelteMap<string, number>();
+            const appliedGroups = applyBatchModificationList(
+                row.buttonBatchModificationIds,
+                row.buttonBatchModificationsRandomIsOn,
+                row.buttonBatchModificationsRandomCount,
+                tmpScores
+            );
+
+            if (appliedGroups > 0) {
+                if (row.buttonUsePressLimit) {
+                    activatedMap.set(row.id, {multiple: 0, isRowButton: true, buttonPresses: currentPressCount + 1});
+                }
+                if (tmpScores.size > 0) {
+                    selectUpdateScore(null, tmpScores, 0, undefined, undefined, blankOptions);
+                }
+                activateTempChoices(blankOptions);
+            }
+            return;
+        }
+
+        let didActivate = false;
         if (row.buttonRandom) {
             const selectedIndexes: number[] = [];
             const validChoices = row.objects.filter(choice => checkRequirements(choice.requireds) && (!choice.isNotSelectable || row.allowActivateUnselectable));
@@ -1063,6 +1182,7 @@
                                 } else {
                                     choiceRef.activateObject(vChoice, row);
                                 }
+                                didActivate = true;
                                 break;
                             }
                         }
@@ -1097,6 +1217,7 @@
                             } else {
                                 choiceRef.activateObject(choice, row);
                             }
+                            didActivate = true;
                         }
                     }
                 }
@@ -1109,12 +1230,18 @@
                     if (row.buttonType) {
                         variable.isTrue = false;
                         activatedMap.delete(variable.id);
+                        didActivate = true;
                     }
                 } else {
                     variable.isTrue = true;
                     activatedMap.set(variable.id, {multiple: 0, isVariable: true});
+                    didActivate = true;
                 }
             }
+        }
+
+        if (didActivate && row.buttonUsePressLimit) {
+            activatedMap.set(row.id, {multiple: 0, isRowButton: true, buttonPresses: currentPressCount + 1});
         }
     }
 

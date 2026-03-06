@@ -285,7 +285,7 @@
 
     function removeInvalidStyles(data: any) {
         const bgKeys = [
-            'bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'backgroundImage',
+            'bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'backgroundImage',
             'bgNineSliceIsOn', 'bgNineScaleWithViewport', 'bgNineLeft', 'bgNineRight', 'bgNineTop', 'bgNineBottom', 'bgNineTileWidth', 'bgNineTileHeight', 'bgNineTileShiftX', 'bgNineTileShiftY', 'bgNineCenterUseImage', 'bgNineCenterColor', 'bgNineTopLeftImage', 'bgNineTopImage', 'bgNineTopRightImage', 'bgNineLeftImage', 'bgNineCenterImage', 'bgNineRightImage', 'bgNineBottomLeftImage', 'bgNineBottomImage', 'bgNineBottomRightImage'
         ];
 

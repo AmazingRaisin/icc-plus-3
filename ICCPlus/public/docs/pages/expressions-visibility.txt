@@ -1,0 +1,38 @@
+# Expressions and Visibility
+
+This sample demonstrates the kind of technical documentation page you can create for editor features.
+
+## Logical and Numeric Expressions
+
+Expressions can mix math and logic:
+
+```text
+(({/v1/} == 3) * ?/p1/?) - 10
+```
+
+If `{/v1/} == 3`, the comparison contributes `1`; otherwise it contributes `0`.
+
+## Hidden Option Patterns
+
+For hidden-style toggles, `1` means visible and `0` means hidden.
+
+- `1` => force visible
+- `0` => force hidden
+- `{/visibilityFlag/}` => dynamic via variable
+- `({/v2/} > 5)` => dynamic logic output
+
+## Batch Modification Notes
+
+When documenting batch modifications, use ordered lists for sequence-sensitive behavior:
+
+1. Resolve current points/variables.
+2. Apply batch modifications in listed order.
+3. Apply choice-specific modifications afterward.
+
+## Diagram Example
+
+![Expression resolution flow](../media/expression-flow.svg)
+
+## Cross-Page Link
+
+Need the configuration details? Go to [Docs Setup Guide](/docs/pages/setup-guide.txt).

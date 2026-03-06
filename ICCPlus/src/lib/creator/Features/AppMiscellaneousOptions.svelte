@@ -1,0 +1,65 @@
+<Dialog
+    bind:open
+    surface$style="width: 600px; max-width: calc(100vw - 32px);"
+    onSMUIDialogClosed={handleClose}
+>
+    <Title class="dialog-title" tabindex={0} autofocus>
+        Miscellaneous Options
+    </Title>
+    <Content>
+        <div class="container-fluid pb-2">
+            <div class="col-12 pb-2">
+                Configure project-wide limits for automatic behaviors.
+            </div>
+            <Textfield
+                bind:value={() => app.reselectDepth ?? defaultReselectDepth, (v) => app.reselectDepth = v}
+                label="Reselect Depth"
+                type="number"
+                input$min={0}
+                input$step="1"
+                variant="filled"
+                onchange={commitDepth}
+            />
+            <div class="col-12 pt-2">
+                Limits how many nested reselect calls can happen in a single chain. Set to 0 to disable reselection chaining.
+            </div>
+        </div>
+    </Content>
+    <Actions>
+        <Button action="close">
+            <Label class="dialog-actions--btn">Close</Label>
+        </Button>
+    </Actions>
+</Dialog>
+
+<script lang="ts">
+    import Button, { Label } from '@smui/button';
+    import Dialog, { Title, Content, Actions } from '@smui/dialog';
+    import Textfield from '$lib/custom/textfield';
+    import { app, defaultReselectDepth } from '$lib/store/store.svelte';
+
+    let { open, onclose }: { open: boolean; onclose: () => void } = $props();
+    let wasOpen = $state(false);
+
+    function normalizeDepth(value: unknown): number {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return defaultReselectDepth;
+        return Math.max(0, Math.floor(parsed));
+    }
+
+    function commitDepth() {
+        app.reselectDepth = normalizeDepth(app.reselectDepth);
+    }
+
+    function handleClose() {
+        commitDepth();
+        onclose();
+    }
+
+    $effect(() => {
+        if (open && !wasOpen) {
+            app.reselectDepth = normalizeDepth(app.reselectDepth);
+        }
+        wasOpen = open;
+    });
+</script>

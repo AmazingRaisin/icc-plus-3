@@ -6,7 +6,9 @@
  *   [/element_id/] - element state references (1=disabled,2=hidden,3=unselected,4=selected)
  *   {/variable_id/} - variable references
  *   Operators: ==, !=, <, >, <=, >=, AND, OR, NOT
- *   Built-in functions: ATLEAST(n, ...), SELFROM_GROUPS(...), SELFROM_ROWS(...), SELFROM_ALL(...), GID(id)
+ *   Built-in functions:
+ *     ATLEAST(n, ...), SELFROM_GROUPS(...), SELFROM_ROWS(...), SELFROM_ALL(...), GID(id)
+ *     FLOOR(x), CEIL(x), ROUND(x), MIN(...), MAX(...), SQRT(x), POW(a,b), ABS(x), INT(x), CLAMP(v,min,max)
  *   Literals: numbers, 'strings', TRUE, FALSE
  */
 
@@ -138,8 +140,9 @@ function tokenize(script: string): Token[] {
         if (script[i] === ')') { tokens.push({ type: 'RPAREN', value: ')', pos }); i++; continue; }
         if (script[i] === ',') { tokens.push({ type: 'COMMA', value: ',', pos }); i++; continue; }
 
-        // Keywords and identifiers
-        if (/[A-Za-z_]/.test(script[i])) {
+        // Keywords and identifiers (optionally prefixed with @ for function style)
+        if ((script[i] === '@' && i + 1 < script.length && /[A-Za-z_]/.test(script[i + 1])) || /[A-Za-z_]/.test(script[i])) {
+            if (script[i] === '@') i++;
             let word = '';
             while (i < script.length && /[A-Za-z0-9_]/.test(script[i])) {
                 word += script[i]; i++;
@@ -375,6 +378,13 @@ function evaluateNode(node: ASTNode, ctx: EvalContext): string | number | boolea
     }
 }
 
+function toNumber(value: string | number | boolean): number {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
 function evaluateCall(name: string, args: ASTNode[], ctx: EvalContext): string | number | boolean {
     switch (name) {
         case 'ATLEAST': {
@@ -431,6 +441,73 @@ function evaluateCall(name: string, args: ASTNode[], ctx: EvalContext): string |
             const id = String(evaluateNode(args[0], ctx));
             // Group check - returns state as number; 4 = has selected member
             return ctx.getElementState('gid:' + id) === 4;
+        }
+
+        case 'FLOOR': {
+            if (args.length < 1) return 0;
+            return Math.floor(toNumber(evaluateNode(args[0], ctx)));
+        }
+
+        case 'CEIL': {
+            if (args.length < 1) return 0;
+            return Math.ceil(toNumber(evaluateNode(args[0], ctx)));
+        }
+
+        case 'ROUND': {
+            if (args.length < 1) return 0;
+            return Math.round(toNumber(evaluateNode(args[0], ctx)));
+        }
+
+        case 'MIN': {
+            if (args.length < 1) return 0;
+            let min = Infinity;
+            for (let i = 0; i < args.length; i++) {
+                min = Math.min(min, toNumber(evaluateNode(args[i], ctx)));
+            }
+            return Number.isFinite(min) ? min : 0;
+        }
+
+        case 'MAX': {
+            if (args.length < 1) return 0;
+            let max = -Infinity;
+            for (let i = 0; i < args.length; i++) {
+                max = Math.max(max, toNumber(evaluateNode(args[i], ctx)));
+            }
+            return Number.isFinite(max) ? max : 0;
+        }
+
+        case 'SQRT': {
+            if (args.length < 1) return 0;
+            const value = toNumber(evaluateNode(args[0], ctx));
+            return Math.sqrt(Math.max(0, value));
+        }
+
+        case 'POW': {
+            if (args.length < 2) return 0;
+            const base = toNumber(evaluateNode(args[0], ctx));
+            const exp = toNumber(evaluateNode(args[1], ctx));
+            const result = Math.pow(base, exp);
+            return Number.isFinite(result) ? result : 0;
+        }
+
+        case 'ABS': {
+            if (args.length < 1) return 0;
+            return Math.abs(toNumber(evaluateNode(args[0], ctx)));
+        }
+
+        case 'INT': {
+            if (args.length < 1) return 0;
+            return Math.trunc(toNumber(evaluateNode(args[0], ctx)));
+        }
+
+        case 'CLAMP': {
+            if (args.length < 3) return 0;
+            const value = toNumber(evaluateNode(args[0], ctx));
+            const minArg = toNumber(evaluateNode(args[1], ctx));
+            const maxArg = toNumber(evaluateNode(args[2], ctx));
+            const min = Math.min(minArg, maxArg);
+            const max = Math.max(minArg, maxArg);
+            return Math.min(max, Math.max(min, value));
         }
 
         default:

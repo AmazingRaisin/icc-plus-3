@@ -1,4 +1,4 @@
-{#if bCreatorMode && (row.isEditModeOn || choice.isEditModeOn) && !row.isResultRow && !row.isGroupRow && !row.isInfoRow}
+{#if bCreatorMode && (row.isEditModeOn || choice.isEditModeOn) && (!viewerMode || isShown) && !row.isResultRow && !row.isGroupRow && !row.isInfoRow}
     <div class={objectWidthClass()} style={objectWidthClampStyle()}>
         <div bind:clientWidth={width} class:position-relative={app.useChoiceEditBtn && !row.isEditModeOn && choice.isEditModeOn} class="container-fluid gx-0">
             {#if app.useChoiceEditBtn && !row.isEditModeOn && choice.isEditModeOn}
@@ -219,6 +219,13 @@
                                     <AcdContent style="overflow:visible">
                                         {#if panel01}
                                         <div class="row gy-3">
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={thisChoiceSelectionIsOpen} />
+                                                {#snippet label()}
+                                                    Control Selection
+                                                {/snippet}
+                                            </FormField>
+                                            {#if thisChoiceSelectionIsOpen}
                                             <div class="{choice.isActive ? 'disabled ' : ''}col-12 m-1 p-0">
                                                 <VarField
                                                     bind:value={() => choice.isSelectableMultiple ?? false, (v) => {
@@ -380,58 +387,6 @@
                                                     label="Cannot Be Deselected Manually"
                                                 />
                                             </div>
-                                            <div class="{choice.isAutoActive ? 'disabled ' : ''}col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.notDeselectedByClean ?? false, (v) => { if (v) choice.notDeselectedByClean = v; else { delete choice.notDeselectedByClean; delete choice.activateAfterReset; } }}
-                                                    bind:expression={() => choice.varExpressions?.notDeselectedByClean ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.notDeselectedByClean = v; else delete choice.varExpressions.notDeselectedByClean; }}
-                                                    type="checkbox"
-                                                    label="Cannot Be Reset Manually"
-                                                />
-                                            </div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.isNotResult ?? false, (v) => { if (v) choice.isNotResult = v; else delete choice.isNotResult; }}
-                                                    bind:expression={() => choice.varExpressions?.isNotResult ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isNotResult = v; else delete choice.varExpressions.isNotResult; }}
-                                                    type="checkbox"
-                                                    label="Cannot Be Shown in Result Row"
-                                                />
-                                            </div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.isNotSearchable ?? false, (v) => { if (v) choice.isNotSearchable = v; else delete choice.isNotSearchable; }}
-                                                    bind:expression={() => choice.varExpressions?.isNotSearchable ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isNotSearchable = v; else delete choice.varExpressions.isNotSearchable; }}
-                                                    type="checkbox"
-                                                    label="Cannot Be Searched"
-                                                />
-                                            </div>
-                                            <div class="{choice.isActive ? 'disabled ' : ''}col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.isImageUpload ?? false, (v) => { if (v) choice.isImageUpload = v; else delete choice.isImageUpload; }}
-                                                    bind:expression={() => choice.varExpressions?.isImageUpload ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isImageUpload = v; else delete choice.varExpressions.isImageUpload; }}
-                                                    type="checkbox"
-                                                    label="Allows the Player to Upload Image"
-                                                />
-                                            </div>
-                                            <div class="{choice.isAutoActive ? 'disabled ' : ''}col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.isSelectDelayed ?? false, (v) => { if (v) { choice.isSelectDelayed = v; choice.selectDelayTime = 1000; } else { delete choice.isSelectDelayed; delete choice.selectDelayTime; } }}
-                                                    bind:expression={() => choice.varExpressions?.isSelectDelayed ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isSelectDelayed = v; else delete choice.varExpressions.isSelectDelayed; }}
-                                                    type="checkbox"
-                                                    label="Will Be Selected After a Delay"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'isSelectDelayed')}
-                                                <div class="col-12 m-1">Do not use this feature unless you know exactly what you're doing. User interactions during the delay may cause unexpected issues.</div>
-                                                <div class="col-12 m-1 px-2">
-                                                    <VarField
-                                                        bind:value={() => choice.selectDelayTime ?? 0, (v) => choice.selectDelayTime = v}
-                                                        bind:expression={() => choice.varExpressions?.selectDelayTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.selectDelayTime = v; else delete choice.varExpressions.selectDelayTime; }}
-                                                        type="number"
-                                                        label="Delay (ms)"
-                                                        placeholder="Delay (ms)"
-                                                    />
-                                                </div>
-                                            {/if}
                                             <div class="{choice.isSelectableMultiple ? 'disabled ' : ''}col-12 m-1 p-0">
                                                 <VarField
                                                     bind:value={() => choice.isAutoActive ?? false, (v) => { choice.isAutoActive = v; toggleAutoActive(); }}
@@ -440,22 +395,99 @@
                                                     label="Will Be Automatically Selected"
                                                 />
                                             </div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.showScoreInAddon ?? false, (v) => { if (v) choice.showScoreInAddon = v; else delete choice.showScoreInAddon; }}
-                                                    bind:expression={() => choice.varExpressions?.showScoreInAddon ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.showScoreInAddon = v; else delete choice.varExpressions.showScoreInAddon; }}
-                                                    type="checkbox"
-                                                    label="Show Scores in First Visible Addon"
-                                                />
-                                            </div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.showReqInAddon ?? false, (v) => { if (v) choice.showReqInAddon = v; else delete choice.showReqInAddon; }}
-                                                    bind:expression={() => choice.varExpressions?.showReqInAddon ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.showReqInAddon = v; else delete choice.varExpressions.showReqInAddon; }}
-                                                    type="checkbox"
-                                                    label="Show Requirements in First Visible Addon"
-                                                />
-                                            </div>
+                                            {/if}
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={thisChoiceUsageIsOpen} />
+                                                {#snippet label()}
+                                                    Control Usage
+                                                {/snippet}
+                                            </FormField>
+                                            {#if thisChoiceUsageIsOpen}
+                                                <div class="{choice.isAutoActive ? 'disabled ' : ''}col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.notDeselectedByClean ?? false, (v) => { if (v) choice.notDeselectedByClean = v; else { delete choice.notDeselectedByClean; delete choice.activateAfterReset; } }}
+                                                        bind:expression={() => choice.varExpressions?.notDeselectedByClean ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.notDeselectedByClean = v; else delete choice.varExpressions.notDeselectedByClean; }}
+                                                        type="checkbox"
+                                                        label="Cannot Be Reset Manually"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.isNotResult ?? false, (v) => { if (v) choice.isNotResult = v; else delete choice.isNotResult; }}
+                                                        bind:expression={() => choice.varExpressions?.isNotResult ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isNotResult = v; else delete choice.varExpressions.isNotResult; }}
+                                                        type="checkbox"
+                                                        label="Cannot Be Shown in Result Row"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.isNotSearchable ?? false, (v) => { if (v) choice.isNotSearchable = v; else delete choice.isNotSearchable; }}
+                                                        bind:expression={() => choice.varExpressions?.isNotSearchable ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isNotSearchable = v; else delete choice.varExpressions.isNotSearchable; }}
+                                                        type="checkbox"
+                                                        label="Cannot Be Searched"
+                                                    />
+                                                </div>
+                                                <div class="{choice.isAutoActive ? 'disabled ' : ''}col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.isSelectDelayed ?? false, (v) => { if (v) { choice.isSelectDelayed = v; choice.selectDelayTime = 1000; } else { delete choice.isSelectDelayed; delete choice.selectDelayTime; } }}
+                                                        bind:expression={() => choice.varExpressions?.isSelectDelayed ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isSelectDelayed = v; else delete choice.varExpressions.isSelectDelayed; }}
+                                                        type="checkbox"
+                                                        label="Will Be Selected After a Delay"
+                                                    />
+                                                </div>
+                                                {#if showExprSubOptions(choice, 'isSelectDelayed')}
+                                                    <div class="col-12 m-1">Do not use this feature unless you know exactly what you're doing. User interactions during the delay may cause unexpected issues.</div>
+                                                    <div class="col-12 m-1 px-2">
+                                                        <VarField
+                                                            bind:value={() => choice.selectDelayTime ?? 0, (v) => choice.selectDelayTime = v}
+                                                            bind:expression={() => choice.varExpressions?.selectDelayTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.selectDelayTime = v; else delete choice.varExpressions.selectDelayTime; }}
+                                                            type="number"
+                                                            label="Delay (ms)"
+                                                            placeholder="Delay (ms)"
+                                                        />
+                                                    </div>
+                                                {/if}
+                                                <div class="{choice.isActive ? 'disabled ' : ''}col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.isImageUpload ?? false, (v) => { if (v) choice.isImageUpload = v; else delete choice.isImageUpload; }}
+                                                        bind:expression={() => choice.varExpressions?.isImageUpload ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isImageUpload = v; else delete choice.varExpressions.isImageUpload; }}
+                                                        type="checkbox"
+                                                        label="Allows the Player to Upload Image"
+                                                    />
+                                                </div>
+                                            {/if}
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={thisChoiceStylingIsOpen} />
+                                                {#snippet label()}
+                                                    Control Styling
+                                                {/snippet}
+                                            </FormField>
+                                            {#if thisChoiceStylingIsOpen}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.showScoreInAddon ?? false, (v) => { if (v) choice.showScoreInAddon = v; else delete choice.showScoreInAddon; }}
+                                                        bind:expression={() => choice.varExpressions?.showScoreInAddon ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.showScoreInAddon = v; else delete choice.varExpressions.showScoreInAddon; }}
+                                                        type="checkbox"
+                                                        label="Show Scores in First Visible Addon"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.showReqInAddon ?? false, (v) => { if (v) choice.showReqInAddon = v; else delete choice.showReqInAddon; }}
+                                                        bind:expression={() => choice.varExpressions?.showReqInAddon ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.showReqInAddon = v; else delete choice.varExpressions.showReqInAddon; }}
+                                                        type="checkbox"
+                                                        label="Show Requirements in First Visible Addon"
+                                                    />
+                                                </div>
+                                                <div class:disabled={choice.isActive} class="col-12 m-1 px-2">
+                                                    <VarField
+                                                        bind:value={() => choice.hidden ?? '1', (v) => choice.hidden = v}
+                                                        bind:expression={() => choice.varExpressions?.hidden ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.hidden = v; else delete choice.varExpressions.hidden; }}
+                                                        type="text"
+                                                        label="Hidden (1=visible, 0=hidden)"
+                                                    />
+                                                </div>
+                                            {/if}
                                         </div>
                                         {/if}
                                     </AcdContent>
@@ -473,6 +505,13 @@
                                     <AcdContent style="overflow:visible">
                                         {#if panel02}
                                         <div class:disabled={choice.isActive} class="row gy-3">
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={otherChoiceSelectionIsOpen} />
+                                                {#snippet label()}
+                                                    Control Selection
+                                                {/snippet}
+                                            </FormField>
+                                            {#if otherChoiceSelectionIsOpen}
                                             <div class="col-12 m-1 p-0">
                                                 <VarField
                                                     bind:value={() => choice.cleanACtivatedOnSelect ?? false, (v) => { if (v) choice.cleanACtivatedOnSelect = v; else delete choice.cleanACtivatedOnSelect; }}
@@ -549,6 +588,56 @@
                                                 </div>
                                                 <div class="b-line"></div>
                                             {/if}
+                                            <div class="col-12 m-1 p-0">
+                                                <VarField
+                                                    bind:value={() => choice.reselectChoices ?? false, (v) => {
+                                                        if (v) {
+                                                            choice.reselectChoices = v;
+                                                        } else {
+                                                            delete choice.reselectChoices;
+                                                            delete choice.reselectTargets;
+                                                            delete choice.reselectOnSelect;
+                                                            delete choice.reselectOnDeselect;
+                                                        }
+                                                    }}
+                                                    bind:expression={() => choice.varExpressions?.reselectChoices ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.reselectChoices = v; else delete choice.varExpressions.reselectChoices; }}
+                                                    type="checkbox"
+                                                    label="Reselect Choices"
+                                                />
+                                            </div>
+                                            {#if showExprSubOptions(choice, 'reselectChoices')}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => getReselectOnSelectValue(choice), (v) => choice.reselectOnSelect = v}
+                                                        bind:expression={() => choice.varExpressions?.reselectOnSelect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.reselectOnSelect = v; else delete choice.varExpressions.reselectOnSelect; }}
+                                                        type="checkbox"
+                                                        label="On Select"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.reselectOnDeselect ?? false, (v) => choice.reselectOnDeselect = v}
+                                                        bind:expression={() => choice.varExpressions?.reselectOnDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.reselectOnDeselect = v; else delete choice.varExpressions.reselectOnDeselect; }}
+                                                        type="checkbox"
+                                                        label="On Deselect"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 px-4">
+                                                    Uses comma-separated targets like <code>[/choice_id_1/], (/group_id_1/), [/choice_id_2/]</code>.
+                                                </div>
+                                                <div class="col-12 m-1 px-2">
+                                                    <Textfield bind:value={() => choice.reselectTargets ?? '', (e) => choice.reselectTargets = e} label="Choice / Group IDs" variant="filled" />
+                                                </div>
+                                                <div class="b-line"></div>
+                                            {/if}
+                                            {/if}
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={otherChoiceStylingIsOpen} />
+                                                {#snippet label()}
+                                                    Control Styling
+                                                {/snippet}
+                                            </FormField>
+                                            {#if otherChoiceStylingIsOpen}
                                             <div class="col-12 m-1 p-0">
                                                 <VarField
                                                     bind:value={() => choice.duplicateRow ?? false, (v) => { if (v) choice.duplicateRow = v; else { delete choice.duplicateRow; delete choice.dRowAddSufReq; delete choice.dRowAddSufFunc; delete choice.duplicateRowId; delete choice.duplicateRowPlace; } }}
@@ -660,6 +749,7 @@
                                                 </div>
                                                 <div class="b-line"></div>
                                             {/if}
+                                            {/if}
                                         </div>
                                         {/if}
                                     </AcdContent>
@@ -677,319 +767,283 @@
                                     <AcdContent style="overflow:visible">
                                         {#if panel03}
                                         <div class:disabled={choice.isActive} class="row gy-3">
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.scrollToRow ?? false, (v) => { if (v) choice.scrollToRow = v; else { delete choice.scrollToRow; delete choice.scrollToObject; delete choice.scrollObjectId; delete choice.scrollRowId; } }}
-                                                    bind:expression={() => choice.varExpressions?.scrollToRow ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.scrollToRow = v; else delete choice.varExpressions.scrollToRow; }}
-                                                    type="checkbox"
-                                                    label="Scroll to Row"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'scrollToRow')}
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={effectMovementIsOpen} />
+                                                {#snippet label()}
+                                                    Control Movement
+                                                {/snippet}
+                                            </FormField>
+                                            {#if effectMovementIsOpen}
                                                 <div class="col-12 m-1 p-0">
                                                     <VarField
-                                                        bind:value={() => choice.scrollToObject ?? false, (v) => { if (v) { choice.scrollToObject = v; delete choice.scrollRowId; } else { delete choice.scrollToObject; delete choice.scrollObjectId; } }}
-                                                        bind:expression={() => choice.varExpressions?.scrollToObject ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.scrollToObject = v; else delete choice.varExpressions.scrollToObject; }}
+                                                        bind:value={() => choice.scrollToRow ?? false, (v) => { if (v) choice.scrollToRow = v; else { delete choice.scrollToRow; delete choice.scrollToObject; delete choice.scrollObjectId; delete choice.scrollRowId; } }}
+                                                        bind:expression={() => choice.varExpressions?.scrollToRow ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.scrollToRow = v; else delete choice.varExpressions.scrollToRow; }}
                                                         type="checkbox"
-                                                        label="Scroll to Choice Instead"
+                                                        label="Scroll to Row"
                                                     />
                                                 </div>
-                                                <div class="col-12 m-1 px-2">
-                                                    {#if showExprSubOptions(choice, 'scrollToObject')}
-                                                        <Autocomplete
-                                                            options={isBackpack ? getBackpackChoices() : getChoices()}
-                                                            getOptionLabel={getChoiceLabel}
-                                                            bind:value={choice.scrollObjectId}
-                                                            label="Target Choice"
-                                                            toggle={true}
-                                                            showMenuWithNoInput={true}
-                                                            textfield$variant="filled"
-                                                            class="w-100 p-0"
-                                                        />
-                                                    {:else}
-                                                        <Autocomplete
-                                                            options={isBackpack ? getBackpackRows() : getRows()}
-                                                            getOptionLabel={getRowLabel}
-                                                            bind:value={choice.scrollRowId}
-                                                            label="Target Row"
-                                                            toggle={true}
-                                                            showMenuWithNoInput={true}
-                                                            textfield$variant="filled"
-                                                            class="w-100 p-0"
-                                                        />
-                                                    {/if}
-                                                </div>
-                                                <div class="b-line"></div>
-                                            {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.changePointBar ?? false, (v) => { if (v) choice.changePointBar = v; else { delete choice.changePointBar; delete choice.changeBarBgColorIsOn; delete choice.changeBarTextColorIsOn; delete choice.changeBarIconColorIsOn; delete choice.changedBarBgColor; delete choice.changedBarTextColor; delete choice.changedBarIconColor; } }}
-                                                    bind:expression={() => choice.varExpressions?.changePointBar ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changePointBar = v; else delete choice.varExpressions.changePointBar; }}
-                                                    type="checkbox"
-                                                    label="Change Point Bar Design"
-                                                />
-                                            </div>
-                                                {#if showExprSubOptions(choice, 'changePointBar')}
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.changeBarBgColorIsOn ?? false, (e) => choice.changeBarBgColorIsOn = e} onchange={() => {
-                                                        if (!choice.changeBarBgColorIsOn) {
-                                                            delete choice.changeBarBgColorIsOn;
-                                                            delete choice.changedBarBgColor;
-                                                        } else {
-                                                            choice.changedBarBgColor = '#000000';
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Change Point Bar Background Color
-                                                    {/snippet}
-                                                </FormField>
-                                                {#if choice.changeBarBgColorIsOn}
-                                                    <div class="col-12 m-1 px-4">
-                                                        <ColorVarField bind:value={() => choice.changedBarBgColor ?? '#000000', (e) => choice.changedBarBgColor = e} bind:expression={() => choice.varExpressions?.changedBarBgColor ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changedBarBgColor = v; else delete choice.varExpressions.changedBarBgColor; }} />
-                                                    </div>
-                                                {/if}
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.changeBarTextColorIsOn ?? false, (e) => choice.changeBarTextColorIsOn = e} onchange={() => {
-                                                        if (!choice.changeBarTextColorIsOn) {
-                                                            delete choice.changeBarTextColorIsOn;
-                                                            delete choice.changedBarTextColor;
-                                                        } else {
-                                                            choice.changedBarTextColor = '#000000';
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Change Point Bar Text Color
-                                                    {/snippet}
-                                                </FormField>
-                                                {#if choice.changeBarTextColorIsOn}
-                                                    <div class="col-12 m-1 px-4">
-                                                        <ColorVarField bind:value={() => choice.changedBarTextColor ?? '#000000', (e) => choice.changedBarTextColor = e} bind:expression={() => choice.varExpressions?.changedBarTextColor ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changedBarTextColor = v; else delete choice.varExpressions.changedBarTextColor; }} />
-                                                    </div>
-                                                {/if}
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.changeBarIconColorIsOn ?? false, (e) => choice.changeBarIconColorIsOn = e} onchange={() => {
-                                                        if (!choice.changeBarIconColorIsOn) {
-                                                            delete choice.changeBarIconColorIsOn;
-                                                            delete choice.changedBarIconColor;
-                                                        } else {
-                                                            choice.changedBarIconColor = '#000000';
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Change Point Bar Icon Color
-                                                    {/snippet}
-                                                </FormField>
-                                                {#if choice.changeBarIconColorIsOn}
-                                                    <div class="col-12 m-1 px-4">
-                                                        <ColorVarField bind:value={() => choice.changedBarIconColor ?? '#000000', (e) => choice.changedBarIconColor = e} bind:expression={() => choice.varExpressions?.changedBarIconColor ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changedBarIconColor = v; else delete choice.varExpressions.changedBarIconColor; }} />
-                                                    </div>
-                                                {/if}
-                                                <div class="b-line"></div>
-                                            {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.changeBackground ?? false, (v) => { if (v) { choice.changeBackground = v; choice.changedBgColorCode = '#000000'; } else { delete choice.changeBackground; delete choice.changedBgColorCode; delete choice.changeBgImage; delete choice.bgImage; } }}
-                                                    bind:expression={() => choice.varExpressions?.changeBackground ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changeBackground = v; else delete choice.varExpressions.changeBackground; }}
-                                                    type="checkbox"
-                                                    label="Change Background Color"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'changeBackground')}
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.changeBgImage ?? false, (e) => choice.changeBgImage = e} onchange={() => {
-                                                        if (choice.changeBgImage) {
-                                                            delete choice.changedBgColorCode;
-                                                        } else {
-                                                            delete choice.changeBgImage;
-                                                            delete choice.bgImage;
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Use Backgrond Image
-                                                    {/snippet}
-                                                </FormField>
-                                                {#if choice.changeBgImage}
-                                                    <div class="col-12 px-5 py-3">
-                                                        {#if choice.bgImage && !app.hideImages}
-                                                            <button type="button" onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = choice; imgDialog.imgProp = 'bgImage'}} class="btn--image-background">
-                                                                <img src={choice.bgImage} alt="" loading="lazy" class="btn--image" style="max-height: 175px"/>
-                                                            </button>
-                                                        {/if}
-                                                        <Button onclickcapture={() => {imgDialog.currentDialog = 'appImageUpload'; imgDialog.data = choice; imgDialog.imgProp = 'bgImage'}} variant="raised">
-                                                            <Label>Change Image</Label>
-                                                        </Button>
-                                                    </div>
-                                                {:else}
-                                                    <div class="col-12 m-1 px-4">
-                                                        <ColorVarField bind:value={() => choice.changedBgColorCode ?? '#000000', (e) => choice.changedBgColorCode = e} bind:expression={() => choice.varExpressions?.changedBgColorCode ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.changedBgColorCode = v; else delete choice.varExpressions.changedBgColorCode; }} />
-                                                    </div>
-                                                {/if}
-                                                <div class="b-line"></div>
-                                            {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.setBgmIsOn ?? false, (v) => { if (v) choice.setBgmIsOn = v; else { delete choice.setBgmIsOn; delete choice.bgmNoLoop; delete choice.bgmFadeIn; delete choice.bgmFadeInSec; delete choice.bgmFadeOut; delete choice.bgmFadeOutSec; delete choice.bgmId; delete choice.useAudioURL; } }}
-                                                    bind:expression={() => choice.varExpressions?.setBgmIsOn ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.setBgmIsOn = v; else delete choice.varExpressions.setBgmIsOn; }}
-                                                    type="checkbox"
-                                                    label="Enable Background Music"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'setBgmIsOn')}
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.useAudioURL ?? false, (e) => choice.useAudioURL = e} onchange={() => {
-                                                        if (!choice.useAudioURL) {
-                                                            delete choice.useAudioURL;
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Use External URL
-                                                    {/snippet}
-                                                </FormField>
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.bgmNoLoop ?? false, (e) => choice.bgmNoLoop = e} onchange={() => {
-                                                        if (!choice.bgmNoLoop) {
-                                                            delete choice.bgmNoLoop;
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Do Not Loop Music
-                                                    {/snippet}
-                                                </FormField>
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.bgmFadeIn ?? false, (e) => choice.bgmFadeIn = e} onchange={() => {
-                                                        if (choice.bgmFadeIn) {
-                                                            choice.bgmFadeInSec = 0;
-                                                        } else {
-                                                            delete choice.bgmFadeIn;
-                                                            delete choice.bgmFadeInSec;
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Enable Fade In
-                                                    {/snippet}
-                                                </FormField>
-                                                <FormField class="col-12 m-1 p-0">
-                                                    <Checkbox bind:checked={() => choice.bgmFadeOut ?? false, (e) => choice.bgmFadeOut = e} onchange={() => {
-                                                        if (choice.bgmFadeOut) {
-                                                            choice.bgmFadeOutSec = 0;
-                                                        } else {
-                                                            delete choice.bgmFadeOut;
-                                                            delete choice.bgmFadeOutSec;
-                                                        }
-                                                    }} />
-                                                    {#snippet label()}
-                                                        Enable Fade Out
-                                                    {/snippet}
-                                                </FormField>
-                                                <div class="col-12 m-1 px-4">
-                                                    {choice.useAudioURL ? 'Enter the audio file URL. Use the direct URL to the audio file, not a page or player link.' : 'Enter only the YouTube video ID (e.g., naktUDBaHuw), not the full URL.'}
-                                                </div>
-                                                <div class="col-12 m-1 px-2">
-                                                    {#if choice.bgmFadeIn}
+                                                {#if showExprSubOptions(choice, 'scrollToRow')}
+                                                    <div class="col-12 m-1 p-0">
                                                         <VarField
-                                                            bind:value={() => choice.bgmFadeInSec ?? 0, (v) => choice.bgmFadeInSec = v}
-                                                            bind:expression={() => choice.varExpressions?.bgmFadeInSec ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.bgmFadeInSec = v; else delete choice.varExpressions.bgmFadeInSec; }}
+                                                            bind:value={() => choice.scrollToObject ?? false, (v) => { if (v) { choice.scrollToObject = v; delete choice.scrollRowId; } else { delete choice.scrollToObject; delete choice.scrollObjectId; } }}
+                                                            bind:expression={() => choice.varExpressions?.scrollToObject ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.scrollToObject = v; else delete choice.varExpressions.scrollToObject; }}
+                                                            type="checkbox"
+                                                            label="Scroll to Choice Instead"
+                                                        />
+                                                    </div>
+                                                    <div class="col-12 m-1 px-2">
+                                                        {#if showExprSubOptions(choice, 'scrollToObject')}
+                                                            <Autocomplete
+                                                                options={isBackpack ? getBackpackChoices() : getChoices()}
+                                                                getOptionLabel={getChoiceLabel}
+                                                                bind:value={choice.scrollObjectId}
+                                                                label="Target Choice"
+                                                                toggle={true}
+                                                                showMenuWithNoInput={true}
+                                                                textfield$variant="filled"
+                                                                class="w-100 p-0"
+                                                            />
+                                                        {:else}
+                                                            <Autocomplete
+                                                                options={isBackpack ? getBackpackRows() : getRows()}
+                                                                getOptionLabel={getRowLabel}
+                                                                bind:value={choice.scrollRowId}
+                                                                label="Target Row"
+                                                                toggle={true}
+                                                                showMenuWithNoInput={true}
+                                                                textfield$variant="filled"
+                                                                class="w-100 p-0"
+                                                            />
+                                                        {/if}
+                                                    </div>
+                                                    <div class="b-line"></div>
+                                                {/if}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.isFadeTransition ?? false, (v) => { if (v) { choice.isFadeTransition = v; choice.fadeTransitionColor = '#000000FF'; choice.fadeInTransitionTime = 250; choice.fadeOutTransitionTime = 250; } else { delete choice.isFadeTransition; delete choice.fadeTransitionColor; delete choice.fadeInTransitionTime; delete choice.fadeOutTransitionTime; } }}
+                                                        bind:expression={() => choice.varExpressions?.isFadeTransition ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isFadeTransition = v; else delete choice.varExpressions.isFadeTransition; }}
+                                                        type="checkbox"
+                                                        label="Trigger Fade Transition"
+                                                    />
+                                                </div>
+                                                {#if showExprSubOptions(choice, 'isFadeTransition')}
+                                                    <div class="col-12 m-1 px-4">
+                                                        <ColorVarField bind:value={() => choice.fadeTransitionColor ?? '#000000FF', (e) => choice.fadeTransitionColor = e} bind:expression={() => choice.varExpressions?.fadeTransitionColor ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeTransitionColor = v; else delete choice.varExpressions.fadeTransitionColor; }} />
+                                                    </div>
+                                                    <div class="col-12 m-1 px-2">
+                                                        <VarField
+                                                            bind:value={() => choice.fadeInTransitionTime ?? 0, (v) => choice.fadeInTransitionTime = v}
+                                                            bind:expression={() => choice.varExpressions?.fadeInTransitionTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeInTransitionTime = v; else delete choice.varExpressions.fadeInTransitionTime; }}
                                                             type="number"
                                                             label="Fade In Duration (ms)"
                                                             placeholder="Fade In Duration (ms)"
                                                         />
-                                                    {/if}
-                                                    {#if choice.bgmFadeOut}
+                                                    </div>
+                                                    <div class="col-12 m-1 px-2">
                                                         <VarField
-                                                            bind:value={() => choice.bgmFadeOutSec ?? 0, (v) => choice.bgmFadeOutSec = v}
-                                                            bind:expression={() => choice.varExpressions?.bgmFadeOutSec ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.bgmFadeOutSec = v; else delete choice.varExpressions.bgmFadeOutSec; }}
+                                                            bind:value={() => choice.fadeOutTransitionTime ?? 0, (v) => choice.fadeOutTransitionTime = v}
+                                                            bind:expression={() => choice.varExpressions?.fadeOutTransitionTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeOutTransitionTime = v; else delete choice.varExpressions.fadeOutTransitionTime; }}
                                                             type="number"
                                                             label="Fade Out Duration (ms)"
                                                             placeholder="Fade Out Duration (ms)"
                                                         />
-                                                    {/if}
-                                                    <Textfield bind:value={() => choice.bgmId ?? '', (e) => choice.bgmId = e} label={choice.useAudioURL ? 'Audio File URL' : 'Youtube Video ID'} variant="filled" />
-                                                </div>
-                                                <div class="b-line"></div>
+                                                    </div>
+                                                    <div class="b-line"></div>
+                                                {/if}
                                             {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.muteBgm ?? false, (v) => { if (v) choice.muteBgm = v; else delete choice.muteBgm; }}
-                                                    bind:expression={() => choice.varExpressions?.muteBgm ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.muteBgm = v; else delete choice.varExpressions.muteBgm; }}
-                                                    type="checkbox"
-                                                    label="Mute Background Music"
-                                                />
-                                            </div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.isFadeTransition ?? false, (v) => { if (v) { choice.isFadeTransition = v; choice.fadeTransitionColor = '#000000FF'; choice.fadeInTransitionTime = 250; choice.fadeOutTransitionTime = 250; } else { delete choice.isFadeTransition; delete choice.fadeTransitionColor; delete choice.fadeInTransitionTime; delete choice.fadeOutTransitionTime; } }}
-                                                    bind:expression={() => choice.varExpressions?.isFadeTransition ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.isFadeTransition = v; else delete choice.varExpressions.isFadeTransition; }}
-                                                    type="checkbox"
-                                                    label="Trigger Fade Transition"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'isFadeTransition')}
-                                                <div class="col-12 m-1 px-4">
-                                                    <ColorVarField bind:value={() => choice.fadeTransitionColor ?? '#000000FF', (e) => choice.fadeTransitionColor = e} bind:expression={() => choice.varExpressions?.fadeTransitionColor ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeTransitionColor = v; else delete choice.varExpressions.fadeTransitionColor; }} />
-                                                </div>
-                                                <div class="col-12 m-1 px-2">
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={effectSoundIsOpen} />
+                                                {#snippet label()}
+                                                    Control Sound
+                                                {/snippet}
+                                            </FormField>
+                                            {#if effectSoundIsOpen}
+                                                <div class="col-12 m-1 p-0">
                                                     <VarField
-                                                        bind:value={() => choice.fadeInTransitionTime ?? 0, (v) => choice.fadeInTransitionTime = v}
-                                                        bind:expression={() => choice.varExpressions?.fadeInTransitionTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeInTransitionTime = v; else delete choice.varExpressions.fadeInTransitionTime; }}
-                                                        type="number"
-                                                        label="Fade In Duration (ms)"
-                                                        placeholder="Fade In Duration (ms)"
+                                                        bind:value={() => choice.setBgmIsOn ?? false, (v) => { if (v) choice.setBgmIsOn = v; else { delete choice.setBgmIsOn; delete choice.bgmNoLoop; delete choice.bgmFadeIn; delete choice.bgmFadeInSec; delete choice.bgmFadeOut; delete choice.bgmFadeOutSec; delete choice.bgmId; delete choice.useAudioURL; } }}
+                                                        bind:expression={() => choice.varExpressions?.setBgmIsOn ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.setBgmIsOn = v; else delete choice.varExpressions.setBgmIsOn; }}
+                                                        type="checkbox"
+                                                        label="Enable Background Music"
                                                     />
                                                 </div>
-                                                <div class="col-12 m-1 px-2">
+                                                {#if showExprSubOptions(choice, 'setBgmIsOn')}
+                                                    <FormField class="col-12 m-1 p-0">
+                                                        <Checkbox bind:checked={() => choice.useAudioURL ?? false, (e) => choice.useAudioURL = e} onchange={() => {
+                                                            if (!choice.useAudioURL) {
+                                                                delete choice.useAudioURL;
+                                                            }
+                                                        }} />
+                                                        {#snippet label()}
+                                                            Use External URL
+                                                        {/snippet}
+                                                    </FormField>
+                                                    <FormField class="col-12 m-1 p-0">
+                                                        <Checkbox bind:checked={() => choice.bgmNoLoop ?? false, (e) => choice.bgmNoLoop = e} onchange={() => {
+                                                            if (!choice.bgmNoLoop) {
+                                                                delete choice.bgmNoLoop;
+                                                            }
+                                                        }} />
+                                                        {#snippet label()}
+                                                            Do Not Loop Music
+                                                        {/snippet}
+                                                    </FormField>
+                                                    <FormField class="col-12 m-1 p-0">
+                                                        <Checkbox bind:checked={() => choice.bgmFadeIn ?? false, (e) => choice.bgmFadeIn = e} onchange={() => {
+                                                            if (choice.bgmFadeIn) {
+                                                                choice.bgmFadeInSec = 0;
+                                                            } else {
+                                                                delete choice.bgmFadeIn;
+                                                                delete choice.bgmFadeInSec;
+                                                            }
+                                                        }} />
+                                                        {#snippet label()}
+                                                            Enable Fade In
+                                                        {/snippet}
+                                                    </FormField>
+                                                    <FormField class="col-12 m-1 p-0">
+                                                        <Checkbox bind:checked={() => choice.bgmFadeOut ?? false, (e) => choice.bgmFadeOut = e} onchange={() => {
+                                                            if (choice.bgmFadeOut) {
+                                                                choice.bgmFadeOutSec = 0;
+                                                            } else {
+                                                                delete choice.bgmFadeOut;
+                                                                delete choice.bgmFadeOutSec;
+                                                            }
+                                                        }} />
+                                                        {#snippet label()}
+                                                            Enable Fade Out
+                                                        {/snippet}
+                                                    </FormField>
+                                                    <div class="col-12 m-1 px-4">
+                                                        {choice.useAudioURL ? 'Enter the audio file URL. Use the direct URL to the audio file, not a page or player link.' : 'Enter only the YouTube video ID (e.g., naktUDBaHuw), not the full URL.'}
+                                                    </div>
+                                                    <div class="col-12 m-1 px-2">
+                                                        {#if choice.bgmFadeIn}
+                                                            <VarField
+                                                                bind:value={() => choice.bgmFadeInSec ?? 0, (v) => choice.bgmFadeInSec = v}
+                                                                bind:expression={() => choice.varExpressions?.bgmFadeInSec ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.bgmFadeInSec = v; else delete choice.varExpressions.bgmFadeInSec; }}
+                                                                type="number"
+                                                                label="Fade In Duration (ms)"
+                                                                placeholder="Fade In Duration (ms)"
+                                                            />
+                                                        {/if}
+                                                        {#if choice.bgmFadeOut}
+                                                            <VarField
+                                                                bind:value={() => choice.bgmFadeOutSec ?? 0, (v) => choice.bgmFadeOutSec = v}
+                                                                bind:expression={() => choice.varExpressions?.bgmFadeOutSec ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.bgmFadeOutSec = v; else delete choice.varExpressions.bgmFadeOutSec; }}
+                                                                type="number"
+                                                                label="Fade Out Duration (ms)"
+                                                                placeholder="Fade Out Duration (ms)"
+                                                            />
+                                                        {/if}
+                                                        <Textfield bind:value={() => choice.bgmId ?? '', (e) => choice.bgmId = e} label={choice.useAudioURL ? 'Audio File URL' : 'Youtube Video ID'} variant="filled" />
+                                                    </div>
+                                                    <div class="b-line"></div>
+                                                {/if}
+                                                <div class="col-12 m-1 p-0">
                                                     <VarField
-                                                        bind:value={() => choice.fadeOutTransitionTime ?? 0, (v) => choice.fadeOutTransitionTime = v}
-                                                        bind:expression={() => choice.varExpressions?.fadeOutTransitionTime ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.fadeOutTransitionTime = v; else delete choice.varExpressions.fadeOutTransitionTime; }}
-                                                        type="number"
-                                                        label="Fade Out Duration (ms)"
-                                                        placeholder="Fade Out Duration (ms)"
+                                                        bind:value={() => choice.muteBgm ?? false, (v) => { if (v) choice.muteBgm = v; else delete choice.muteBgm; }}
+                                                        bind:expression={() => choice.varExpressions?.muteBgm ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.muteBgm = v; else delete choice.varExpressions.muteBgm; }}
+                                                        type="checkbox"
+                                                        label="Mute Background Music"
                                                     />
                                                 </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.playSfxOnSelect ?? false, (v) => { if (v) choice.playSfxOnSelect = v; else { delete choice.playSfxOnSelect; delete choice.sfxOnSelectId; } }}
+                                                        bind:expression={() => choice.varExpressions?.playSfxOnSelect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.playSfxOnSelect = v; else delete choice.varExpressions.playSfxOnSelect; }}
+                                                        type="checkbox"
+                                                        label="Play Sound Effect on Select"
+                                                    />
+                                                </div>
+                                                {#if showExprSubOptions(choice, 'playSfxOnSelect')}
+                                                    <div class="col-12 m-1 px-2">
+                                                        <Autocomplete
+                                                            options={getSfxOptions()}
+                                                            getOptionLabel={(opt) => opt ? `${opt.id} - ${opt.name}` : ''}
+                                                            bind:value={() => sfxSelectOption, (v) => { if (v) choice.sfxOnSelectId = v.id; }}
+                                                            label="Sound Effect (Select)"
+                                                            toggle={true}
+                                                            showMenuWithNoInput={true}
+                                                            textfield$variant="filled"
+                                                            class="w-100 p-0"
+                                                        />
+                                                    </div>
+                                                {/if}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.playSfxOnDeselect ?? false, (v) => { if (v) choice.playSfxOnDeselect = v; else { delete choice.playSfxOnDeselect; delete choice.sfxOnDeselectId; } }}
+                                                        bind:expression={() => choice.varExpressions?.playSfxOnDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.playSfxOnDeselect = v; else delete choice.varExpressions.playSfxOnDeselect; }}
+                                                        type="checkbox"
+                                                        label="Play Sound Effect on Deselect"
+                                                    />
+                                                </div>
+                                                {#if showExprSubOptions(choice, 'playSfxOnDeselect')}
+                                                    <div class="col-12 m-1 px-2">
+                                                        <Autocomplete
+                                                            options={getSfxOptions()}
+                                                            getOptionLabel={(opt) => opt ? `${opt.id} - ${opt.name}` : ''}
+                                                            bind:value={() => sfxDeselectOption, (v) => { if (v) choice.sfxOnDeselectId = v.id; }}
+                                                            label="Sound Effect (Deselect)"
+                                                            toggle={true}
+                                                            showMenuWithNoInput={true}
+                                                            textfield$variant="filled"
+                                                            class="w-100 p-0"
+                                                        />
+                                                    </div>
+                                                {/if}
                                             {/if}
-                                            <div class="b-line"></div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.playSfxOnSelect ?? false, (v) => { if (v) choice.playSfxOnSelect = v; else { delete choice.playSfxOnSelect; delete choice.sfxOnSelectId; } }}
-                                                    bind:expression={() => choice.varExpressions?.playSfxOnSelect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.playSfxOnSelect = v; else delete choice.varExpressions.playSfxOnSelect; }}
-                                                    type="checkbox"
-                                                    label="Play Sound Effect on Select"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'playSfxOnSelect')}
-                                                <div class="col-12 m-1 px-2">
-                                                    <Autocomplete
-                                                        options={getSfxOptions()}
-                                                        getOptionLabel={(opt) => opt ? `${opt.id} - ${opt.name}` : ''}
-                                                        bind:value={() => sfxSelectOption, (v) => { if (v) choice.sfxOnSelectId = v.id; }}
-                                                        label="Sound Effect (Select)"
-                                                        toggle={true}
-                                                        showMenuWithNoInput={true}
-                                                        textfield$variant="filled"
-                                                        class="w-100 p-0"
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={effectInteractionIsOpen} />
+                                                {#snippet label()}
+                                                    Control Interaction
+                                                {/snippet}
+                                            </FormField>
+                                            {#if effectInteractionIsOpen}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.confirmIsOn ?? false, (v) => {
+                                                            if (v) {
+                                                                choice.confirmIsOn = v;
+                                                                if (typeof choice.wordPromptText === 'undefined') choice.wordPromptText = '';
+                                                            } else {
+                                                                delete choice.confirmIsOn;
+                                                                delete choice.wordPromptText;
+                                                            }
+                                                        }}
+                                                        bind:expression={() => choice.varExpressions?.confirmIsOn ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.confirmIsOn = v; else delete choice.varExpressions.confirmIsOn; }}
+                                                        type="checkbox"
+                                                        label="Show Confirm Dialog"
                                                     />
                                                 </div>
-                                            {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.playSfxOnDeselect ?? false, (v) => { if (v) choice.playSfxOnDeselect = v; else { delete choice.playSfxOnDeselect; delete choice.sfxOnDeselectId; } }}
-                                                    bind:expression={() => choice.varExpressions?.playSfxOnDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.playSfxOnDeselect = v; else delete choice.varExpressions.playSfxOnDeselect; }}
-                                                    type="checkbox"
-                                                    label="Play Sound Effect on Deselect"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'playSfxOnDeselect')}
-                                                <div class="col-12 m-1 px-2">
-                                                    <Autocomplete
-                                                        options={getSfxOptions()}
-                                                        getOptionLabel={(opt) => opt ? `${opt.id} - ${opt.name}` : ''}
-                                                        bind:value={() => sfxDeselectOption, (v) => { if (v) choice.sfxOnDeselectId = v.id; }}
-                                                        label="Sound Effect (Deselect)"
-                                                        toggle={true}
-                                                        showMenuWithNoInput={true}
-                                                        textfield$variant="filled"
-                                                        class="w-100 p-0"
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.confirmOnDeselect ?? false, (v) => {
+                                                            if (v) {
+                                                                choice.confirmOnDeselect = v;
+                                                                if (typeof choice.wordPromptTextDeselect === 'undefined') choice.wordPromptTextDeselect = '';
+                                                            } else {
+                                                                delete choice.confirmOnDeselect;
+                                                                delete choice.wordPromptTextDeselect;
+                                                            }
+                                                        }}
+                                                        bind:expression={() => choice.varExpressions?.confirmOnDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.confirmOnDeselect = v; else delete choice.varExpressions.confirmOnDeselect; }}
+                                                        type="checkbox"
+                                                        label="Show Confirm Dialog on Deselect"
                                                     />
                                                 </div>
+                                                {#if showExprSubOptions(choice, 'confirmIsOn')}
+                                                    <div class="col-12 m-1 px-2">
+                                                        <Textfield bind:value={() => choice.wordPromptText ?? '', (e) => choice.wordPromptText = e} label="Dialog Text (Select)" variant="filled" />
+                                                    </div>
+                                                {/if}
+                                                {#if showExprSubOptions(choice, 'confirmOnDeselect')}
+                                                    <div class="col-12 m-1 px-2">
+                                                        <Textfield bind:value={() => choice.wordPromptTextDeselect ?? '', (e) => choice.wordPromptTextDeselect = e} label="Dialog Text (Deselect)" variant="filled" />
+                                                    </div>
+                                                {/if}
+                                                {#if showExprSubOptions(choice, 'confirmIsOn') || showExprSubOptions(choice, 'confirmOnDeselect')}
+                                                    <div class="b-line"></div>
+                                                {/if}
                                             {/if}
                                         </div>
                                         {/if}
@@ -1008,37 +1062,91 @@
                                     <AcdContent style="overflow:visible">
                                         {#if panel04}
                                         <div class:disabled={choice.isActive} class="row gy-3">
-                                            <div class="col-12 m-1 px-2">
-                                                <div class="col-12 px-3 mb-1" style="font-size: 13px; font-weight: 500;">Variable Modifications (on select)</div>
-                                                <ObjectVariableModification bind:modifications={() => choice.variableModifications ?? [], (e) => choice.variableModifications = e} />
-                                            </div>
-                                            <div class="b-line"></div>
-                                            <div class="col-12 m-1 px-2">
-                                                <Textfield bind:value={() => choice.hidden ?? '1', (e) => choice.hidden = e} label="Hidden (1=visible, 0=hidden, supports {/var/})" variant="filled" class="w-100" />
-                                            </div>
-                                            <div class="b-line"></div>
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.confirmIsOn ?? false, (v) => { if (v) { choice.confirmIsOn = v; if (typeof choice.wordPromptText === 'undefined') choice.wordPromptText = ''; } else { delete choice.confirmIsOn; delete choice.wordPromptText; } }}
-                                                    bind:expression={() => choice.varExpressions?.confirmIsOn ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.confirmIsOn = v; else delete choice.varExpressions.confirmIsOn; }}
-                                                    type="checkbox"
-                                                    label="Show Confirm Dialog"
-                                                />
-                                            </div>
-                                            {#if showExprSubOptions(choice, 'confirmIsOn')}
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={miscModificationsIsOpen} />
+                                                {#snippet label()}
+                                                    Control Modifications
+                                                {/snippet}
+                                            </FormField>
+                                            {#if miscModificationsIsOpen}
                                                 <div class="col-12 m-1 px-2">
-                                                    <Textfield bind:value={() => choice.wordPromptText ?? '', (e) => choice.wordPromptText = e} label="Dialog Text" variant="filled" />
+                                                    <div class="col-12 px-3 mb-1" style="font-size: 13px; font-weight: 500;">Variable Modifications (on select)</div>
+                                                    <ObjectVariableModification bind:modifications={() => choice.variableModifications ?? [], (e) => choice.variableModifications = e} />
                                                 </div>
                                                 <div class="b-line"></div>
+                                                <div class="col-12 m-1 px-2">
+                                                    <div class="col-12 px-3 mb-1" style="font-size: 13px; font-weight: 500;">Batch Modifications (on select)</div>
+                                                    <CustomChipInput acValue={choice.batchModificationIds ?? []} acOptions={batchModificationIds} inputLabel="Batch Modification IDs" selectProp={choice} />
+                                                </div>
+                                                {#if choice.batchModificationIds && choice.batchModificationIds.length > 0}
+                                                    <div class="col-12 m-1 p-0">
+                                                        <VarField
+                                                            bind:value={() => choice.batchModificationsRandomIsOn ?? false, (v) => { if (v) { choice.batchModificationsRandomIsOn = v; choice.batchModificationsRandomCount = choice.batchModificationsRandomCount ?? 1; } else { delete choice.batchModificationsRandomIsOn; delete choice.batchModificationsRandomCount; } }}
+                                                            type="checkbox"
+                                                            label="Random Selection"
+                                                        />
+                                                    </div>
+                                                    {#if choice.batchModificationsRandomIsOn}
+                                                        <div class="col-12 m-1 p-0">
+                                                            <VarField
+                                                                bind:value={() => choice.batchModificationsRandomCount ?? 1, (v) => choice.batchModificationsRandomCount = v}
+                                                                type="number"
+                                                                label="Number of Random Batch Modifications"
+                                                            />
+                                                        </div>
+                                                    {/if}
+                                                {/if}
+                                                <div class="b-line"></div>
+                                                <div class="col-12 m-1 px-2">
+                                                    <div class="col-12 px-3 mb-1" style="font-size: 13px; font-weight: 500;">Batch Modifications (on deselect)</div>
+                                                    <CustomChipInput acValue={choice.batchModificationIdsOnDeselect ?? []} acOptions={batchModificationIds} inputLabel="Batch Modification IDs" selectProp={choice} />
+                                                </div>
+                                                {#if choice.batchModificationIdsOnDeselect && choice.batchModificationIdsOnDeselect.length > 0}
+                                                    <div class="col-12 m-1 p-0">
+                                                        <VarField
+                                                            bind:value={() => choice.batchModificationsRandomIsOnDeselect ?? false, (v) => { if (v) { choice.batchModificationsRandomIsOnDeselect = v; choice.batchModificationsRandomCountDeselect = choice.batchModificationsRandomCountDeselect ?? 1; } else { delete choice.batchModificationsRandomIsOnDeselect; delete choice.batchModificationsRandomCountDeselect; } }}
+                                                            bind:expression={() => choice.varExpressions?.batchModificationsRandomIsOnDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.batchModificationsRandomIsOnDeselect = v; else delete choice.varExpressions.batchModificationsRandomIsOnDeselect; }}
+                                                            type="checkbox"
+                                                            label="Random Selection (Deselect)"
+                                                        />
+                                                    </div>
+                                                    {#if choice.batchModificationsRandomIsOnDeselect}
+                                                        <div class="col-12 m-1 p-0">
+                                                            <VarField
+                                                                bind:value={() => choice.batchModificationsRandomCountDeselect ?? 1, (v) => choice.batchModificationsRandomCountDeselect = v}
+                                                                bind:expression={() => choice.varExpressions?.batchModificationsRandomCountDeselect ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.batchModificationsRandomCountDeselect = v; else delete choice.varExpressions.batchModificationsRandomCountDeselect; }}
+                                                                type="number"
+                                                                label="Number of Random Batch Modifications (Deselect)"
+                                                            />
+                                                        </div>
+                                                    {/if}
+                                                {/if}
+                                                <div class="b-line"></div>
                                             {/if}
-                                            <div class="col-12 m-1 p-0">
-                                                <VarField
-                                                    bind:value={() => choice.backpackBtnRequirement ?? false, (v) => { if (v) { choice.backpackBtnRequirement = v; app.hideBackpackBtn += 1; } else { delete choice.backpackBtnRequirement; app.hideBackpackBtn -= 1; } }}
-                                                    bind:expression={() => choice.varExpressions?.backpackBtnRequirement ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.backpackBtnRequirement = v; else delete choice.varExpressions.backpackBtnRequirement; }}
-                                                    type="checkbox"
-                                                    label="Must Be Selected to Show Backpack Button"
-                                                />
-                                            </div>
+                                            <FormField class="col-12 m-1 p-0">
+                                                <Checkbox bind:checked={viewerButtonsIsOpen} />
+                                                {#snippet label()}
+                                                    Show Viewer Buttons
+                                                {/snippet}
+                                            </FormField>
+                                            {#if viewerButtonsIsOpen}
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.backpackBtnRequirement ?? false, (v) => { if (v) { choice.backpackBtnRequirement = v; app.hideBackpackBtn += 1; } else { delete choice.backpackBtnRequirement; app.hideBackpackBtn -= 1; } }}
+                                                        bind:expression={() => choice.varExpressions?.backpackBtnRequirement ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.backpackBtnRequirement = v; else delete choice.varExpressions.backpackBtnRequirement; }}
+                                                        type="checkbox"
+                                                        label="Must Be Selected to Show Backpack Button"
+                                                    />
+                                                </div>
+                                                <div class="col-12 m-1 p-0">
+                                                    <VarField
+                                                        bind:value={() => choice.buildFormBtnRequirement ?? false, (v) => { if (v) choice.buildFormBtnRequirement = v; else delete choice.buildFormBtnRequirement; }}
+                                                        bind:expression={() => choice.varExpressions?.buildFormBtnRequirement ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.buildFormBtnRequirement = v; else delete choice.varExpressions.buildFormBtnRequirement; }}
+                                                        type="checkbox"
+                                                        label="Must Be Selected to Show Build Form Button"
+                                                    />
+                                                </div>
+                                            {/if}
                                         </div>
                                         {/if}
                                     </AcdContent>
@@ -1370,18 +1478,131 @@
     import { Wrapper } from '$lib/custom/tooltip';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
 	import type { BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '$lib/store/types';
-	import { app as appRaw, checkDupId, choiceMap, groupMap, getChoiceLabel, getRowLabel, getGroupLabel, getStyling, getPointTypeLabel, objectWidths, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateObjectId, dlgVariables, snackbarVariables, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, objectDesignMap, winWidth, generateScoreId, scoreSet, getBackpackChoices, getBackpackRows, hexToRgba, menuVariables, removeAnchor, pasteObject, clearClipboard, deleteDiscount, exportData, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, closestByClassPrefix, getSelectables, getBackpackSelectables, checkScriptRequirement, resolveField, getExpressionProxy } from '$lib/store/store.svelte';
+	import { app as appRaw, checkDupId, choiceMap, groupMap, getChoiceLabel, getRowLabel, getGroupLabel, getStyling, getPointTypeLabel, objectWidths, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateObjectId, dlgVariables, snackbarVariables, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, objectDesignMap, winWidth, generateScoreId, scoreSet, getBackpackChoices, getBackpackRows, hexToRgba, menuVariables, removeAnchor, pasteObject, clearClipboard, deleteDiscount, exportData, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, closestByClassPrefix, getSelectables, getBackpackSelectables, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, isElementVisible } from '$lib/store/store.svelte';
     import { tick } from 'svelte';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 
     export { activateObject, options };
     
-    const { row: rowRaw, choice: choiceRaw, index, windowWidth, bCreatorMode, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, windowWidth: number, bCreatorMode: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
+    const { row: rowRaw, choice: choiceRaw, index, windowWidth, bCreatorMode, viewerMode = false, preloadImages = false, isBackpack, mainDiv, isSearch = false }: { row: Row, choice: Choice, index: number, windowWidth: number, bCreatorMode: boolean, viewerMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let row = $derived(getExpressionProxy(rowRaw));
     let choice = $derived(getExpressionProxy(choiceRaw));
+    let batchModificationIds = $derived(getBatchVariableModificationIds());
+
+    $effect(() => {
+        if (panel04) {
+            if (!choiceRaw.batchModificationIds) choiceRaw.batchModificationIds = [];
+            if (!choiceRaw.batchModificationIdsOnDeselect) choiceRaw.batchModificationIdsOnDeselect = [];
+        }
+    });
+
+    $effect(() => {
+        const wasOpen = prevPanel01Open;
+        prevPanel01Open = panel01;
+        if (!panel01 || wasOpen || panel01SectionsInitialized) return;
+        panel01SectionsInitialized = true;
+
+        thisChoiceSelectionIsOpen = hasChoiceFunctionEnabled([
+            'isSelectableMultiple',
+            'isNotSelectable',
+            'requireFulfillableScore',
+            'selectOnce',
+            'isAutoActive'
+        ]);
+        thisChoiceUsageIsOpen = hasChoiceFunctionEnabled([
+            'notDeselectedByClean',
+            'isNotResult',
+            'isNotSearchable',
+            'isSelectDelayed',
+            'isImageUpload'
+        ]);
+        thisChoiceStylingIsOpen = hasChoiceFunctionEnabled([
+            'showScoreInAddon',
+            'showReqInAddon'
+        ]) || !!(choiceRaw.varExpressions?.hidden || (typeof choiceRaw.hidden !== 'undefined' && choiceRaw.hidden !== '1'));
+    });
+
+    $effect(() => {
+        const wasOpen = prevPanel02Open;
+        prevPanel02Open = panel02;
+        if (!panel02 || wasOpen || panel02SectionsInitialized) return;
+        panel02SectionsInitialized = true;
+
+        otherChoiceSelectionIsOpen = hasChoiceFunctionEnabled([
+            'cleanACtivatedOnSelect',
+            'activateOtherChoice',
+            'reselectChoices'
+        ]);
+        otherChoiceStylingIsOpen = hasChoiceFunctionEnabled([
+            'duplicateRow',
+            'isContentHidden',
+            'showAllAddons',
+            'changeTemplates'
+        ]);
+    });
+
+    $effect(() => {
+        const wasOpen = prevPanel03Open;
+        prevPanel03Open = panel03;
+        if (!panel03 || wasOpen || panel03SectionsInitialized) return;
+        panel03SectionsInitialized = true;
+
+        effectMovementIsOpen = hasChoiceFunctionEnabled([
+            'scrollToRow',
+            'isFadeTransition'
+        ]);
+        effectSoundIsOpen = hasChoiceFunctionEnabled([
+            'setBgmIsOn',
+            'muteBgm',
+            'playSfxOnSelect',
+            'playSfxOnDeselect'
+        ]);
+        effectInteractionIsOpen = hasChoiceFunctionEnabled([
+            'confirmIsOn',
+            'confirmOnDeselect'
+        ]);
+    });
+
+    $effect(() => {
+        const wasOpen = prevPanel04Open;
+        prevPanel04Open = panel04;
+        if (!panel04 || wasOpen || panel04SectionsInitialized) return;
+        panel04SectionsInitialized = true;
+
+        miscModificationsIsOpen = !!(
+            (choiceRaw.variableModifications && choiceRaw.variableModifications.length > 0)
+            || (choiceRaw.batchModificationIds && choiceRaw.batchModificationIds.length > 0)
+            || choiceRaw.batchModificationsRandomIsOn
+            || typeof choiceRaw.batchModificationsRandomCount !== 'undefined'
+            || (choiceRaw.batchModificationIdsOnDeselect && choiceRaw.batchModificationIdsOnDeselect.length > 0)
+            || choiceRaw.batchModificationsRandomIsOnDeselect
+            || typeof choiceRaw.batchModificationsRandomCountDeselect !== 'undefined'
+        );
+        viewerButtonsIsOpen = hasChoiceFunctionEnabled([
+            'backpackBtnRequirement',
+            'buildFormBtnRequirement'
+        ]);
+    });
+
     function showExprSubOptions(entity: any, field: string) {
         return !!entity?.varExpressions?.[field] || !!entity?.[field];
+    }
+
+    function hasReselectTriggerConfig(entity: any): boolean {
+        return typeof entity?.reselectOnSelect !== 'undefined'
+            || typeof entity?.reselectOnDeselect !== 'undefined'
+            || !!entity?.varExpressions?.reselectOnSelect
+            || !!entity?.varExpressions?.reselectOnDeselect;
+    }
+
+    function getReselectOnSelectValue(entity: any): boolean {
+        if (typeof entity?.reselectOnSelect !== 'undefined') return !!entity.reselectOnSelect;
+        return !hasReselectTriggerConfig(entity);
+    }
+
+    function hasChoiceFunctionEnabled(fields: string[]) {
+        return fields.some((field) => showExprSubOptions(choiceRaw, field));
     }
     const choiceToolbarButtons = [{
         action: () => { moveChoiceLeft() },
@@ -1500,6 +1721,24 @@
     let panel02 = $state(false);
     let panel03 = $state(false);
     let panel04 = $state(false);
+    let thisChoiceSelectionIsOpen = $state(false);
+    let thisChoiceUsageIsOpen = $state(false);
+    let thisChoiceStylingIsOpen = $state(false);
+    let otherChoiceSelectionIsOpen = $state(false);
+    let otherChoiceStylingIsOpen = $state(false);
+    let effectMovementIsOpen = $state(false);
+    let effectSoundIsOpen = $state(false);
+    let effectInteractionIsOpen = $state(false);
+    let miscModificationsIsOpen = $state(false);
+    let viewerButtonsIsOpen = $state(false);
+    let panel01SectionsInitialized = $state(false);
+    let panel02SectionsInitialized = $state(false);
+    let panel03SectionsInitialized = $state(false);
+    let panel04SectionsInitialized = $state(false);
+    let prevPanel01Open = $state(false);
+    let prevPanel02Open = $state(false);
+    let prevPanel03Open = $state(false);
+    let prevPanel04Open = $state(false);
 
     function getSfxOptions() {
         return app.musicSettings?.soundEffects ?? [];
@@ -1558,6 +1797,7 @@
     });
     let isShown = $derived.by(() => {
         if (isSearch) return true;
+        if (viewerMode && !isElementVisible(choice)) return false;
         if (choice.isActive) {
             return !filterStyle.selFilterVisibleIsOn;
         } else if (!isEnabled) {
@@ -1646,8 +1886,8 @@
                     objBgStyle += ' background-repeat: repeat;';
                     if (backgroundStyle.objectBgTileSize && backgroundStyle.objectBgTileSize > 0) {
                         objBgStyle += backgroundStyle.objectBgTileScale
-                            ? ` background-size: calc(${backgroundStyle.objectBgTileSize} / 1920 * 100vw);`
-                            : ` background-size: ${backgroundStyle.objectBgTileSize}px;`;
+                            ? ` background-size: calc(${backgroundStyle.objectBgTileSize} / 1920 * 100%);`
+                            : ` background-size: ${Number(backgroundStyle.objectBgTileSize)}px;`;
                     }
                     if (backgroundStyle.objectBgTileShiftX || backgroundStyle.objectBgTileShiftY) {
                         objBgStyle += ` background-position: ${backgroundStyle.objectBgTileShiftX ?? 0}px ${backgroundStyle.objectBgTileShiftY ?? 0}px;`;

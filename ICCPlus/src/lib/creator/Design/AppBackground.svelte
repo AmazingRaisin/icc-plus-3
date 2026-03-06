@@ -63,7 +63,7 @@
                                 <ColorVarField bind:value={() => styling.backgroundColor ?? '#000000', (e) => styling.backgroundColor = e} bind:expression={() => owner.varExpressions?.backgroundColor ?? '', (v) => { if (!owner.varExpressions) owner.varExpressions = {}; if (v) owner.varExpressions.backgroundColor = v; else delete owner.varExpressions.backgroundColor; }} />
                             </div>
                             <VarField
-                                bind:value={() => styling.isBackgroundRepeat ?? false, (v) => { styling.isBackgroundRepeat = v; if (v) styling.isBackgroundFitIn = false; }}
+                                bind:value={() => styling.isBackgroundRepeat ?? false, (v) => { styling.isBackgroundRepeat = v; if (v) { styling.isBackgroundFitIn = false; } }}
                                 bind:expression={() => owner.varExpressions?.isBackgroundRepeat ?? '', (v) => { if (!owner.varExpressions) owner.varExpressions = {}; if (v) owner.varExpressions.isBackgroundRepeat = v; else delete owner.varExpressions.isBackgroundRepeat; }}
                                 type="checkbox"
                                 label="Does it repeat?"
@@ -96,10 +96,16 @@
                                 />
                             {/if}
                             <VarField
-                                bind:value={() => styling.isBackgroundFitIn ?? false, (v) => { styling.isBackgroundFitIn = v; if (v) styling.isBackgroundRepeat = false; }}
+                                bind:value={() => styling.isBackgroundFitIn ?? false, (v) => { styling.isBackgroundFitIn = v; if (v) { styling.isBackgroundRepeat = false; styling.isBackgroundDynamicFollow = false; } }}
                                 bind:expression={() => owner.varExpressions?.isBackgroundFitIn ?? '', (v) => { if (!owner.varExpressions) owner.varExpressions = {}; if (v) owner.varExpressions.isBackgroundFitIn = v; else delete owner.varExpressions.isBackgroundFitIn; }}
                                 type="checkbox"
                                 label="Does it fit in?"
+                            />
+                            <VarField
+                                bind:value={() => styling.isBackgroundDynamicFollow ?? false, (v) => { styling.isBackgroundDynamicFollow = v; if (v) { styling.isBackgroundFitIn = false; } }}
+                                bind:expression={() => owner.varExpressions?.isBackgroundDynamicFollow ?? '', (v) => { if (!owner.varExpressions) owner.varExpressions = {}; if (v) owner.varExpressions.isBackgroundDynamicFollow = v; else delete owner.varExpressions.isBackgroundDynamicFollow; }}
+                                type="checkbox"
+                                label="Dynamic image follow"
                             />
                             <div class="px-5">
                                 {#if styling.backgroundImage}

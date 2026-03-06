@@ -1,0 +1,63 @@
+# What Are Requirements?
+
+Requirements have had quite a large change when compared to the original ICC Plus 1/2. Instead of using buttons to add requirements one by one, you now create requirement 'scripts'. Think of these scripts as the expressions we discussed in the 'Options' page here. A element can have multiple of these scripts, but all must be true for the element to be usable / pass its requirement.
+
+In general requirement scripts are written exactly like expressions for options. Though, they must give back only True or False, so they must be written as a logic statement.
+
+Here is an example of a script where we want the choice to be usable once some other choice is selected:
+
+![Other Choice Req](../media/req/req1.png)
+
+When the choice is selected, the `[/other_choice_2/]` format returns the choice's status, which would become 4. 
+
+Now, let's say we want the current choice to be selectable only when one choice is selected, but another is not selected. We can do this as follows:
+
+![Other Choice Req](../media/req/req2.png)
+
+So, when other choice 2 is selected, it will return 4, and when other choice 3 is not selected (not equal to 4), the full logical statement will become `True`. Since our requirement would be `True` in this scenario, our current choice would also be selectable now.
+
+---
+
+## Other Requirement Logic
+
+There are many things you can do with requirements. Just like expressions, you can make a requirement as complex as you want. Programming experience helps here since requriement scripts function similar to programming logic. The 'syntax' (rules) are shown as a helper in the requirement menu if a reference to what you can use is needed:
+
+![Other Choice Req](../media/req/req3.png)
+
+---
+
+## Further Examples
+
+Here are some further examples of what can be done in the scripts:
+
+- `{/variable_1/} > 10 AND [/choice_2/] == 3`
+- `((?/point_type_1/? / 5) >= {/variable_2/}) OR [/choice_1/] == 4`
+- `[/choice_1/] == 4 OR [/choice_2/] == 4 OR [/choice_3/] == 4 OR [/choice_4/] == 4`
+- `([/choice_1/] == 4 AND [/choice_2/] == 4 AND [/choice_3/] == 4) OR [/choice_4/] == 4`
+- `1 == 1`
+- `{/variable_1/} > 10 AND {/variable_1/} < 20`
+- `{/variable_1/} > 10 AND (max({/variable_2/}, {/variable_3/}) < 20)`
+
+---
+
+## Misc Info
+
+Requirements not fulfilled for rows will hide the row from view in your CYOA. Requirements not fulfilled for choices will make the choice un-selectable in your CYOA.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

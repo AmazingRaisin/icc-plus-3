@@ -10,8 +10,8 @@
         <Title class="d-flex d-column" tabindex={0} autofocus>
             <span class="main-title">Interactive CYOA Creator Remix 1</span>
             <span class="sub-title">Created by MeanDelay / Recreated by Wahaha303 / Remixed by hungrybularia</span>
-            <span class="sub-title--version">v1.0.0</span>
-            <span class="sub-title--date">Last Updated: {getDate('2026-02-25T12:00:00Z')}</span>
+            <span class="sub-title--version">v1.1.0</span>
+            <span class="sub-title--date">Last Updated: {getDate('2026-03-06T12:00:00Z')}</span>
         </Title>
         <Content>
             <div class="row g-4">
@@ -24,13 +24,13 @@
                 {/each}
                 <div class="col-12">
                     <Button href="https://github.com/wahaha303/ICCPlus/releases/latest" target="_blank">
-                        <Label class="dialog-actions--btn">Download Viewer</Label>
+                        <Label class="dialog-actions--btn">Download ICC Plus 2 Viewer</Label>
                     </Button>
                 </div>
                 <div class="col-12">
                     <Button variant="raised" href="https://github.com/wahaha303/ICCPlus-Desktop/releases/latest" target="_blank" class="m-1 w-auto">
                         <BtnIcon class="mdi mdi-microsoft-windows" />
-                        <Label style="text-transform:none">Desktop Version</Label>
+                        <Label style="text-transform:none">ICC Plus 2 Desktop Version</Label>
                     </Button>
                     <Button variant="raised" href="https://github.com/AmazingRaisin/icc-plus-3" target="_blank" class="m-1 w-auto">
                         <BtnIcon class="mdi mdi-github" />
@@ -38,7 +38,7 @@
                     </Button>
                     <Button variant="raised" href="https://ko-fi.com/wahaha303" target="_blank" class="m-1 w-auto">
                         <BtnIcon class="mdi mdi-heart-box" />
-                        <Label style="text-transform:none">Support me on Ko-fi</Label>
+                        <Label style="text-transform:none">Support Wahaha303 on Ko-fi</Label>
                     </Button>
                 </div>
             </div>
@@ -71,7 +71,7 @@
     const menuComponentButtons = [
         { component: 'appCyoaCreator', text: 'Open Cyoa Creator (Alt + 1)'},
         { component: 'appCyoaViewer', text: 'Open Cyoa Viewer (Alt + 2)'},
-        { component: 'appInformation', text: 'Help And Changelog (Alt + 3)'}
+        { component: 'appInformation', text: 'Documentation (Alt + 3)'}
     ];
 
     function autoModeWatcher() {

@@ -474,6 +474,23 @@
                                             </div>
                                             <div class="b-line"></div>
                                         {/if}
+                                        <div class="col-12 m-1 p-0">
+                                            <VarField
+                                                bind:value={() => addon.reselectChoices ?? false, (v) => { if (v) addon.reselectChoices = v; else { delete addon.reselectChoices; delete addon.reselectTargets; } }}
+                                                bind:expression={() => addon.varExpressions?.reselectChoices ?? '', (v) => { if (!addon.varExpressions) addon.varExpressions = {}; if (v) addon.varExpressions.reselectChoices = v; else delete addon.varExpressions.reselectChoices; }}
+                                                type="checkbox"
+                                                label="Reselect Choices"
+                                            />
+                                        </div>
+                                        {#if showExprSubOptions(addon, 'reselectChoices')}
+                                            <div class="col-12 m-1 px-4">
+                                                Uses comma-separated targets like <code>[/choice_id_1/], (/group_id_1/), [/choice_id_2/]</code>.
+                                            </div>
+                                            <div class="col-12 m-1 px-2">
+                                                <Textfield bind:value={() => addon.reselectTargets ?? '', (e) => addon.reselectTargets = e} label="Choice / Group IDs" variant="filled" />
+                                            </div>
+                                            <div class="b-line"></div>
+                                        {/if}
                                         <FormField class="col-12 m-1 p-0">
                                             <Checkbox bind:checked={() => addon.duplicateRow ?? false, (e) => addon.duplicateRow = e} onchange={() => {
                                                 if (!addon.duplicateRow) {

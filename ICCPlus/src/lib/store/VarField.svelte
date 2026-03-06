@@ -32,15 +32,36 @@
                     </button>
                 </div>
             {:else if type === 'select'}
-                <div class="var-filled-field var-select-field">
+                <div class="var-filled-field var-select-field" bind:this={selectFieldEl}>
                     {#if label}
                         <span class="var-select-label">{label}</span>
                     {/if}
-                    <select bind:value class="var-filled-input var-select-input" class:has-label={!!label}>
-                        {#each options as opt}
-                            <option value={opt.value}>{opt.label}</option>
-                        {/each}
-                    </select>
+                    <button
+                        type="button"
+                        class="var-filled-input var-select-input var-select-trigger"
+                        class:has-label={!!label}
+                        class:var-select-trigger--open={isSelectOpen}
+                        onclick={() => isSelectOpen = !isSelectOpen}
+                        aria-haspopup="listbox"
+                        aria-expanded={isSelectOpen}
+                    >
+                        <span class="var-select-trigger__text">{selectedOptionLabel}</span>
+                        <i class="mdi mdi-menu-down var-select-trigger__icon"></i>
+                    </button>
+                    {#if isSelectOpen}
+                        <div class="var-select-menu" role="listbox">
+                            {#each options as opt}
+                                <button
+                                    type="button"
+                                    class="var-select-option"
+                                    class:var-select-option--selected={String(value) === String(opt.value)}
+                                    onclick={() => selectOption(opt.value)}
+                                >
+                                    {opt.label}
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
                     <div class="var-underline"></div>
                     <button class="var-toggle-btn" onclick={toggleMode} title="Switch to variable expression" aria-label="Switch to variable expression">
                         <i class="mdi mdi-code-braces"></i>
@@ -105,6 +126,12 @@
     } = $props();
 
     let isVarMode = $state(!!expression);
+    let isSelectOpen = $state(false);
+    let selectFieldEl: HTMLDivElement | undefined = $state();
+    let selectedOptionLabel = $derived.by(() => {
+        const match = options.find((opt) => String(opt.value) === String(value));
+        return match?.label ?? '';
+    });
 
     // On re-mount, bound props may arrive after local init.
     // If an expression exists, ensure the UI reflects expression mode.
@@ -114,14 +141,36 @@
         }
     });
 
-    // Ensure checkbox value stays true while in expression mode,
-    // including after component re-mount (dialog close/reopen).
-    // Only set if not already truthy to avoid triggering setter side effects.
     $effect(() => {
-        if (isVarMode && type === 'checkbox' && !value) {
-            value = true;
+        if (type !== 'select' || options.length === 0) return;
+        const hasMatch = options.some((opt) => String(opt.value) === String(value));
+        if (!hasMatch) {
+            value = options[0].value;
         }
     });
+
+    $effect(() => {
+        if (!isSelectOpen || type !== 'select') {
+            return;
+        }
+
+        const onPointerDown = (event: PointerEvent) => {
+            if (!selectFieldEl) return;
+            const target = event.target as Node | null;
+            if (!target || selectFieldEl.contains(target)) return;
+            isSelectOpen = false;
+        };
+
+        window.addEventListener('pointerdown', onPointerDown);
+        return () => {
+            window.removeEventListener('pointerdown', onPointerDown);
+        };
+    });
+
+    function selectOption(nextValue: string | number) {
+        value = nextValue;
+        isSelectOpen = false;
+    }
 
     function toggleMode() {
         const nextMode = !isVarMode;
@@ -143,10 +192,6 @@
             } else {
                 expression = `${value ?? ''}`;
             }
-        }
-
-        if (type === 'checkbox' && isVarMode) {
-            value = true;
         }
     }
 </script>
@@ -270,15 +315,63 @@
         font-size: 14px;
         width: calc(100% - 36px);
         color: var(--var-field-text, inherit);
-        appearance: auto;
         cursor: pointer;
     }
     .var-select-input:not(.has-label) {
         padding: 8px 12px;
     }
-    .var-select-input option {
-        background-color: var(--var-field-bg, #f5f5f5);
-        color: var(--var-field-text, inherit);
+    .var-select-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        font-family: inherit;
+    }
+    .var-select-trigger__text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .var-select-trigger__icon {
+        font-size: 18px;
+        color: var(--var-field-label, rgba(0, 0, 0, 0.6));
+        transition: transform 120ms ease;
+    }
+    .var-select-trigger--open .var-select-trigger__icon {
+        transform: rotate(180deg);
+    }
+    .var-select-menu {
+        position: absolute;
+        left: 0;
+        right: 36px;
+        top: calc(100% + 2px);
+        z-index: 20;
+        max-height: 220px;
+        overflow: auto;
+        border-radius: 4px;
+        border: 1px solid var(--app-border, rgba(0, 0, 0, 0.2));
+        background: var(--app-native-option-bg, var(--app-card-bg, #fff));
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+        padding: 4px 0;
+    }
+    .var-select-option {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--app-native-option-text, var(--app-text, rgba(0, 0, 0, 0.87)));
+        text-align: left;
+        padding: 8px 12px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .var-select-option:hover,
+    .var-select-option:focus {
+        background: var(--app-option-active-bg, var(--app-input-hover-bg, #ececec));
+        color: var(--app-option-active-text, var(--app-text, rgba(0, 0, 0, 0.87)));
+        outline: none;
+    }
+    .var-select-option--selected {
+        background: var(--app-input-hover-bg, rgba(0, 0, 0, 0.08));
     }
     /* Toggle button */
     .var-toggle-btn {

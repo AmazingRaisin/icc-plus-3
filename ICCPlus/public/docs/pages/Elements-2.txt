@@ -1,0 +1,61 @@
+# What are Elements?
+
+Elements are the parts of your CYOA. There are 6 types of elements included in ICC Remix.
+
+1. Rows
+2. Choices
+3. Freeform Choices
+4. Freeforms
+5. Image Blocks
+6. Text Blocks
+
+These elements are stored in the left sidebar in the editor. To place an element into the 'layout' area for your CYOA, you can simply drag the icon for the element type from the sidebar into the layout. This will place the element.
+
+Rows, Freeforms, Image Blocks, and Text Blocks can be placed anywhere in CYOAs. Placing one onto the top of another will place that new element above the old one. The same is done when you place an element on the bottom of another. That new element will be placed below the current one.
+
+Choices and Freeform Choices can be placed on top of rows to add the choices to the row. The new choice will always take the last place in the current choice ordering for that row.
+
+---
+
+# Rows
+
+So, what are rows? Rows are where you will place your choices. Rows can be used for anything.
+
+For example, say we have 3 rows in a CYOA about buying a house.
+
+- One row could contain only choices for the house size.  
+- The second row could be for containing choices for the house appliances.  
+- And, the final row could be for choices relating to the outside property for the house.
+
+Basically, rows will be used to organize your choices into logical categories.
+
+---
+
+# Choices
+
+Choices are what players will select when they play your game. They can have a number of behaviors, such as having a cost or fulfilling a requirement for another choice.
+
+---
+
+# Freeform Choices
+
+Freeform choices are choices, but rather than having a single background image or color, you can arrange a set of images in the background instead. Think of it almost like a collage book.
+
+---
+
+# Freeforms
+
+Freeforms are similar to freeform choices, but they cannot be selected. They take up the max width of the area they are placed at, and keep their aspect ratio as the site shrinks. This ensures any images arranged inside them stay in the same positions and aspect ratio as well.
+
+---
+
+# Image Blocks and Text Blocks
+
+Image blocks and text blocks are convience elements.
+
+- The image block only shows an image  
+- The text block only shows text  
+
+They cannot hold choices like rows can.
+
+Although this same effect could be accomplished using rows, and altering their styles, these elements were added so that is was not necessary to do so.

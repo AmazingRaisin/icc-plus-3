@@ -4,9 +4,9 @@
 ![Edge](https://custom-icon-badges.demolab.com/badge/Edge-15%2B-green?logo=edge-white&logoColor=white)
 ![Safari](https://img.shields.io/badge/Safari-10%2B-lightgrey?logo=safari&logoColor=white)
 
-ICC Remix 1 Local Version: [ICC Remix Local](https://www.dropbox.com/scl/fi/aljx6jqci4c7i10z6uf0a/ICCRemixLocal2.zip?rlkey=wjmxug6c3603nre6aat6tm48e&st=unnej765&dl=0)<br>
+ICC Remix Local Build: [Local Download](https://www.dropbox.com/scl/fi/klrqp1dq88zkfgfplo49k/ICCRemixLocal3.zip?rlkey=vyp8ov7sxpi11zzxeud7g40dc&st=7fxg0lm9&dl=0)<br>
 
-ICC2 Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
+Stable Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
 
 Legacy Version: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
 <i>This version is no longer maintained.</i><br>
@@ -21,9 +21,9 @@ Requirements are now written scripts to allow for deeper and more customizable l
 
 Some examples of scripts:
 
-- `[/choice_1/] == 4` - If the choice with id 'choice_1' is selected
-- `[/choice_A/] == 3 AND [/choice_B/] == 4` - If choice A is unselected and choice B is selected
-- `{/var1/} == ({/var2/} / 3)` - If variable 1 is equal to variable 2 divided by 3
+`[/choice_1/] == 4` - If the choice with id 'choice_1' is selected
+`[/choice_A/] == 3 AND [/choice_B/] == 4` - If choice A is unselected and choice B is selected
+`{/var1/} == ({/var2/} / 3)` - If variable 1 is equal to variable 2 divided by 3
 
 ## Expression Toggles
 
@@ -31,12 +31,12 @@ Almost all options in menus/elements can have their modes toggled to 'expression
 
 Some examples of written expressions:
 
-- `{/var1/}` - returns the value of variable 1
-- `2` - returns 2
-- `hi` - returns the string "hi"
-- `4 / (2 + 2)` - returns 1
-- `[/choice_1/] == 4` - returns true/1 if choice 1 is selected, otherwise, 0/false
-- `min(10, ({/var1/} + {/var2/}))` - returns either 10, or variable 1 plus variable 2. Whichever is smaller
+`{/var1/}` - returns the value of variable 1
+`2` - returns 2
+`hi` - returns the string "hi"
+`4 / (2 + 2)` - returns 1
+`[/choice_1/] == 4` - returns true/1 if choice 1 is selected, otherwise, 0/false
+`min(10, ({/var1/} + {/var2/}))` - returns either 10, or variable 1 plus variable 2. Whichever is smaller
 
 ## Background Improvements
 

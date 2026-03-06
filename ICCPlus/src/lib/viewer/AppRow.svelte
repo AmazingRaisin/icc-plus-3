@@ -5,7 +5,7 @@
                 <div class="col-12 m-0 p-0">
                     {#if (row.template === 1 || windowWidth <= 1280)}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -21,7 +21,7 @@
                     {/if}
                     {#if row.template === 5 && windowWidth > 1280}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -41,7 +41,7 @@
                     {/if}
                     {#if row.template === 4 && windowWidth > 1280}
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -69,7 +69,7 @@
                     </div>
                     <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -83,7 +83,7 @@
                 {:else if row.template === 3}
                     <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
                         {#if row.isButtonRow}
-                            <Button class="row-button" onclickcapture={buttonActivate} disabled={!row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId)) || isButtonPressable} style={rowButton} variant="raised" >
+                            <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
                                 <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
                             </Button>
                         {:else if row.image}
@@ -138,7 +138,7 @@
     import DOMPurify from 'dompurify';
     import FreeFormViewer from '$lib/creator/FreeForm/FreeFormViewer.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
-    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, variableMap, hexToRgba, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkScriptRequirement, getResolvedStyling, resolveField, getExpressionProxy } from '$lib/store/store.svelte';
+    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, variableMap, hexToRgba, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkScriptRequirement, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList } from '$lib/store/store.svelte';
     import type { Choice, ChoiceOptions, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { SvelteMap } from 'svelte/reactivity';
@@ -162,7 +162,14 @@
         }
         return result;
     });
-    let isButtonPressable = $derived(row.onlyIfNoChoices && row.currentChoices !== 0);
+    let isButtonPressable = $derived(row.buttonTypeRadio !== 'batchmods' && row.buttonRandom && row.onlyIfNoChoices && row.currentChoices !== 0);
+    let isButtonLimitReached = $derived.by(() => {
+        if (!row.buttonUsePressLimit) return false;
+        const limit = row.buttonPressLimit ?? 0;
+        const currentCount = activatedMap.get(row.id)?.buttonPresses ?? 0;
+        return limit <= 0 || currentCount >= limit;
+    });
+    let isRowButtonDisabled = $derived((row.buttonTypeRadio !== 'batchmods' && !row.buttonRandom && !row.buttonType && (typeof row.buttonId !== 'undefined' && activatedMap.has(row.buttonId))) || isButtonPressable || isButtonLimitReached);
     let rowJustify = $derived.by(() => {
         const justify = resolveField(row, 'rowJustify', row.rowJustify);
         return justify ? `justify-${justify}` : '';
@@ -415,7 +422,50 @@
         return styles.join(' ');
     });
 
-    let rowButton = $derived(`padding-left: ${rowStyle.rowButtonYPadding}px; padding-right: ${rowStyle.rowButtonYPadding}px; padding-top: ${rowStyle.rowButtonXPadding}px; padding-bottom: ${rowStyle.rowButtonXPadding}px;`);
+    let rowButton = $derived.by(() => {
+        const styles: string[] = [];
+        const buttonTextSize = rowStyle.rowButtonTextSize ?? 100;
+        const buttonRadii = [
+            rowStyle.rowButtonBorderRadiusTopLeft ?? 0,
+            rowStyle.rowButtonBorderRadiusTopRight ?? 0,
+            rowStyle.rowButtonBorderRadiusBottomRight ?? 0,
+            rowStyle.rowButtonBorderRadiusBottomLeft ?? 0
+        ];
+
+        styles.push(`padding-left: ${rowStyle.rowButtonYPadding ?? 0}px;`);
+        styles.push(`padding-right: ${rowStyle.rowButtonYPadding ?? 0}px;`);
+        styles.push(`padding-top: ${rowStyle.rowButtonXPadding ?? 0}px;`);
+        styles.push(`padding-bottom: ${rowStyle.rowButtonXPadding ?? 0}px;`);
+        if (buttonTextSize !== 100) {
+            styles.push(`font-size: ${buttonTextSize}%;`);
+        }
+        if (rowStyle.rowButtonTextColorIsOn) {
+            styles.push(`color: ${hexToRgba(rowStyle.rowButtonTextColor ?? '#FFFFFF')};`);
+        }
+        if (rowStyle.rowButtonBgColorIsOn) {
+            styles.push(`background-color: ${hexToRgba(rowStyle.rowButtonBgColor ?? '#6200EE')};`);
+        } else if (rowStyle.rowButtonBackgroundImage) {
+            styles.push('background-color: transparent;');
+        }
+        if (rowStyle.rowButtonBackgroundImage) {
+            let backgroundStyle = `background-image: url('${rowStyle.rowButtonBackgroundImage}'); background-position: center;`;
+            if (rowStyle.rowButtonBackgroundRepeat) {
+                backgroundStyle += ' background-repeat: repeat;';
+            } else {
+                backgroundStyle += ` background-repeat: no-repeat; ${rowStyle.rowButtonBackgroundFitIn ? 'background-size: 100% 100%;' : 'background-size: cover;'}`;
+            }
+            styles.push(backgroundStyle);
+        }
+        if (rowStyle.rowButtonBorderIsOn) {
+            styles.push(`border: ${rowStyle.rowButtonBorderWidth ?? 1}px ${rowStyle.rowButtonBorderStyle ?? 'solid'} ${hexToRgba(rowStyle.rowButtonBorderColor ?? '#000000')};`);
+        }
+        if (buttonRadii.some((value) => value !== 0)) {
+            const suffix = rowStyle.rowButtonBorderRadiusIsPixels ?? true ? 'px' : '%';
+            styles.push(`border-radius: ${buttonRadii[0]}${suffix} ${buttonRadii[1]}${suffix} ${buttonRadii[2]}${suffix} ${buttonRadii[3]}${suffix};`);
+        }
+
+        return styles.join(' ');
+    });
 
     $effect(() => {
         if (row.deselectChoices && !isEnabled) {
@@ -445,6 +495,18 @@
     });
 
     function buttonActivate() {
+        const currentRowButtonState = activatedMap.get(row.id);
+        const currentPressCount = currentRowButtonState?.buttonPresses ?? 0;
+
+        if (row.buttonUsePressLimit) {
+            const limit = row.buttonPressLimit ?? 0;
+            if (limit <= 0 || currentPressCount >= limit) {
+                return;
+            }
+        } else if (currentRowButtonState?.isRowButton && typeof currentRowButtonState.rndPoint === 'undefined' && typeof currentRowButtonState.pointNum === 'undefined') {
+            activatedMap.delete(row.id);
+        }
+
         if (row.btnPointAddon && row.buttonTypeRadio === 'sumaddon' && typeof row.pointTypeRandom !== 'undefined') {
             const rndMax = row.randomMax || 0;
             const rndMin = row.randomMin || 0;
@@ -497,7 +559,7 @@
                     }
                 });
                 
-                activatedMap.set(row.id, {multiple: 0, isRowButton: true, rndPoint: row.pointTypeRandom, pointNum: pNum + rnd});
+                activatedMap.set(row.id, {multiple: 0, isRowButton: true, rndPoint: row.pointTypeRandom, pointNum: pNum + rnd, buttonPresses: row.buttonUsePressLimit ? currentPressCount + 1 : currentRowButtonState?.buttonPresses});
                 tmpScores.set(point.id, rnd);
 
                 selectUpdateScore(null, tmpScores, 0, undefined, undefined, blankOptions);
@@ -506,6 +568,28 @@
             return;
         }
 
+        if (row.buttonTypeRadio === 'batchmods') {
+            const tmpScores = new SvelteMap<string, number>();
+            const appliedGroups = applyBatchModificationList(
+                row.buttonBatchModificationIds,
+                row.buttonBatchModificationsRandomIsOn,
+                row.buttonBatchModificationsRandomCount,
+                tmpScores
+            );
+
+            if (appliedGroups > 0) {
+                if (row.buttonUsePressLimit) {
+                    activatedMap.set(row.id, {multiple: 0, isRowButton: true, buttonPresses: currentPressCount + 1});
+                }
+                if (tmpScores.size > 0) {
+                    selectUpdateScore(null, tmpScores, 0, undefined, undefined, blankOptions);
+                }
+                activateTempChoices(blankOptions);
+            }
+            return;
+        }
+
+        let didActivate = false;
         if (row.buttonRandom) {
             const selectedIndexes: number[] = [];
             const validChoices = row.objects.filter(choice => checkRequirements(choice.requireds) && (!choice.isNotSelectable || row.allowActivateUnselectable));
@@ -541,6 +625,7 @@
                                 } else {
                                     choiceRef.activateObject(vChoice, row);
                                 }
+                                didActivate = true;
                                 break;
                             }
                         }
@@ -575,6 +660,7 @@
                             } else {
                                 choiceRef.activateObject(choice, row);
                             }
+                            didActivate = true;
                         }
                     }
                 }
@@ -587,12 +673,18 @@
                     if (row.buttonType) {
                         variable.isTrue = false;
                         activatedMap.delete(variable.id);
+                        didActivate = true;
                     }
                 } else {
                     variable.isTrue = true;
                     activatedMap.set(variable.id, {multiple: 0, isVariable: true});
+                    didActivate = true;
                 }
             }
+        }
+
+        if (didActivate && row.buttonUsePressLimit) {
+            activatedMap.set(row.id, {multiple: 0, isRowButton: true, buttonPresses: currentPressCount + 1});
         }
     }
 

@@ -13,6 +13,22 @@
                     <div class="row text-center">
                         <div class="col-12 pb-4">
                             <Textfield class="mb-4" bind:value={row.buttonText} label="Button Text" variant="filled" />
+                            <FormField class="w-100 pb-3">
+                                <Switch bind:checked={() => row.buttonUsePressLimit ?? false, (e) => row.buttonUsePressLimit = e} onSMUISwitchChange={() => {
+                                    if (row.buttonUsePressLimit) {
+                                        row.buttonPressLimit = row.buttonPressLimit ?? 1;
+                                    } else {
+                                        delete row.buttonUsePressLimit;
+                                        delete row.buttonPressLimit;
+                                    }
+                                }} color="secondary" class="switch-scale" />
+                                {#snippet label()}
+                                    Limit Number of Button Presses
+                                {/snippet}
+                            </FormField>
+                            {#if row.buttonUsePressLimit}
+                                <Textfield bind:value={() => row.buttonPressLimit ?? 1, (e) => row.buttonPressLimit = e} label="Maximum Button Presses" type="number" variant="filled" class="mb-4" />
+                            {/if}
                             {#each options as option}
                                 <FormField class="w-100">
                                     <Radio bind:group={row.buttonTypeRadio} value={option.value} />
@@ -23,36 +39,27 @@
                             {/each}
                         </div>
                         <div class="col-12">
-                            {#if row.buttonTypeRadio === 'sumaddon'}
-                                <FormField class="w-100 pb-3">
-                                    <Switch bind:checked={() => row.btnPointAddon ?? false, (e) => row.btnPointAddon = e} onSMUISwitchChange={() => {
-                                        if (row.btnPointAddon) {
-                                            row.randomMin = 0;
-                                            row.randomMax = 0;
-                                        } else {
-                                            delete row.btnPointAddon;
-                                            delete row.pointTypeRandom;
-                                            delete row.randomMin;
-                                            delete row.randomMax;
-                                        }
-                                    }} color="secondary" class="switch-scale" />
-                                    {#snippet label()}
-                                        Button will add a sum to a Point-type
-                                    {/snippet}
-                                </FormField>
-                                {#if row.btnPointAddon}
-                                    <Autocomplete
-                                        options={getPointTypes()}
-                                        getOptionLabel={getPointTypeLabel}
-                                        bind:value={row.pointTypeRandom}
-                                        label="Point-Type to use"
-                                        toggle={true}
-                                        showMenuWithNoInput={true}
-                                        textfield$variant="filled"
-                                        class="w-100"
-                                    />
-                                    <Textfield bind:value={() => row.randomMin ?? 0, (e) => row.randomMin = e} label="Random Min" type="number" variant="filled" />
-                                    <Textfield bind:value={() => row.randomMax ?? 0, (e) => row.randomMax = e} label="Random Max" type="number" variant="filled" />
+                            {#if row.buttonTypeRadio === 'batchmods'}
+                                <div class="col-12 pb-4">
+                                    <CustomChipInput acValue={row.buttonBatchModificationIds ?? []} acOptions={batchModificationIds} inputLabel="Batch Modification IDs" selectProp={row} />
+                                </div>
+                                {#if row.buttonBatchModificationIds && row.buttonBatchModificationIds.length > 0}
+                                    <FormField class="w-100 pb-3">
+                                        <Switch bind:checked={() => row.buttonBatchModificationsRandomIsOn ?? false, (e) => row.buttonBatchModificationsRandomIsOn = e} onSMUISwitchChange={() => {
+                                            if (row.buttonBatchModificationsRandomIsOn) {
+                                                row.buttonBatchModificationsRandomCount = row.buttonBatchModificationsRandomCount ?? 1;
+                                            } else {
+                                                delete row.buttonBatchModificationsRandomIsOn;
+                                                delete row.buttonBatchModificationsRandomCount;
+                                            }
+                                        }} color="secondary" class="switch-scale" />
+                                        {#snippet label()}
+                                            Random Selection
+                                        {/snippet}
+                                    </FormField>
+                                    {#if row.buttonBatchModificationsRandomIsOn}
+                                        <Textfield bind:value={() => row.buttonBatchModificationsRandomCount ?? 1, (e) => row.buttonBatchModificationsRandomCount = e} label="Number of Random Batch Modifications" type="number" variant="filled" />
+                                    {/if}
                                 {/if}
                             {:else if row.buttonTypeRadio === 'choiceselect'}
                                 <div class="col-12 pb-4">
@@ -162,18 +169,27 @@
     import Autocomplete from '$lib/custom/autocomplete';
     import Button, { Label } from '@smui/button';
     import Card, { Content as CardContent } from '@smui/card';
+    import CustomChipInput from '$lib/store/CustomChipInput.svelte';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import FormField from '@smui/form-field';
     import Radio from '@smui/radio';
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { getPointTypeLabel, getPointTypes, getVariables } from '$lib/store/store.svelte';
+    import { getBatchVariableModificationIds, getVariables } from '$lib/store/store.svelte';
     import type { Row } from '$lib/store/types';
 
     let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();
+    let batchModificationIds = $derived(getBatchVariableModificationIds());
+
+    $effect(() => {
+        if (row.buttonTypeRadio === 'batchmods' && !row.buttonBatchModificationIds) {
+            row.buttonBatchModificationIds = [];
+        }
+    });
+
     let options = [{
-        name: 'Point Type Sum Addon',
-        value: 'sumaddon'
+        name: 'Batch Modifications',
+        value: 'batchmods'
     }, {
         name: 'Other',
         value: 'choiceselect'

@@ -1,0 +1,76 @@
+# What Are Options?
+
+We briefly mentioned options in the variables page, and their "Expression Mode", however what are they?
+
+Options are any settings within the CYOA that let you set some value, such as styling or behavior. For example, let's go back to the original variable image we looked at on the variable page:
+
+![Variable Screen](../media/variables/var.png)
+
+As you can see, there are various boxes where you can change or enter values (for example, `Id` or `Number Value`). These boxes are options. Some options have a little box at the end of them.
+
+![Variable Screen](../media/variables/exprtoggle.png)
+
+This box is called the 'Expression Toggle' button. It is one of the most important features of ICC Remix, since it allows you to create dynamic changes to this option. For example, say we wanted to change the color of a background when a choice was selected. How would you do this? Well, you could find the option that sets the background color, enable the 'Expression Mode' using the 'Expression Toggle' button for the option, and then use a variable in the option's expression field. Then, when you change this variable, the background option would also change since it is reading the value of the variable.
+
+![Background Color Expr](../media/variables/expron.png)
+
+## Option Limits
+
+Expressions in options are mainly focused on math calculations. For the programmers out there, expression are not focused on conditionals (IF, Else, etc). However, you can use logic. For those that have no idea what I mean by this, I will explain the syntax (rules) for expressions.
+
+Expressions can use any math equation, for example:
+
+`{/variable_1/} - 5 * 10` is a valid expression for an option. 
+
+The equation above will calculate when the variable in the expression changes, and the resulting value will be used for the option. So if we had an option that showed us text, and the expression for the option was set to the equation above, it would show us the result of the equation.
+
+Here are a few more valid equations:
+
+1. `(5 * 5 / ({/v1/})) + 100`
+2. `{/variable_1/} + {/variable_2/} / 2`
+3. `2 + 2`
+
+Now, that is great, but what if an option does not normally take a number? For instance, the 'Object Width' option for rows has choices like "Row" or "4 per row". Or what about options that are just a checkmark, such as the 'Deselect choices if row doesn't meet requirements' option in rows?
+
+For the first scenario, the options that are dropdowns with selections have a number that corresponds to each selection. The first 'value'/selection in the dropdown starts with 0, and then the number goes up by 1 for each additional selection/value. For instance, going back to the 'Object Width' option for rows, "Row" would have the value '0', "1 per row" would have the value 1, and so on until the last value. So with this in mind, you want your expression to return a value that matches one of these dropdown numbers.
+
+For the second scenario, where the option is a checkmark / toggle button, you want your expression to return either "True" or "False". This is where we get into the idea of "Logic Statements". Logic statements are little sentences you write that are either `True` or `False`.
+
+For example, if I wrote `{/variable_1/} == 0`, my logic statement is saying "If variable 1 is equal to 0, then this is true, but if variable 1 is not equal to 0, this is false". Here is a little cheatsheet for logic statements:
+
+---
+
+#### Symbols - 
+
+- `==` - Equal to => `{/v1/} == 5` => Is variable 1 equal to 5?
+- `!=` - Equal to => `{/v1/} != 5` => Is variable 1 not equal to 5?
+- `>` - Equal to => `{/v1/} > 5` => Is variable 1 greater than 5?
+- `<` - Equal to => `{/v1/} < 5` => Is variable 1 less than 5?
+- `<=` - Equal to => `{/v1/} <= 5` => Is variable 1 less than or equal to 5?
+- `>=` - Equal to => `{/v1/} >= 5` => Is variable 1 greater than or equal to 5?
+- `AND` - Equal to => `{/v1/} < 5 AND {/v1/} > 2` => Is variable 1 less than 5 and greater than 2?
+- `OR` - Equal to => `{/v1/} < 5 OR {/v1/} > 2` => Is variable 1 less than 5 or greater than 2?
+- `NOT` - Equal to => `NOT({/v1/} < 5)` => Is variable 1 not less than 5?
+
+#### Functions - 
+
+These functions call also be called in expressions, but they are a bit too complex for a small tutorial. If you'd like to learn more about them, I would recommend looking each one up individually with 'python' following the search. For instance, searching google for 'clamp() python'.
+
+`floor(), ceil(), round(), min(), max(), sqrt(), pow(), abs(), int(), clamp()`
+
+An example of these as an expression is:
+
+`max(({/var1/} - 2), {/var2/}*2) - 5 * {/var3/}`
+
+---
+
+## Other Expression Info
+
+Besides variables, you can also use the values of points and choices as well. For instance, similar to how you can call the value of a variable using the `{/var_id/}` formatting, you can call points by doing `?/point_id/?` and choices by doing `[/choice_id/]`.
+
+Points will give their current point amount, while choices will give the following values:
+
+ - '1' => the choice's requirements are not met
+ - '2' => the choice is currently hidden
+ - '3' => the choice is currently unselected
+ - '4' => the choice is currently selected
