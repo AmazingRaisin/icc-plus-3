@@ -21,9 +21,9 @@ Requirements are now written scripts to allow for deeper and more customizable l
 
 Some examples of scripts:
 
-`[/choice_1/] == 4` - If the choice with id 'choice_1' is selected
-`[/choice_A/] == 3 AND [/choice_B/] == 4` - If choice A is unselected and choice B is selected
-`{/var1/} == ({/var2/} / 3)` - If variable 1 is equal to variable 2 divided by 3
+- `[/choice_1/] == 4` - If the choice with id 'choice_1' is selected
+- `[/choice_A/] == 3 AND [/choice_B/] == 4` - If choice A is unselected and choice B is selected
+- `{/var1/} == ({/var2/} / 3)` - If variable 1 is equal to variable 2 divided by 3
 
 ## Expression Toggles
 
@@ -31,12 +31,12 @@ Almost all options in menus/elements can have their modes toggled to 'expression
 
 Some examples of written expressions:
 
-`{/var1/}` - returns the value of variable 1
-`2` - returns 2
-`hi` - returns the string "hi"
-`4 / (2 + 2)` - returns 1
-`[/choice_1/] == 4` - returns true/1 if choice 1 is selected, otherwise, 0/false
-`min(10, ({/var1/} + {/var2/}))` - returns either 10, or variable 1 plus variable 2. Whichever is smaller
+- `{/var1/}` - returns the value of variable 1
+- `2` - returns 2
+- `hi` - returns the string "hi"
+- `4 / (2 + 2)` - returns 1
+- `[/choice_1/] == 4` - returns true/1 if choice 1 is selected, otherwise, 0/false
+- `min(10, ({/var1/} + {/var2/}))` - returns either 10, or variable 1 plus variable 2. Whichever is smaller
 
 ## Background Improvements
 
