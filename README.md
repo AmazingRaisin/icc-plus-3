@@ -1,17 +1,19 @@
-# Interactive CYOA Creator Remix 1
+# Interactive CYOA Creator Remix
 ![Chrome](https://img.shields.io/badge/Chrome-49%2B-blue?logo=google-chrome&logoColor=white)
 ![Firefox](https://img.shields.io/badge/Firefox-45%2B-orange?logo=firefox-browser&logoColor=white)
 ![Edge](https://custom-icon-badges.demolab.com/badge/Edge-15%2B-green?logo=edge-white&logoColor=white)
 ![Safari](https://img.shields.io/badge/Safari-10%2B-lightgrey?logo=safari&logoColor=white)
 
+DISCLAIMER: While ICC Remix builds off of ICC Plus 2, many of the features are not present in ICC Plus 2. Therefore, all issues that occur in ICC Remix should only be reported in ICC Remix's repo. Issues that occur in ICC Remix are not related to ICC Plus 2, and likewise, issues that occur in only ICC Plus 2 are not related to ICC Remix.
+
 ICC Remix Local Build: [Local Download](https://www.dropbox.com/scl/fi/bwe3g6o5jgcm4dgqmq06o/ICCRemixLocal4.zip?rlkey=u1jwt1ehx4ox65a406h3dda0w&st=q0qlo3dw&dl=0)<br>
 
-Stable Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
+Original ICC Plus 2: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
 
-Legacy Version: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
+Original ICC Plus: [ICC Plus](https://hikawasisters.neocities.org/ICCPlus/)<br>
 <i>This version is no longer maintained.</i><br>
 
-Base Repository: [ICC Plus Repo](https://github.com/wahaha303/ICC-Plus-Svelte/)<br>
+Original ICC Plus 2 Repository: [ICC Plus Repo](https://github.com/wahaha303/ICC-Plus-Svelte/)<br>
 
 A direct remix of ICC Plus 2. Adding new features as listed below, and more:
 
