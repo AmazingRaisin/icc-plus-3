@@ -1,5 +1,5 @@
 import { get, readable, writable } from 'svelte/store';
-import type { App, RowDesignGroup, ObjectDesignGroup, Group, Row, Choice, PointType, GlobalRequirement, Word, Variable, Requireds, Score, ActivatedMap, ChoiceMap, BgmPlayer, SaveSlot, Discount, TempScore, DlgVariables, SnackBarVariables, Addon, ViewerSetting, MenuVariables, ExprNode, Category, MusicPlayer, ChoiceOptions, WordDialog, ImgDialog, SelectableAddon, MDObject, RequirementScript, VariableModification, BatchVariableModification, BatchVariableModificationGroup } from './types';
+import type { App, RowDesignGroup, ObjectDesignGroup, Group, Row, Choice, PointType, GlobalRequirement, Word, Variable, Requireds, Score, ActivatedMap, ChoiceMap, BgmPlayer, SaveSlot, Discount, TempScore, DlgVariables, SnackBarVariables, Addon, ViewerSetting, MenuVariables, ExprNode, Category, MusicPlayer, ChoiceOptions, WordDialog, ImgDialog, JumpchainDialog, SelectableAddon, MDObject, RequirementScript, VariableModification, BatchVariableModification, BatchVariableModificationGroup } from './types';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { z } from 'zod';
 import JSZip from 'jszip';
@@ -24,6 +24,14 @@ export const defaultReselectDepth = 3;
 function normalizeExportSiteTitle(value: unknown): string {
     const title = typeof value === 'string' ? value.trim() : '';
     return title || defaultExportSiteTitle;
+}
+export function generateJumpchainCyoaId(length = 20): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let id = '';
+    for (let i = 0; i < length; i++) {
+        id += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return id;
 }
 export const filterStyling = {
     selFilterBlurIsOn: false,
@@ -62,6 +70,8 @@ export const filterStyling = {
     selScoreTextColorIsOn: false,
     selFilterSTextColor: '#000000FF',
     selFilterVisibleIsOn: false,
+    selFilterTopHeightAdd: 0,
+    selFilterBottomHeightAdd: 0,
     reqFilterBlurIsOn: false,
     reqFilterBlur: 0,
     reqFilterBrightIsOn: false,
@@ -98,6 +108,8 @@ export const filterStyling = {
     reqScoreTextColorIsOn: false,
     reqFilterSTextColor: '#000000FF',
     reqFilterVisibleIsOn: false,
+    reqFilterTopHeightAdd: 0,
+    reqFilterBottomHeightAdd: 0,
     unselFilterBlurIsOn: false,
     unselFilterBlur: 0,
     unselFilterBrightIsOn: false,
@@ -117,6 +129,8 @@ export const filterStyling = {
     unselFilterSepiaIsOn: false,
     unselFilterSepia: 0,
     unselFilterVisibleIsOn: false,
+    unselFilterTopHeightAdd: 0,
+    unselFilterBottomHeightAdd: 0,
 }
 export const textStyling = {
     customRowTitle: false,
@@ -133,6 +147,8 @@ export const textStyling = {
     addonText: 'Times New Roman',
     customScoreText: false,
     scoreText: 'Times New Roman',
+    customRowButtonText: false,
+    rowButtonText: 'Times New Roman',
     rowTitleTextSize: 200,
     rowTextTextSize: 100,
     objectTitleTextSize: 200,
@@ -153,7 +169,123 @@ export const textStyling = {
     objectTextAlign: 'center',
     addonTitleAlign: 'center',
     addonTextAlign: 'center',
-    scoreTextAlign: 'center'
+    scoreTextAlign: 'center',
+    rowButtonTextAlign: 'center',
+    rowTitleAdvancedStylingIsOn: false,
+    rowTitleGradientIsOn: false,
+    rowTitleGradientType: 'linear-gradient',
+    rowTitleGradient: '',
+    rowTitleOutlineIsOn: false,
+    rowTitleOutlineColor: '#000000',
+    rowTitleOutlineWidth: 1,
+    rowTitleShadowIsOn: false,
+    rowTitleShadowColor: '#000000',
+    rowTitleShadowX: 0,
+    rowTitleShadowY: 0,
+    rowTitleShadowBlur: 0,
+    rowTitleShadowUseCssIsOn: false,
+    rowTitleShadowCss: '',
+    rowTextAdvancedStylingIsOn: false,
+    rowTextGradientIsOn: false,
+    rowTextGradientType: 'linear-gradient',
+    rowTextGradient: '',
+    rowTextOutlineIsOn: false,
+    rowTextOutlineColor: '#000000',
+    rowTextOutlineWidth: 1,
+    rowTextShadowIsOn: false,
+    rowTextShadowColor: '#000000',
+    rowTextShadowX: 0,
+    rowTextShadowY: 0,
+    rowTextShadowBlur: 0,
+    rowTextShadowUseCssIsOn: false,
+    rowTextShadowCss: '',
+    objectTitleAdvancedStylingIsOn: false,
+    objectTitleGradientIsOn: false,
+    objectTitleGradientType: 'linear-gradient',
+    objectTitleGradient: '',
+    objectTitleOutlineIsOn: false,
+    objectTitleOutlineColor: '#000000',
+    objectTitleOutlineWidth: 1,
+    objectTitleShadowIsOn: false,
+    objectTitleShadowColor: '#000000',
+    objectTitleShadowX: 0,
+    objectTitleShadowY: 0,
+    objectTitleShadowBlur: 0,
+    objectTitleShadowUseCssIsOn: false,
+    objectTitleShadowCss: '',
+    objectTextAdvancedStylingIsOn: false,
+    objectTextGradientIsOn: false,
+    objectTextGradientType: 'linear-gradient',
+    objectTextGradient: '',
+    objectTextOutlineIsOn: false,
+    objectTextOutlineColor: '#000000',
+    objectTextOutlineWidth: 1,
+    objectTextShadowIsOn: false,
+    objectTextShadowColor: '#000000',
+    objectTextShadowX: 0,
+    objectTextShadowY: 0,
+    objectTextShadowBlur: 0,
+    objectTextShadowUseCssIsOn: false,
+    objectTextShadowCss: '',
+    addonTitleAdvancedStylingIsOn: false,
+    addonTitleGradientIsOn: false,
+    addonTitleGradientType: 'linear-gradient',
+    addonTitleGradient: '',
+    addonTitleOutlineIsOn: false,
+    addonTitleOutlineColor: '#000000',
+    addonTitleOutlineWidth: 1,
+    addonTitleShadowIsOn: false,
+    addonTitleShadowColor: '#000000',
+    addonTitleShadowX: 0,
+    addonTitleShadowY: 0,
+    addonTitleShadowBlur: 0,
+    addonTitleShadowUseCssIsOn: false,
+    addonTitleShadowCss: '',
+    addonTextAdvancedStylingIsOn: false,
+    addonTextGradientIsOn: false,
+    addonTextGradientType: 'linear-gradient',
+    addonTextGradient: '',
+    addonTextOutlineIsOn: false,
+    addonTextOutlineColor: '#000000',
+    addonTextOutlineWidth: 1,
+    addonTextShadowIsOn: false,
+    addonTextShadowColor: '#000000',
+    addonTextShadowX: 0,
+    addonTextShadowY: 0,
+    addonTextShadowBlur: 0,
+    addonTextShadowUseCssIsOn: false,
+    addonTextShadowCss: '',
+    scoreTextAdvancedStylingIsOn: false,
+    scoreTextGradientIsOn: false,
+    scoreTextGradientType: 'linear-gradient',
+    scoreTextGradient: '',
+    scoreTextOutlineIsOn: false,
+    scoreTextOutlineColor: '#000000',
+    scoreTextOutlineWidth: 1,
+    scoreTextShadowIsOn: false,
+    scoreTextShadowColor: '#000000',
+    scoreTextShadowX: 0,
+    scoreTextShadowY: 0,
+    scoreTextShadowBlur: 0,
+    scoreTextShadowUseCssIsOn: false,
+    scoreTextShadowCss: '',
+    rowButtonTextSize: 100,
+    rowButtonTextColorIsOn: false,
+    rowButtonTextColor: '#FFFFFF',
+    rowButtonTextAdvancedStylingIsOn: false,
+    rowButtonTextGradientIsOn: false,
+    rowButtonTextGradientType: 'linear-gradient',
+    rowButtonTextGradient: '',
+    rowButtonTextOutlineIsOn: false,
+    rowButtonTextOutlineColor: '#000000',
+    rowButtonTextOutlineWidth: 1,
+    rowButtonTextShadowIsOn: false,
+    rowButtonTextShadowColor: '#000000',
+    rowButtonTextShadowX: 0,
+    rowButtonTextShadowY: 0,
+    rowButtonTextShadowBlur: 0,
+    rowButtonTextShadowUseCssIsOn: false,
+    rowButtonTextShadowCss: ''
 }
 export const objectImageStyling = {
     objectImgBorderStyle: 'solid',
@@ -171,8 +303,22 @@ export const objectImageStyling = {
     objectImgBorderColor: 'red',
     objectImgObjectFillStyle: '',
     objectImgObjectFillIsOn: false,
+    objectImgBypassFiltersIsOn: false,
     objectImgObjectFillHeight: 0,
-    objectImageBoxWidth: 50
+    objectImageBoxWidth: 50,
+    objectImgVignetteIsOn: false,
+    objectImgVignetteType: 'colored',
+    objectImgVignetteAxis: 'both',
+    objectImgVignetteShape: 'circle',
+    objectImgVignetteReverseIsOn: false,
+    objectImgVignetteStrength: 50,
+    objectImgVignetteStart: 60,
+    objectImgVignetteEnd: 100,
+    objectImgVignetteColor: '#000000',
+    objectImgVignetteOpacity: 65,
+    objectImgVignetteScaleWithViewport: false,
+    objectImgVignetteDynamicSize: false,
+    objectImgVignetteAffectText: true
 }
 export const rowImageStyling = {
     rowImgBorderStyle: 'solid',
@@ -191,7 +337,21 @@ export const rowImageStyling = {
     rowImageBoxWidth: 50,
     rowImgObjectFillStyle: '',
     rowImgObjectFillIsOn: false,
-    rowImgObjectFillHeight: 0
+    rowImgBypassFiltersIsOn: false,
+    rowImgObjectFillHeight: 0,
+    rowImgVignetteIsOn: false,
+    rowImgVignetteType: 'colored',
+    rowImgVignetteAxis: 'both',
+    rowImgVignetteShape: 'circle',
+    rowImgVignetteReverseIsOn: false,
+    rowImgVignetteStrength: 50,
+    rowImgVignetteStart: 60,
+    rowImgVignetteEnd: 100,
+    rowImgVignetteColor: '#000000',
+    rowImgVignetteOpacity: 65,
+    rowImgVignetteScaleWithViewport: false,
+    rowImgVignetteDynamicSize: false,
+    rowImgVignetteAffectText: true
 }
 export const addonImageStyling = {
     useAddonImage: false,
@@ -210,8 +370,22 @@ export const addonImageStyling = {
     addonImgBorderColor: 'red',
     addonImgObjectFillStyle: '',
     addonImgObjectFillIsOn: false,
+    addonImgBypassFiltersIsOn: false,
     addonImgObjectFillHeight: 0,
-    addonImageBoxWidth: 50
+    addonImageBoxWidth: 50,
+    addonImgVignetteIsOn: false,
+    addonImgVignetteType: 'colored',
+    addonImgVignetteAxis: 'both',
+    addonImgVignetteShape: 'circle',
+    addonImgVignetteReverseIsOn: false,
+    addonImgVignetteStrength: 50,
+    addonImgVignetteStart: 60,
+    addonImgVignetteEnd: 100,
+    addonImgVignetteColor: '#000000',
+    addonImgVignetteOpacity: 65,
+    addonImgVignetteScaleWithViewport: false,
+    addonImgVignetteDynamicSize: false,
+    addonImgVignetteAffectText: true
 }
 export const backgroundStyling = {
     bgColorIsOn: false,
@@ -223,13 +397,61 @@ export const backgroundStyling = {
     isBackgroundRepeat: false,
     isBackgroundFitIn: false,
     isBackgroundDynamicFollow: false,
+    isMobileBackgroundAutoExpand: false,
+    mobileBackgroundImage: '',
+    isMobileBackgroundOverrideRepeat: false,
+    isMobileBackgroundOverrideFitIn: false,
+    isMobileBackgroundOverrideAutoExpand: false,
+    mobileBgTileSize: 0,
+    mobileBgTileShiftX: 0,
+    mobileBgTileShiftY: 0,
+    mobileBgTileScale: false,
     backgroundImage: '',
+    bgVignetteIsOn: false,
+    bgVignetteType: 'colored',
+    bgVignetteAxis: 'both',
+    bgVignetteShape: 'circle',
+    bgVignetteReverseIsOn: false,
+    bgVignetteStrength: 50,
+    bgVignetteStart: 60,
+    bgVignetteEnd: 100,
+    bgVignetteColor: '#000000',
+    bgVignetteOpacity: 65,
+    bgVignetteScaleWithViewport: false,
+    bgVignetteDynamicSize: false,
+    bgVignetteAffectText: true,
     isRowBackgroundRepeat: false,
     isRowBackgroundFitIn: false,
     rowBackgroundImage: '',
+    rowBgVignetteIsOn: false,
+    rowBgVignetteType: 'colored',
+    rowBgVignetteAxis: 'both',
+    rowBgVignetteShape: 'circle',
+    rowBgVignetteReverseIsOn: false,
+    rowBgVignetteStrength: 50,
+    rowBgVignetteStart: 60,
+    rowBgVignetteEnd: 100,
+    rowBgVignetteColor: '#000000',
+    rowBgVignetteOpacity: 65,
+    rowBgVignetteScaleWithViewport: false,
+    rowBgVignetteDynamicSize: false,
+    rowBgVignetteAffectText: true,
     isObjectBackgroundRepeat: false,
     isObjectBackgroundFitIn: false,
     objectBackgroundImage: '',
+    objectBgVignetteIsOn: false,
+    objectBgVignetteType: 'colored',
+    objectBgVignetteAxis: 'both',
+    objectBgVignetteShape: 'circle',
+    objectBgVignetteReverseIsOn: false,
+    objectBgVignetteStrength: 50,
+    objectBgVignetteStart: 60,
+    objectBgVignetteEnd: 100,
+    objectBgVignetteColor: '#000000',
+    objectBgVignetteOpacity: 65,
+    objectBgVignetteScaleWithViewport: false,
+    objectBgVignetteDynamicSize: false,
+    objectBgVignetteAffectText: true,
     bgNineSliceIsOn: false,
     bgNineScaleWithViewport: false,
     bgNineLeft: 24,
@@ -309,6 +531,7 @@ export const backgroundStyling = {
     objectBgNineBottomImage: '',
     objectBgNineBottomRightImage: ''
 }
+export const foregroundStyling = JSON.parse(JSON.stringify(backgroundStyling));
 export const objectStyling = {
     objectHeight: true,
     objectDesignIsAdvanced: false,
@@ -326,6 +549,8 @@ export const objectStyling = {
     objectDropShadowSpread: 0,
     objectDropShadowIsOn: false,
     objectUseBoxShadowIsOn: false,
+    objectDropShadowUseCssIsOn: false,
+    objectDropShadowCss: '',
     objectBorderRadiusTopLeft: 0,
     objectBorderRadiusTopRight: 0,
     objectBorderRadiusBottomRight: 0,
@@ -334,6 +559,7 @@ export const objectStyling = {
     objectOverflowIsOn: true,
     objectDropShadowColor: 'grey',
     objectGradientIsOn: false,
+    objectGradientType: 'linear-gradient',
     objectGradient: '',
     objectGradientOnSelect: '',
     objectGradientOnReq: '',
@@ -346,7 +572,96 @@ export const objectStyling = {
     objectBorderImageSliceLeft: 5,
     objectBorderImageSliceRight: 5,
     removeSpaceAddonIsOn: false,
-    titlePaddingIsOn: false
+    titlePaddingIsOn: false,
+    choiceAddonPagesIsOn: false,
+    choiceAddonPagesPrevText: 'Prev.',
+    choiceAddonPagesNextText: 'Next.',
+    choiceAddonPagesPrevUseImage: false,
+    choiceAddonPagesPrevImage: '',
+    choiceAddonPagesNextUseImage: false,
+    choiceAddonPagesNextImage: '',
+    choiceAddonPagesMinHeight: 44,
+    choiceAddonPagesGap: 8,
+    choiceAddonPagesPaddingX: 8,
+    choiceAddonPagesPaddingY: 8,
+    choiceAddonPagesIconSize: 24,
+    choiceAddonPagesBgColorIsOn: false,
+    choiceAddonPagesBgColor: '#00000000',
+    choiceAddonPagesBackgroundImageIsOn: false,
+    choiceAddonPagesBackgroundImage: '',
+    choiceAddonPagesVignetteIsOn: false,
+    choiceAddonPagesVignetteColor: '#00000088',
+    choiceAddonPagesVignetteStrength: 24,
+    choiceAddonPagesApplyFilterBgOnOverride: false,
+    choiceAddonPagesBorderIsOn: false,
+    choiceAddonPagesBorderStyle: 'solid',
+    choiceAddonPagesBorderWidth: 1,
+    choiceAddonPagesBorderRadius: 0,
+    choiceAddonPagesBorderColor: '#000000FF',
+    choiceAddonPagesInnerBorderIsOn: false,
+    choiceAddonPagesTopAndInnerBorderOnlyIsOn: false,
+    choiceAddonPagesPrevContentJustify: 'center',
+    choiceAddonPagesPrevContentAlign: 'center',
+    choiceAddonPagesNextContentJustify: 'center',
+    choiceAddonPagesNextContentAlign: 'center',
+    choiceAddonPagesNumberContentJustify: 'center',
+    choiceAddonPagesNumberContentAlign: 'center',
+    choiceAddonPagesPrevUnavailableText: '',
+    choiceAddonPagesNextUnavailableText: '',
+    choiceAddonPagesPrevUnavailableUseImage: false,
+    choiceAddonPagesPrevUnavailableImage: '',
+    choiceAddonPagesNextUnavailableUseImage: false,
+    choiceAddonPagesNextUnavailableImage: '',
+    customChoicePagePrevText: false,
+    choicePagePrevText: 'Times New Roman',
+    choicePagePrevTextSize: 100,
+    choicePagePrevTextAlign: 'center',
+    choicePagePrevTextColor: '#FFFFFFFF',
+    choicePagePrevUnavailableTextColor: '#FFFFFFFF',
+    choicePagePrevTextAdvancedStylingIsOn: false,
+    choicePagePrevTextOutlineIsOn: false,
+    choicePagePrevTextOutlineColor: '#000000FF',
+    choicePagePrevTextOutlineWidth: 1,
+    choicePagePrevTextShadowIsOn: false,
+    choicePagePrevTextShadowColor: '#00000080',
+    choicePagePrevTextShadowX: 0,
+    choicePagePrevTextShadowY: 0,
+    choicePagePrevTextShadowBlur: 0,
+    choicePagePrevTextShadowUseCssIsOn: false,
+    choicePagePrevTextShadowCss: '',
+    customChoicePageNextText: false,
+    choicePageNextText: 'Times New Roman',
+    choicePageNextTextSize: 100,
+    choicePageNextTextAlign: 'center',
+    choicePageNextTextColor: '#FFFFFFFF',
+    choicePageNextUnavailableTextColor: '#FFFFFFFF',
+    choicePageNextTextAdvancedStylingIsOn: false,
+    choicePageNextTextOutlineIsOn: false,
+    choicePageNextTextOutlineColor: '#000000FF',
+    choicePageNextTextOutlineWidth: 1,
+    choicePageNextTextShadowIsOn: false,
+    choicePageNextTextShadowColor: '#00000080',
+    choicePageNextTextShadowX: 0,
+    choicePageNextTextShadowY: 0,
+    choicePageNextTextShadowBlur: 0,
+    choicePageNextTextShadowUseCssIsOn: false,
+    choicePageNextTextShadowCss: '',
+    customChoicePageNumberText: false,
+    choicePageNumberText: 'Times New Roman',
+    choicePageNumberTextSize: 100,
+    choicePageNumberTextAlign: 'center',
+    choicePageNumberTextColor: '#FFFFFFFF',
+    choicePageNumberTextAdvancedStylingIsOn: false,
+    choicePageNumberTextOutlineIsOn: false,
+    choicePageNumberTextOutlineColor: '#000000FF',
+    choicePageNumberTextOutlineWidth: 1,
+    choicePageNumberTextShadowIsOn: false,
+    choicePageNumberTextShadowColor: '#00000080',
+    choicePageNumberTextShadowX: 0,
+    choicePageNumberTextShadowY: 0,
+    choicePageNumberTextShadowBlur: 0,
+    choicePageNumberTextShadowUseCssIsOn: false,
+    choicePageNumberTextShadowCss: ''
 }
 export const rowStyling = {
     rowDesignIsAdvanced: false,
@@ -383,6 +698,8 @@ export const rowStyling = {
     rowButtonBorderColor: '#000000',
     rowDropShadowIsOn: false,
     rowUseBoxShadowIsOn: false,
+    rowDropShadowUseCssIsOn: false,
+    rowDropShadowCss: '',
     rowBorderRadiusTopLeft: 0,
     rowBorderRadiusTopRight: 0,
     rowBorderRadiusBottomRight: 0,
@@ -393,6 +710,7 @@ export const rowStyling = {
     rowBorderIsOn: false,
     rowBorderColor: 'red',
     rowGradientIsOn: false,
+    rowGradientType: 'linear-gradient',
     rowGradient: '',
     rowBorderImage: '',
     rowBorderImageRepeat: 'stretch',
@@ -407,6 +725,10 @@ export const addonStyling = {
     addonDesignIsAdvanced: false,
     addonMargin: 10,
     addonTextPadding: 10,
+    addonBottomOverlapIsOn: false,
+    addonBottomOverlapChoiceIsOn: false,
+    addonBottomOverlapNonSelectableIsOn: false,
+    addonBottomOverlapSelectableIsOn: false,
     addonBorderStyle: 'solid',
     addonBorderWidth: 2,
     addonBorderIsOn: false,
@@ -416,6 +738,8 @@ export const addonStyling = {
     addonDropShadowSpread: 0,
     addonDropShadowIsOn: false,
     addonUseBoxShadowIsOn: false,
+    addonDropShadowUseCssIsOn: false,
+    addonDropShadowCss: '',
     addonBorderRadiusTopLeft: 0,
     addonBorderRadiusTopRight: 0,
     addonBorderRadiusBottomRight: 0,
@@ -424,6 +748,7 @@ export const addonStyling = {
     addonOverflowIsOn: true,
     addonDropShadowColor: 'grey',
     addonGradientIsOn: false,
+    addonGradientType: 'linear-gradient',
     addonGradient: '',
     addonGradientOnSelect: '',
     addonGradientOnReq: '',
@@ -436,11 +761,25 @@ export const addonStyling = {
     addonBorderImageSliceLeft: 5,
     addonBorderImageSliceRight: 5,
     useAddonBackgroundImage: false,
+    isAddonBackgroundIndividualImages: false,
     addonBackgroundImage: '',
     isAddonBackgroundFitIn: false,
     isAddonBackgroundRepeat: false,
     addonBgColorIsOn: false,
     addonBgColor: '#FFFFFFFF',
+    addonBgVignetteIsOn: false,
+    addonBgVignetteType: 'colored',
+    addonBgVignetteAxis: 'both',
+    addonBgVignetteShape: 'circle',
+    addonBgVignetteReverseIsOn: false,
+    addonBgVignetteStrength: 50,
+    addonBgVignetteStart: 60,
+    addonBgVignetteEnd: 100,
+    addonBgVignetteColor: '#000000',
+    addonBgVignetteOpacity: 65,
+    addonBgVignetteScaleWithViewport: false,
+    addonBgVignetteDynamicSize: false,
+    addonBgVignetteAffectText: true,
     addonBgNineSliceIsOn: false,
     addonBgNineScaleWithViewport: false,
     addonBgNineLeft: 24,
@@ -498,6 +837,8 @@ export const pointBarStyling = {
     barTextShadowY: 1,
     barTextShadowBlur: 2,
     barTextShadowColor: '#00000080',
+    barTextShadowUseCssIsOn: false,
+    barTextShadowCss: '',
     customBarTextFont: false,
     barTextFont: 'Times New Roman',
     barPadding: 0,
@@ -596,9 +937,46 @@ export const backpackStyling = {
     backpackBgNineBottomRightImage: '',
     backPackWidth: 1400
 }
-export const selectableAddonItems = ['isSelectable', 'scores', 'multipleUseVariable', 'hideMultipleCounter', 'allowSelectByClick', 'hideCounterUntilSelect', 'isSelectableMultiple', 'isMultipleUseVariable', 'multipleScoreId', 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'isNotSelectable', 'requireFulfillableScore', 'selectOnce', 'notDeselectedByClean', 'isNotResult', 'isImageUpload', 'cleanACtivatedOnSelect', 'activateOtherChoice', 'isNotDeactivate', 'isAllowDeselect', 'activateAfterReset', 'isActivateRandom', 'numActivateRandom', 'activateThisChoice', 'isNotActiveUnselectable', 'reselectChoices', 'reselectTargets', 'reselectOnSelect', 'reselectOnDeselect', 'deactivateOtherChoice', 'deactivateThisChoice', 'discountOther', 'discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountRows', 'discountChoices', 'discountGroups', 'discountPointTypes', 'discountOperator', 'discountValue', 'stackableDiscount', 'useDiscountCount', 'discountCount', 'numDiscountChoices', 'appliedDisChoices', 'duplicateRow', 'dRowAddSufReq', 'dRowAddSufFunc', 'duplicateRowId', 'duplicateRowPlace', 'isContentHidden', 'hiddenContentsRow', 'hiddenContentsType', 'addToAllowChoice', 'idOfAllowChoice', 'numbAddToAllowChoice', 'showAllAddons', 'changeTemplates', 'changeAddonTemplate', 'changeWidth', 'changeTemplatesList', 'changeToThisTemplate', 'changeWidthList', 'changeToThisWidth', 'defaultTemplate', 'defaultWidth', 'scrollToRow', 'scrollToObject', 'scrollObjectId', 'scrollRowId', 'changePointBar', 'changeBarBgColorIsOn', 'changeBarTextColorIsOn', 'changeBarIconColorIsOn', 'changedBarBgColor', 'changedBarTextColor', 'changedBarIconColor', 'changeBackground', 'changeBgImage', 'changedBgColorCode', 'bgImage', 'setBgmIsOn', 'bgmId', 'bgmFadeIn', 'bgmFadeOut', 'bgmFadeInSec', 'bgmFadeOutSec', 'bgmNoLoop', 'muteBgm', 'useAudioURL', 'isFadeTransition', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeInTransitionTime', 'fadeOutTransitionTime', 'multiplyPointtypeIsOn', 'pointTypeToMultiply', 'multiplyWithThis', 'multiplyPointtypeIsId', 'dividePointtypeIsOn', 'pointTypeToDivide', 'divideWithThis', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'isChangeVariables', 'changedVariables', 'changeType', 'textfieldIsOn', 'customTextfieldIsOn', 'idOfTheTextfieldWord', 'wordPromptText', 'wordPromptTextDeselect', 'wordChangeSelect', 'wordChangeDeselect', 'confirmIsOn', 'confirmOnDeselect', 'backpackBtnRequirement', 'forcedActivated', 'activatedFrom', 'activatedRandom', 'activatedRandomMul', 'defaultImage', 'tempMultipleValue', 'randomWeight', 'useSeperateAddon', 'useSlider', 'hideCounter', 'templateStack', 'widthStack', 'isEditModeOn', 'isSelectDelayed', 'selectDelayTime', 'selectDelayTimer', 'showScoreInAddon', 'showReqInAddon', 'setPointtypeIsOn', 'pointTypeToSet', 'setWithThis'];
+export const loadingPageStyling = {
+    loadingPageBgColor: '#FFFFFF',
+    loadingPageBgImage: '',
+    loadingPageBgRepeat: false,
+    loadingPageBgFitIn: false,
+    loadingPageBgTileSize: 0,
+    loadingPageBgTileShiftX: 0,
+    loadingPageBgTileShiftY: 0,
+    loadingPageBgTileScale: false,
+    loadingPageBgVignetteIsOn: false,
+    loadingPageBgVignetteType: 'colored',
+    loadingPageBgVignetteAxis: 'both',
+    loadingPageBgVignetteShape: 'circle',
+    loadingPageBgVignetteReverseIsOn: false,
+    loadingPageBgVignetteStrength: 50,
+    loadingPageBgVignetteStart: 60,
+    loadingPageBgVignetteEnd: 100,
+    loadingPageBgVignetteColor: '#000000',
+    loadingPageBgVignetteOpacity: 65,
+    loadingPageBgVignetteScaleWithViewport: false,
+    loadingPageBgVignetteDynamicSize: false,
+    loadingPageWidgetMessage: 'Loading',
+    loadingPageWidgetSize: 160,
+    loadingPageWidgetBorderWidth: 3,
+    loadingPageWidgetBorderColor: '#111111',
+    loadingPageWidgetBgColor: '#FFFFFF',
+    loadingPageWidgetTextColor: '#111111',
+    loadingPageWidgetSpinnerColor: '#111111',
+    loadingPageWidgetShadowColor: '#00000033',
+    loadingPageWidgetSpinSeconds: 2,
+    loadingPageShowProgressBar: false,
+    loadingPageProgressBarHeight: 8,
+    loadingPageProgressTrackColor: '#E5E5E5',
+    loadingPageProgressFillColor: '#111111',
+    loadingPageProgressTextColor: '#111111'
+}
+export const selectableAddonItems = ['isSelectable', 'scores', 'multipleUseVariable', 'hideMultipleCounter', 'allowSelectByClick', 'hideCounterUntilSelect', 'isSelectableMultiple', 'isMultipleUseVariable', 'multipleScoreId', 'numMultipleTimesMinus', 'numMultipleTimesPluss', 'isNotSelectable', 'requireFulfillableScore', 'selectOnce', 'notDeselectedByClean', 'isNotResult', 'isImageUpload', 'isJumpchainUpload', 'cleanACtivatedOnSelect', 'activateOtherChoice', 'isNotDeactivate', 'isAllowDeselect', 'activateAfterReset', 'isActivateRandom', 'numActivateRandom', 'activateThisChoice', 'isNotActiveUnselectable', 'reselectChoices', 'reselectTargets', 'reselectOnSelect', 'reselectOnDeselect', 'reselectIgnoreModifications', 'deactivateOtherChoice', 'deactivateThisChoice', 'discountOther', 'discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'discountBeforeText', 'discountAfterText', 'isDisChoices', 'discountRows', 'discountChoices', 'discountGroups', 'discountPointTypes', 'discountOperator', 'discountValue', 'stackableDiscount', 'useDiscountCount', 'discountCount', 'numDiscountChoices', 'appliedDisChoices', 'duplicateRow', 'dRowAddSufReq', 'dRowAddSufFunc', 'duplicateRowId', 'duplicateRowPlace', 'isContentHidden', 'hiddenContentsRow', 'hiddenContentsType', 'addToAllowChoice', 'idOfAllowChoice', 'numbAddToAllowChoice', 'showAllAddons', 'changeTemplates', 'changeAddonTemplate', 'changeWidth', 'changeTemplatesList', 'changeToThisTemplate', 'changeWidthList', 'changeToThisWidth', 'defaultTemplate', 'defaultWidth', 'scrollToRow', 'scrollToObject', 'scrollObjectId', 'scrollRowId', 'changePointBar', 'changeBarBgColorIsOn', 'changeBarTextColorIsOn', 'changeBarIconColorIsOn', 'changedBarBgColor', 'changedBarTextColor', 'changedBarIconColor', 'changeBackground', 'changeBgImage', 'changedBgColorCode', 'bgImage', 'setBgmIsOn', 'bgmId', 'bgmFadeIn', 'bgmFadeOut', 'bgmFadeInSec', 'bgmFadeOutSec', 'bgmNoLoop', 'muteBgm', 'useAudioURL', 'isFadeTransition', 'fadeTransitionColor', 'fadeTransitionTime', 'fadeInTransitionTime', 'fadeOutTransitionTime', 'multiplyPointtypeIsOn', 'pointTypeToMultiply', 'multiplyWithThis', 'multiplyPointtypeIsId', 'dividePointtypeIsOn', 'pointTypeToDivide', 'divideWithThis', 'startingSumAtMultiply', 'startingSumAtDivide', 'startingSumAtSet', 'multiplyPointtypeIsOnCheck', 'dividePointtypeIsOnCheck', 'setPointtypeIsOnCheck', 'isChangeVariables', 'changedVariables', 'changeType', 'textfieldIsOn', 'customTextfieldIsOn', 'idOfTheTextfieldWord', 'wordPromptText', 'wordPromptTextDeselect', 'wordChangeSelect', 'wordChangeDeselect', 'confirmIsOn', 'confirmOnDeselect', 'backpackBtnRequirement', 'forcedActivated', 'activatedFrom', 'activatedRandom', 'activatedRandomMul', 'defaultImage', 'tempMultipleValue', 'randomWeight', 'useSeperateAddon', 'useSlider', 'hideCounter', 'templateStack', 'widthStack', 'isEditModeOn', 'isSelectDelayed', 'selectDelayTime', 'selectDelayTimer', 'showScoreInAddon', 'showReqInAddon', 'setPointtypeIsOn', 'pointTypeToSet', 'setWithThis'];
 export const app = $state<App>({
     version: appVersion,
+    editor_id: 'iccremix',
     isEditModeOnAll: true,
     isPointerCursor: false,
     importedChoicesIsOpen: true,
@@ -620,6 +998,16 @@ export const app = $state<App>({
     rowIdLength: 4,
     objectIdLength: 4,
     words: [],
+    savedImages: [],
+    imageTransformPresets: [],
+    jumpchainCyoaId: generateJumpchainCyoaId(),
+    jumpchainExportRules: [],
+    jumpchainImportRules: [],
+    jumpchainExclusions: {
+        rowIds: [],
+        groupIds: [],
+        choiceIds: []
+    },
     groups: [],
     batchVariableModifications: [],
     rowDesignGroups: [],
@@ -629,12 +1017,14 @@ export const app = $state<App>({
     googleFonts: [],
     customFonts: [],
     compressImageAuto: false,
+    showResizePopupOnLargeImport: true,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
     hideScoresUpdated: false,
     hideChoiceDT: false,
     hideImages: false,
+    viewerModeDefaultOn: false,
     preloadImages: false,
     preloadExternalImages: false,
     useVW: false,
@@ -690,8 +1080,12 @@ export const app = $state<App>({
     reselectDepth: defaultReselectDepth,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
-    exportSiteShowBackpackButton: false,
-    exportSiteShowSideMenuButton: false,
+    exportSiteShowBackpackButton: true,
+    exportSiteShowSideMenuButton: true,
+    exportSiteHideScoresUpdated: true,
+    enableSmoothImageSwap: true,
+    disableFastMobilePressDetectionMode: false,
+    globalSprites: [],
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -728,10 +1122,11 @@ export const app = $state<App>({
         objects: [],
         rowDesignGroups: []
     }],
-    styling: {...filterStyling, ...textStyling, ...objectImageStyling, ...rowImageStyling, ...addonImageStyling, ...backgroundStyling, ...objectStyling, ...rowStyling, ...addonStyling, ...multiChoiceStyling, ...pointBarStyling, ...backpackStyling}
+    styling: {...filterStyling, ...textStyling, ...objectImageStyling, ...rowImageStyling, ...addonImageStyling, ...backgroundStyling, ...objectStyling, ...rowStyling, ...addonStyling, ...multiChoiceStyling, ...pointBarStyling, ...backpackStyling, ...loadingPageStyling}
 });
 export const defaultApp: App = {
     version: appVersion,
+    editor_id: 'iccremix',
     isEditModeOnAll: true,
     isPointerCursor: false,
     importedChoicesIsOpen: true,
@@ -753,6 +1148,16 @@ export const defaultApp: App = {
     rowIdLength: 4,
     objectIdLength: 4,
     words: [],
+    savedImages: [],
+    imageTransformPresets: [],
+    jumpchainCyoaId: generateJumpchainCyoaId(),
+    jumpchainExportRules: [],
+    jumpchainImportRules: [],
+    jumpchainExclusions: {
+        rowIds: [],
+        groupIds: [],
+        choiceIds: []
+    },
     groups: [],
     batchVariableModifications: [],
     rowDesignGroups: [],
@@ -762,12 +1167,14 @@ export const defaultApp: App = {
     googleFonts: [],
     customFonts: [],
     compressImageAuto: false,
+    showResizePopupOnLargeImport: true,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
     hideScoresUpdated: false,
     hideChoiceDT: false,
     hideImages: false,
+    viewerModeDefaultOn: false,
     preloadImages: false,
     preloadExternalImages: false,
     useVW: false,
@@ -823,8 +1230,12 @@ export const defaultApp: App = {
     reselectDepth: defaultReselectDepth,
     exportSiteTitle: defaultExportSiteTitle,
     exportSiteFavicon: '',
-    exportSiteShowBackpackButton: false,
-    exportSiteShowSideMenuButton: false,
+    exportSiteShowBackpackButton: true,
+    exportSiteShowSideMenuButton: true,
+    exportSiteHideScoresUpdated: true,
+    enableSmoothImageSwap: true,
+    disableFastMobilePressDetectionMode: false,
+    globalSprites: [],
     musicSettings: {
         tracks: [],
         soundEffects: [],
@@ -861,7 +1272,7 @@ export const defaultApp: App = {
         objects: [],
         rowDesignGroups: []
     }],
-    styling: {...filterStyling, ...textStyling, ...objectImageStyling, ...rowImageStyling, ...addonImageStyling, ...backgroundStyling, ...objectStyling, ...rowStyling, ...addonStyling, ...multiChoiceStyling, ...pointBarStyling, ...backpackStyling}
+    styling: {...filterStyling, ...textStyling, ...objectImageStyling, ...rowImageStyling, ...addonImageStyling, ...backgroundStyling, ...objectStyling, ...rowStyling, ...addonStyling, ...multiChoiceStyling, ...pointBarStyling, ...backpackStyling, ...loadingPageStyling}
 }
 export const objectWidths = [{
     text: 'Row',
@@ -928,6 +1339,7 @@ const rowJustifyOptions = ['start', 'center', 'end', 'space-around', 'space-betw
 const borderImageRepeatOptions = ['stretch', 'repeat', 'round', 'space'] as const;
 const textAlignOptions = ['left', 'center', 'right', 'justify'] as const;
 const beforeAfterOptions = ['before', 'after'] as const;
+export const gradientTypeOptions = ['linear-gradient', 'repeating-linear-gradient', 'radial-gradient', 'repeating-radial-gradient', 'conic-gradient', 'repeating-conic-gradient'] as const;
 
 function mapSelectExpressionIndex(field: string, value: number, fallback?: string): string | undefined {
     if (!Number.isInteger(value) || value < 0) return;
@@ -956,6 +1368,9 @@ function mapSelectExpressionIndex(field: string, value: number, fallback?: strin
     if (field.endsWith('IconPosition')) {
         return beforeAfterOptions[idx];
     }
+    if (field.endsWith('GradientType')) {
+        return gradientTypeOptions[idx];
+    }
     // Fallback to matching by the current option value when field naming is inconsistent.
     if (typeof fallback === 'string') {
         if (borderStyleOptions.includes(fallback as any)) return borderStyleOptions[idx];
@@ -964,9 +1379,305 @@ function mapSelectExpressionIndex(field: string, value: number, fallback?: strin
         if (borderImageRepeatOptions.includes(fallback as any)) return borderImageRepeatOptions[idx];
         if (textAlignOptions.includes(fallback as any)) return textAlignOptions[idx];
         if (beforeAfterOptions.includes(fallback as any)) return beforeAfterOptions[idx];
+        if (gradientTypeOptions.includes(fallback as any)) return gradientTypeOptions[idx];
         if (objectWidths.some((opt) => String(opt.value) === fallback)) return objectWidths[idx]?.value;
     }
     return;
+}
+
+function normalizeOptionBool(value: any, fallback = false): boolean {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (!normalized) return fallback;
+        if (normalized === '0' || normalized === 'false' || normalized === 'off' || normalized === 'no' || normalized === 'null' || normalized === 'undefined') {
+            return false;
+        }
+        return true;
+    }
+    return fallback;
+}
+
+export function resolveGradientType(type: any, fallback: string = gradientTypeOptions[0]): string {
+    return gradientTypeOptions.includes(type as any) ? type : fallback;
+}
+
+export function buildGradientBackground(type: any, value: any, fallbackType: string = gradientTypeOptions[0]): string {
+    const normalizedType = resolveGradientType(type, fallbackType);
+    const normalizedValue = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
+    if (!normalizedValue) return '';
+    return `${normalizedType}(${normalizedValue})`;
+}
+
+const legacyObjectGradientStyleKeys = [
+    'objectGradientIsOn',
+    'objectGradientType',
+    'objectGradient',
+    'objectGradientOnSelect',
+    'objectGradientOnReq'
+] as const;
+
+const legacyObjectGradientTargets = [
+    { source: 'objectGradient', colorKey: 'unselFilterBgColor', enabledKey: 'unselBgColorIsOn' },
+    { source: 'objectGradientOnSelect', colorKey: 'selFilterBgColor', enabledKey: 'selBgColorIsOn' },
+    { source: 'objectGradientOnReq', colorKey: 'reqFilterBgColor', enabledKey: 'reqBgColorIsOn' }
+] as const;
+
+function removeObjectKeys(target: any, keys: readonly string[]): number {
+    if (!target || typeof target !== 'object') return 0;
+    let removed = 0;
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        if (Object.prototype.hasOwnProperty.call(target, key)) {
+            delete target[key];
+            removed++;
+        }
+    }
+    return removed;
+}
+
+function cleanupLegacyObjectGradientFields(styling: any): number {
+    if (!styling || typeof styling !== 'object') return 0;
+    let removed = removeObjectKeys(styling, legacyObjectGradientStyleKeys);
+    if (styling.varExpressions && typeof styling.varExpressions === 'object') {
+        removed += removeObjectKeys(styling.varExpressions, legacyObjectGradientStyleKeys);
+    }
+    return removed;
+}
+
+function migrateLegacyObjectGradientToFilterBg(styling: any): number {
+    if (!styling || typeof styling !== 'object') return 0;
+
+    const hasLegacyValue = legacyObjectGradientStyleKeys.some((key) => Object.prototype.hasOwnProperty.call(styling, key));
+    const hasLegacyExpr = !!(styling.varExpressions && typeof styling.varExpressions === 'object'
+        && legacyObjectGradientStyleKeys.some((key) => Object.prototype.hasOwnProperty.call(styling.varExpressions, key)));
+    if (!hasLegacyValue && !hasLegacyExpr) return 0;
+
+    const gradientTypeValue = resolveGradientType(styling.objectGradientType, gradientTypeOptions[0]);
+    const gradientTypeExpr = typeof styling.varExpressions?.objectGradientType === 'string'
+        ? styling.varExpressions.objectGradientType
+        : '';
+    const gradientEnabledExpr = typeof styling.varExpressions?.objectGradientIsOn === 'string'
+        ? styling.varExpressions.objectGradientIsOn
+        : '';
+    const gradientEnabled = normalizeOptionBool(styling.objectGradientIsOn, false) || gradientEnabledExpr.trim() !== '';
+
+    let migrated = 0;
+    for (let i = 0; i < legacyObjectGradientTargets.length; i++) {
+        const target = legacyObjectGradientTargets[i];
+        const paramsRaw = String(styling[target.source] ?? '').trim();
+        const paramsExpr = typeof styling.varExpressions?.[target.source] === 'string'
+            ? styling.varExpressions[target.source]
+            : '';
+        if (!gradientEnabled && paramsRaw === '' && paramsExpr.trim() === '') continue;
+
+        const gradientValue = buildGradientBackground(gradientTypeValue, paramsRaw, gradientTypeOptions[0]);
+        if (gradientValue) {
+            styling[target.colorKey] = gradientValue;
+        }
+
+        if (gradientTypeExpr.trim() !== '' || paramsExpr.trim() !== '') {
+            if (!styling.varExpressions || typeof styling.varExpressions !== 'object') styling.varExpressions = {};
+            const encoded = encodeGradientExpressionPayload({
+                type: {
+                    mode: gradientTypeExpr.trim() !== '' ? 'expr' : 'value',
+                    value: gradientTypeExpr.trim() !== '' ? gradientTypeExpr : gradientTypeValue
+                },
+                params: {
+                    mode: paramsExpr.trim() !== '' ? 'expr' : 'value',
+                    value: paramsExpr.trim() !== '' ? paramsExpr : paramsRaw
+                }
+            });
+            if (encoded !== '') {
+                styling.varExpressions[target.colorKey] = encoded;
+            }
+        }
+
+        styling[target.enabledKey] = true;
+        if (gradientEnabledExpr.trim() !== '') {
+            if (!styling.varExpressions || typeof styling.varExpressions !== 'object') styling.varExpressions = {};
+            styling.varExpressions[target.enabledKey] = gradientEnabledExpr;
+        }
+        migrated++;
+    }
+
+    cleanupLegacyObjectGradientFields(styling);
+    return migrated;
+}
+
+function isGradientCssString(value: any): boolean {
+    if (typeof value !== 'string') return false;
+    const normalized = value.trim().toLowerCase();
+    if (!normalized) return false;
+    return /^(linear-gradient|repeating-linear-gradient|radial-gradient|repeating-radial-gradient|conic-gradient|repeating-conic-gradient)\s*\(/.test(normalized);
+}
+
+export function buildBorderCss(width: any, style: any, color: any): string {
+    const borderWidth = Number(width ?? 0);
+    const normalizedWidth = Number.isFinite(borderWidth) ? borderWidth : 0;
+    const normalizedStyleRaw = String(style ?? 'solid').trim().toLowerCase();
+    const normalizedStyle = normalizedStyleRaw || 'solid';
+    if (isGradientCssString(color)) {
+        const gradient = String(color).trim();
+        const gradientStyle = normalizedStyle === 'none' ? 'solid' : normalizedStyle;
+        return `border: ${normalizedWidth}px ${gradientStyle} transparent; border-image: ${gradient} 1;`;
+    }
+    return `border: ${normalizedWidth}px ${normalizedStyle} ${hexToRgba(color)};`;
+}
+
+export function buildColorOrGradientTextCss(value: any): string {
+    const resolved = String(hexToRgba(value) ?? '').trim();
+    if (!resolved) return '';
+    if (isGradientCssString(resolved)) {
+        return `background-image: ${resolved}; background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;`;
+    }
+    return `color: ${resolved};`;
+}
+
+function resolveSolidOutlineColor(value: any, fallback = '#000000'): string {
+    if (isGradientCssString(value)) return fallback;
+    return hexToRgba(value ?? fallback);
+}
+
+function getTextGradientCss(styleSource: any, prefix: string): string {
+    if (!styleSource || typeof styleSource !== 'object') return '';
+
+    // New behavior: text color itself can be a gradient from ColorVarField gradient mode.
+    const colorValue = styleSource[`${prefix}Color`];
+    if (isGradientCssString(colorValue)) {
+        return String(colorValue).trim();
+    }
+
+    // Backward compatibility for legacy text gradient fields.
+    const hasLegacyGradient =
+        normalizeOptionBool(styleSource[`${prefix}AdvancedStylingIsOn`], false)
+        && normalizeOptionBool(styleSource[`${prefix}GradientIsOn`], false);
+    if (!hasLegacyGradient) return '';
+    return buildGradientBackground(styleSource[`${prefix}GradientType`], styleSource[`${prefix}Gradient`], gradientTypeOptions[0]);
+}
+
+export function shouldUseDualLayerText(styleSource: any, prefix: string): boolean {
+    if (!styleSource || typeof styleSource !== 'object') return false;
+    if (!normalizeOptionBool(styleSource[`${prefix}AdvancedStylingIsOn`], false)) return false;
+    const hasGradient = !!getTextGradientCss(styleSource, prefix);
+    const outlineWidth = Number(styleSource[`${prefix}OutlineWidth`] ?? 0);
+    const outlineEnabled = normalizeOptionBool(styleSource[`${prefix}OutlineIsOn`], false) && Number.isFinite(outlineWidth) && outlineWidth > 0;
+    const shadowEnabled = normalizeOptionBool(styleSource[`${prefix}ShadowIsOn`], false)
+        && (
+            normalizeOptionBool(styleSource[`${prefix}ShadowUseCssIsOn`], false)
+                ? String(styleSource[`${prefix}ShadowCss`] ?? '').trim().length > 0
+                : true
+        );
+    return (hasGradient && (outlineEnabled || shadowEnabled)) || (outlineEnabled && shadowEnabled);
+}
+
+function collectTextShadowParts(styleSource: any, prefix: string): string[] {
+    const textShadowParts: string[] = [];
+    if (!normalizeOptionBool(styleSource[`${prefix}ShadowIsOn`], false)) return textShadowParts;
+    if (normalizeOptionBool(styleSource[`${prefix}ShadowUseCssIsOn`], false)) {
+        const cssShadow = String(styleSource[`${prefix}ShadowCss`] ?? '').trim();
+        if (cssShadow) textShadowParts.push(cssShadow);
+    } else {
+        const shadowX = Number(styleSource[`${prefix}ShadowX`] ?? 0);
+        const shadowY = Number(styleSource[`${prefix}ShadowY`] ?? 0);
+        const shadowBlur = Number(styleSource[`${prefix}ShadowBlur`] ?? 0);
+        const shadowColor = hexToRgba(styleSource[`${prefix}ShadowColor`] ?? '#000000');
+        textShadowParts.push(`${shadowX}px ${shadowY}px ${shadowBlur}px ${shadowColor}`);
+    }
+    return textShadowParts;
+}
+
+function splitCssShadowList(shadowValue: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let depth = 0;
+    for (let i = 0; i < shadowValue.length; i++) {
+        const ch = shadowValue[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth = Math.max(0, depth - 1);
+        if (ch === ',' && depth === 0) {
+            const trimmed = current.trim();
+            if (trimmed) result.push(trimmed);
+            current = '';
+            continue;
+        }
+        current += ch;
+    }
+    const final = current.trim();
+    if (final) result.push(final);
+    return result;
+}
+
+function toDropShadowFilter(shadowParts: string[]): string {
+    const expandedParts = shadowParts.flatMap(splitCssShadowList).filter((part) => part.length > 0);
+    return expandedParts.map((part) => `drop-shadow(${part})`).join(' ');
+}
+
+export function buildTextAdvancedOutlineStyles(styleSource: any, prefix: string): string[] {
+    if (!shouldUseDualLayerText(styleSource, prefix)) return [];
+    const styles: string[] = [
+        'color: transparent;',
+        '-webkit-text-fill-color: transparent;'
+    ];
+    const outlineWidth = Number(styleSource[`${prefix}OutlineWidth`] ?? 0);
+    if (normalizeOptionBool(styleSource[`${prefix}OutlineIsOn`], false) && outlineWidth > 0) {
+        const outlineColor = resolveSolidOutlineColor(styleSource[`${prefix}OutlineColor`], '#000000');
+        styles.push(`-webkit-text-stroke: ${outlineWidth}px ${outlineColor};`);
+        styles.push('paint-order: stroke fill;');
+    }
+    const shadowParts = collectTextShadowParts(styleSource, prefix);
+    if (shadowParts.length > 0) {
+        if (normalizeOptionBool(styleSource[`${prefix}OutlineIsOn`], false) && outlineWidth > 0) {
+            const dropShadowFilter = toDropShadowFilter(shadowParts);
+            if (dropShadowFilter) {
+                styles.push(`filter: ${dropShadowFilter};`);
+                styles.push(`-webkit-filter: ${dropShadowFilter};`);
+            }
+        } else {
+            styles.push(`text-shadow: ${shadowParts.join(', ')};`);
+        }
+    }
+    return styles;
+}
+
+export function buildTextAdvancedStyles(styleSource: any, prefix: string, options?: { forDualLayer?: boolean }): string[] {
+    if (!styleSource || typeof styleSource !== 'object') return [];
+    const styles: string[] = [];
+    const advancedIsOn = normalizeOptionBool(styleSource[`${prefix}AdvancedStylingIsOn`], false);
+    const gradientCss = getTextGradientCss(styleSource, prefix);
+    const useDualLayer = !!options?.forDualLayer && shouldUseDualLayerText(styleSource, prefix);
+    if (gradientCss) {
+        styles.push(`background-image: ${gradientCss};`);
+        styles.push('background-clip: text;');
+        styles.push('-webkit-background-clip: text;');
+        styles.push('color: transparent;');
+        styles.push('-webkit-text-fill-color: transparent;');
+    }
+
+    if (!advancedIsOn) return styles;
+
+    const textShadowParts: string[] = [];
+    if (normalizeOptionBool(styleSource[`${prefix}OutlineIsOn`], false)) {
+        const outlineWidth = Number(styleSource[`${prefix}OutlineWidth`] ?? 0);
+        if (outlineWidth > 0) {
+            const outlineColor = resolveSolidOutlineColor(styleSource[`${prefix}OutlineColor`], '#000000');
+            if (!useDualLayer) {
+                styles.push(`-webkit-text-stroke: ${outlineWidth}px ${outlineColor};`);
+                styles.push('paint-order: stroke fill;');
+            }
+        }
+    }
+
+    if (!useDualLayer) {
+        textShadowParts.push(...collectTextShadowParts(styleSource, prefix));
+    }
+
+    if (textShadowParts.length > 0) {
+        styles.push(`text-shadow: ${textShadowParts.join(', ')};`);
+    }
+
+    return styles;
 }
 export const activatedMap = $state<SvelteMap<string, ActivatedMap>>(new SvelteMap);
 export const tmpActivatedMap = $state<SvelteMap<string, ActivatedMap>>(new SvelteMap);
@@ -1018,6 +1729,11 @@ export const wordDialog = $state<WordDialog>({
 export const imgDialog = $state<ImgDialog>({
     currentDialog: 'none',
 });
+export const jumpchainDialog = $state<JumpchainDialog>({
+    currentDialog: 'none',
+    autoOpenRequestId: 0,
+    autoApplyOnFileLoad: false
+});
 export const snackbarVariables = $state<SnackBarVariables>({
     labelText: '',
     timeoutMs: 4000,
@@ -1025,7 +1741,9 @@ export const snackbarVariables = $state<SnackBarVariables>({
 });
 export const viewerSettings = $state<ViewerSetting>({
     allowDeselect: false,
-    isSingleFile: false
+    isSingleFile: false,
+    fastMobilePressDetectionEnabled: false,
+    fastMobilePressDetectionManualOverride: false
 });
 export const menuVariables = $state<MenuVariables>({
     anchor: null,
@@ -1038,6 +1756,13 @@ export const menuVariables = $state<MenuVariables>({
     clear: () => {},
     export: () => {}
 })
+
+function openJumpchainUploadDialog() {
+    jumpchainDialog.autoOpenRequestId = (jumpchainDialog.autoOpenRequestId ?? 0) + 1;
+    jumpchainDialog.autoApplyOnFileLoad = true;
+    jumpchainDialog.openFilePicker?.();
+}
+
 export const autoSaveSlot = $state<SaveSlot>({
    stored: false,
    name: 'Auto Save',
@@ -1105,6 +1830,239 @@ let optimizedSelectables = $derived([...optimizedChoices, ...optimizedAddons]);
 let optimizedBackpackSelectables = $derived([...optimizedBackpackChoices, ...optimizedBackpackAddons]);
 let optimizedSearchables = $derived([...app.rows.flatMap(row => row.objects).filter(choice => !choice.isNotSelectable && !choice.isNotSearchable).map(({ id }) => id), ...app.rows.flatMap(row => row.objects).flatMap(obj => obj.addons ?? []).filter(addon => addon.isSelectable && !addon.isNotSelectable && !addon.isNotSearchable).map(({ id }) => id)]);
 
+type ScopeContext = {
+    row?: Row,
+    choice?: Choice
+};
+
+type ScopedVariableLookup = {
+    variable: Variable,
+    key: string,
+    scope: 'choice' | 'row' | 'global'
+};
+
+type ScopedBatchLookup = {
+    group: BatchVariableModificationGroup,
+    key: string,
+    scope: 'choice' | 'row' | 'global'
+};
+
+type ResolvedBatchGroup = {
+    group: BatchVariableModificationGroup,
+    contextEntity?: any
+};
+
+function isRowLikeEntity(entity: any): entity is Row {
+    return !!entity && typeof entity === 'object' && Array.isArray(entity.objects) && typeof entity.allowedChoices !== 'undefined';
+}
+
+function isChoiceLikeEntity(entity: any): entity is Choice {
+    return !!entity && typeof entity === 'object' && Array.isArray(entity.scores) && Array.isArray(entity.addons);
+}
+
+function getChoiceFromMapEntry(entry: ChoiceMap | undefined): Choice | undefined {
+    if (!entry) return undefined;
+    if (isChoiceLikeEntity(entry.choice)) {
+        return entry.choice;
+    }
+    const mappedAddon = entry.choice;
+    if (mappedAddon && typeof mappedAddon === 'object' && typeof mappedAddon.parentId === 'string' && mappedAddon.parentId.trim() !== '') {
+        const parentEntry = choiceMap.get(mappedAddon.parentId);
+        if (parentEntry && isChoiceLikeEntity(parentEntry.choice)) {
+            return parentEntry.choice;
+        }
+    }
+    return undefined;
+}
+
+function getChoiceFromAddon(entity: any): Choice | undefined {
+    if (!entity || typeof entity !== 'object') return undefined;
+    if (typeof entity.parentId === 'string' && entity.parentId.trim() !== '') {
+        const parentChoice = getChoiceFromMapEntry(choiceMap.get(entity.parentId));
+        if (parentChoice) return parentChoice;
+    }
+    if (typeof entity.id === 'string' && entity.id.trim() !== '') {
+        for (const [, cMap] of choiceMap) {
+            const choice = getChoiceFromMapEntry(cMap);
+            if (!choice || !Array.isArray(choice.addons)) continue;
+            if (choice.addons.some((addon) => addon.id === entity.id)) {
+                return choice;
+            }
+        }
+    }
+    return undefined;
+}
+
+function getScopeContext(contextEntity?: any): ScopeContext {
+    if (!contextEntity || typeof contextEntity !== 'object') return {};
+    if (isRowLikeEntity(contextEntity)) {
+        return { row: contextEntity };
+    }
+    if (isChoiceLikeEntity(contextEntity)) {
+        return { choice: contextEntity, row: choiceMap.get(contextEntity.id)?.row };
+    }
+    if (contextEntity.row && isRowLikeEntity(contextEntity.row)) {
+        if (contextEntity.choice) {
+            if (isChoiceLikeEntity(contextEntity.choice)) {
+                return { row: contextEntity.row, choice: contextEntity.choice };
+            }
+            const nestedParentChoice = getChoiceFromAddon(contextEntity.choice);
+            if (nestedParentChoice) {
+                return { row: contextEntity.row, choice: nestedParentChoice };
+            }
+        }
+        return { row: contextEntity.row };
+    }
+    if (contextEntity.choice) {
+        if (isChoiceLikeEntity(contextEntity.choice)) {
+            return { choice: contextEntity.choice, row: choiceMap.get(contextEntity.choice.id)?.row };
+        }
+        const nestedParentChoice = getChoiceFromAddon(contextEntity.choice);
+        if (nestedParentChoice) {
+            return { choice: nestedParentChoice, row: choiceMap.get(nestedParentChoice.id)?.row };
+        }
+    }
+
+    const mapEntry = typeof contextEntity.id === 'string' ? choiceMap.get(contextEntity.id) : undefined;
+    if (mapEntry) {
+        const mappedChoice = getChoiceFromMapEntry(mapEntry);
+        if (mappedChoice) {
+            return { choice: mappedChoice, row: mapEntry.row ?? choiceMap.get(mappedChoice.id)?.row };
+        }
+    }
+
+    const parentChoice = getChoiceFromAddon(contextEntity);
+    if (parentChoice) {
+        return { choice: parentChoice, row: choiceMap.get(parentChoice.id)?.row };
+    }
+
+    for (const [, cMap] of choiceMap) {
+        const choice = getChoiceFromMapEntry(cMap);
+        if (choice && Array.isArray(choice.scores) && choice.scores.includes(contextEntity)) {
+            return { choice, row: cMap.row };
+        }
+    }
+
+    return {};
+}
+
+function getLocalVariables(entity: any): Variable[] {
+    if (!entity || typeof entity !== 'object') return [];
+    if (!Array.isArray(entity.localVariables)) return [];
+    return entity.localVariables as Variable[];
+}
+
+function getLocalBatchGroups(entity: any): BatchVariableModificationGroup[] {
+    if (!entity || typeof entity !== 'object') return [];
+    if (!Array.isArray(entity.localBatchVariableModifications)) return [];
+    return entity.localBatchVariableModifications as BatchVariableModificationGroup[];
+}
+
+export function getScopedVariableLookup(variableId: string, contextEntity?: any): ScopedVariableLookup | undefined {
+    const id = variableId?.trim?.() ?? '';
+    if (!id) return undefined;
+
+    const scope = getScopeContext(contextEntity);
+    if (scope.choice) {
+        const localChoiceVar = getLocalVariables(scope.choice).find((item) => item.id === id);
+        if (localChoiceVar) {
+            return { variable: localChoiceVar, key: `choice:${scope.choice.id}:${id}`, scope: 'choice' };
+        }
+    }
+
+    if (scope.row) {
+        const localRowVar = getLocalVariables(scope.row).find((item) => item.id === id);
+        if (localRowVar) {
+            return { variable: localRowVar, key: `row:${scope.row.id}:${id}`, scope: 'row' };
+        }
+    }
+
+    const globalVar = variableMap.get(id);
+    if (globalVar) {
+        return { variable: globalVar, key: `global:${id}`, scope: 'global' };
+    }
+    return undefined;
+}
+
+export function getScopedVariable(variableId: string, contextEntity?: any): Variable | undefined {
+    return getScopedVariableLookup(variableId, contextEntity)?.variable;
+}
+
+export function getScopedVariableIds(contextEntity?: any): string[] {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    const scope = getScopeContext(contextEntity);
+
+    const addId = (id: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        ids.push(id);
+    };
+
+    if (scope.choice) {
+        for (const variable of getLocalVariables(scope.choice)) addId(variable.id);
+    }
+    if (scope.row) {
+        for (const variable of getLocalVariables(scope.row)) addId(variable.id);
+    }
+    for (const id of optimizedVariables) addId(id);
+
+    return ids;
+}
+
+export function getScopedBatchGroupLookup(batchId: string, contextEntity?: any): ScopedBatchLookup | undefined {
+    const id = batchId?.trim?.() ?? '';
+    if (!id) return undefined;
+
+    const scope = getScopeContext(contextEntity);
+    if (scope.choice) {
+        const localChoiceGroup = getLocalBatchGroups(scope.choice).find((item) => item.id === id);
+        if (localChoiceGroup) {
+            return { group: localChoiceGroup, key: `choice:${scope.choice.id}:${id}`, scope: 'choice' };
+        }
+    }
+
+    if (scope.row) {
+        const localRowGroup = getLocalBatchGroups(scope.row).find((item) => item.id === id);
+        if (localRowGroup) {
+            return { group: localRowGroup, key: `row:${scope.row.id}:${id}`, scope: 'row' };
+        }
+    }
+
+    if (Array.isArray(app.batchVariableModifications)) {
+        const globalGroup = app.batchVariableModifications.find((item) => item.id === id);
+        if (globalGroup) {
+            return { group: globalGroup, key: `global:${id}`, scope: 'global' };
+        }
+    }
+
+    return undefined;
+}
+
+export function getScopedBatchVariableModificationIds(contextEntity?: any): string[] {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    const scope = getScopeContext(contextEntity);
+
+    const addId = (id: string) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        ids.push(id);
+    };
+
+    if (scope.choice) {
+        for (const group of getLocalBatchGroups(scope.choice)) addId(group.id);
+    }
+    if (scope.row) {
+        for (const group of getLocalBatchGroups(scope.row)) addId(group.id);
+    }
+    if (Array.isArray(app.batchVariableModifications)) {
+        for (const group of app.batchVariableModifications) addId(group.id);
+    }
+
+    return ids;
+}
+
 export function getRows() {
     return optimizedRows;
 }
@@ -1123,8 +2081,9 @@ export function getGroups() {
 export function getPointTypes() {
     return optimizedPointTypes;
 }
-export function getVariables() {
-    return optimizedVariables;
+export function getVariables(contextEntity?: any) {
+    if (typeof contextEntity === 'undefined') return optimizedVariables;
+    return getScopedVariableIds(contextEntity);
 }
 export function getWords() {
     return optimizedWords;
@@ -1424,12 +2383,16 @@ export async function autoSave() {
             second: '2-digit'
         });
         const currentTimeString = formatter.format(now);
+        flushPendingModificationTimers();
         app.activated = getSelectedObjectId().split(',');
+        const saveAppSnapshot = JSON.parse(JSON.stringify(app));
+        normalizePrivateStylingFlagsForSave(saveAppSnapshot);
+        attachVariableModificationSaveState(saveAppSnapshot);
         const saveSlot: SaveSlot = {
             stored: true,
             name: 'Auto Save',
             time: currentTimeString,
-            app: JSON.parse(JSON.stringify(app))
+            app: saveAppSnapshot
         }
         try {
             await new Promise<void>((resolve, reject) => {
@@ -1752,14 +2715,17 @@ export function getSelectedObjectId() {
     });
     return result.join(',');
 }
-export function getBatchVariableModificationIds() {
-    const ids: string[] = [];
-    if (!app.batchVariableModifications) return ids;
-    for (let i = 0; i < app.batchVariableModifications.length; i++) {
-        const group = app.batchVariableModifications[i];
-        if (group.id) ids.push(group.id);
+export function getBatchVariableModificationIds(contextEntity?: any) {
+    if (typeof contextEntity === 'undefined') {
+        const ids: string[] = [];
+        if (!app.batchVariableModifications) return ids;
+        for (let i = 0; i < app.batchVariableModifications.length; i++) {
+            const group = app.batchVariableModifications[i];
+            if (group.id) ids.push(group.id);
+        }
+        return ids;
     }
-    return ids;
+    return getScopedBatchVariableModificationIds(contextEntity);
 }
 export function getTimestamp() {
     const now = new Date();
@@ -2063,17 +3029,23 @@ function getCombinedRegex() {
     }
     return cachedRegex;
 }
-export function replaceText(str: string) {
-    let text = str;
-    // New variable reference: {/var_name/}
+function normalizeAltVariableRefSyntax(value: string): string {
+    // Some rich-text/edit flows can HTML-encode &/id/& into &amp;/id/&amp;.
+    // Normalize once so both syntaxes work the same at runtime.
+    return value.replace(/&amp;\/([^/]+)\/&amp;/g, '&/$1/&');
+}
+export function replaceText(str: string, contextEntity?: any) {
+    let text = normalizeAltVariableRefSyntax(str);
+    // New variable reference: {/var_name/} or &/var_name/&
     text = text.replace(/\{\/([^/]+)\/\}/g, (_match, id) => {
-        const variable = variableMap.get(id);
-        if (typeof variable !== 'undefined') {
-            if (variable.varType === 'string') return variable.stringValue || '';
-            if (variable.varType === 'int' || variable.varType === 'float') return String(variable.numValue ?? 0);
-            if (variable.varType === 'boolean') return String(variable.boolValue ?? false);
-        }
-        return _match;
+        const lookup = getScopedVariableLookup(id, contextEntity);
+        if (!lookup) return _match;
+        return String(getResolvedVariableValue(lookup, contextEntity));
+    });
+    text = text.replace(/&\/([^/]+)\/&/g, (_match, id) => {
+        const lookup = getScopedVariableLookup(id, contextEntity);
+        if (!lookup) return _match;
+        return String(getResolvedVariableValue(lookup, contextEntity));
     });
     // New point reference: ?/point_id/?
     text = text.replace(/\?\/([^/]+)\/\?/g, (_match, id) => {
@@ -2170,7 +3142,7 @@ function resolveHidden(elementOrHidden: { hidden?: any; varExpressions?: Record<
 
     if (typeof hidden === 'string') {
         // Backward-compat: allow legacy normal-mode refs like {/var/} in hidden.
-        return replaceText(hidden).trim();
+        return replaceText(hidden, elementOrHidden).trim();
     }
 
     if (typeof hidden === 'number') return String(hidden);
@@ -2189,22 +3161,19 @@ export function isElementVisible(element: { hidden?: any; varExpressions?: Recor
 /**
  * Check a RequirementScript against the current state
  */
-export function checkScriptRequirement(reqScript: RequirementScript, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
+export function checkScriptRequirement(reqScript: RequirementScript, actMap: SvelteMap<string, ActivatedMap> | undefined = activatedMap, contextEntity?: any): boolean {
     if (!reqScript || !reqScript.script || reqScript.script.trim() === '') return true;
+    const resolvedActMap = actMap ?? activatedMap;
     return evaluateScript(reqScript.script, {
         getPointValue: (id: string) => {
             const point = pointTypeMap.get(id);
             return point ? point.startingSum : 0;
         },
-        getElementState: (id: string) => getElementState(id, actMap),
+        getElementState: (id: string) => getElementState(id, resolvedActMap),
         getVariableValue: (id: string) => {
-            const variable = variableMap.get(id);
-            if (!variable) return '';
-            if (variable.varType === 'string') return variable.stringValue || '';
-            if (variable.varType === 'int' || variable.varType === 'float') return variable.numValue ?? 0;
-            if (variable.varType === 'boolean') return variable.boolValue ?? false;
-            // Legacy fallback
-            return variable.isTrue ?? false;
+            const lookup = getScopedVariableLookup(id, contextEntity);
+            if (!lookup) return '';
+            return getResolvedVariableValue(lookup, contextEntity);
         }
     });
 }
@@ -2218,13 +3187,200 @@ type VariableRuntimeOverrideValue =
     | { kind: 'boolean'; value: boolean }
     | { kind: 'string'; value: string };
 
-const variableExpressionRuntimeOverrides = new Map<string, VariableRuntimeOverrideValue>();
+const variableExpressionRuntimeOverrides = new Map<Variable, VariableRuntimeOverrideValue>();
 type ActiveVariableModificationEvent = {
     source: Choice | SelectableAddon,
     mods: VariableModification[]
 };
 const activeVariableModificationEvents: ActiveVariableModificationEvent[] = [];
 const variableModificationBaseValues = new Map<string, VariableRuntimeOverrideValue>();
+type SerializedVariableRuntimeBaseline = {
+    key: string,
+    kind: VariableRuntimeOverrideValue['kind'],
+    value: number | boolean | string
+};
+const variableRuntimeBaselineSaveKey = '__runtimeVariableBaselines';
+type PendingVariableModificationTimer = {
+    source: Choice | SelectableAddon,
+    sourceId: string,
+    applyAt: number,
+    sequence: number,
+    mods: VariableModification[],
+    timerId: number
+};
+type PendingBatchModificationTimer = {
+    group: BatchVariableModificationGroup,
+    contextEntity?: any,
+    applyAt: number,
+    sequence: number,
+    timerId: number
+};
+const pendingVariableModificationTimers: PendingVariableModificationTimer[] = [];
+const pendingBatchModificationTimers: PendingBatchModificationTimer[] = [];
+let pendingModificationTimerSequence = 0;
+
+function nextPendingTimerSequence(): number {
+    pendingModificationTimerSequence += 1;
+    return pendingModificationTimerSequence;
+}
+
+function normalizeModificationDelayMs(value: unknown): number {
+    const parsed = Number(value ?? 0);
+    if (!Number.isFinite(parsed)) return 0;
+    if (parsed <= 0) return 0;
+    return Math.floor(parsed);
+}
+
+function decodeVariableRuntimeKeyPart(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+}
+
+function getVariableFromScopedRuntimeKey(scopedKey: string): Variable | undefined {
+    if (typeof scopedKey !== 'string' || scopedKey === '') return undefined;
+
+    if (scopedKey.startsWith('global:')) {
+        const id = decodeVariableRuntimeKeyPart(scopedKey.slice('global:'.length));
+        return variableMap.get(id);
+    }
+
+    if (scopedKey.startsWith('row:')) {
+        const payload = scopedKey.slice('row:'.length);
+        const splitIndex = payload.indexOf(':');
+        if (splitIndex <= 0) return undefined;
+        const rowId = decodeVariableRuntimeKeyPart(payload.slice(0, splitIndex));
+        const variableId = decodeVariableRuntimeKeyPart(payload.slice(splitIndex + 1));
+        const row = rowMap.get(rowId);
+        if (!row) return undefined;
+        return getLocalVariables(row).find((item) => item.id === variableId);
+    }
+
+    if (scopedKey.startsWith('choice:')) {
+        const payload = scopedKey.slice('choice:'.length);
+        const splitIndex = payload.indexOf(':');
+        if (splitIndex <= 0) return undefined;
+        const choiceId = decodeVariableRuntimeKeyPart(payload.slice(0, splitIndex));
+        const variableId = decodeVariableRuntimeKeyPart(payload.slice(splitIndex + 1));
+        const cMap = choiceMap.get(choiceId);
+        const choice = getChoiceFromMapEntry(cMap);
+        if (!choice) return undefined;
+        return getLocalVariables(choice).find((item) => item.id === variableId);
+    }
+
+    return undefined;
+}
+
+function collectSerializedVariableRuntimeBaselines(): SerializedVariableRuntimeBaseline[] {
+    const serialized: SerializedVariableRuntimeBaseline[] = [];
+
+    for (const [scopedKey, snapshot] of variableModificationBaseValues) {
+        serialized.push({
+            key: scopedKey,
+            kind: snapshot.kind,
+            value: snapshot.value
+        });
+    }
+
+    return serialized;
+}
+
+function applySerializedVariableRuntimeBaselines(rawBaselines: unknown): void {
+    if (!Array.isArray(rawBaselines)) return;
+
+    for (let i = 0; i < rawBaselines.length; i++) {
+        const raw = rawBaselines[i];
+        if (!raw || typeof raw !== 'object') continue;
+        const entry = raw as Partial<SerializedVariableRuntimeBaseline>;
+        if (typeof entry.key !== 'string' || entry.key === '') continue;
+
+        const variable = getVariableFromScopedRuntimeKey(entry.key);
+        if (!variable) continue;
+
+        if (entry.kind === 'number') {
+            const value = Number(entry.value ?? 0);
+            if (!Number.isFinite(value)) continue;
+            applyVariableSnapshotValue(variable, { kind: 'number', value });
+            continue;
+        }
+        if (entry.kind === 'boolean') {
+            const value = typeof entry.value === 'boolean'
+                ? entry.value
+                : String(entry.value ?? '').trim().toLowerCase() === 'true';
+            applyVariableSnapshotValue(variable, { kind: 'boolean', value });
+            continue;
+        }
+        if (entry.kind === 'string') {
+            applyVariableSnapshotValue(variable, { kind: 'string', value: String(entry.value ?? '') });
+        }
+    }
+}
+
+function clearPendingModificationTimers(): void {
+    for (let i = 0; i < pendingVariableModificationTimers.length; i++) {
+        window.clearTimeout(pendingVariableModificationTimers[i].timerId);
+    }
+    pendingVariableModificationTimers.splice(0);
+    for (let i = 0; i < pendingBatchModificationTimers.length; i++) {
+        window.clearTimeout(pendingBatchModificationTimers[i].timerId);
+    }
+    pendingBatchModificationTimers.splice(0);
+}
+
+export function flushPendingModificationTimers(): void {
+    if (pendingVariableModificationTimers.length === 0 && pendingBatchModificationTimers.length === 0) return;
+
+    const pending: Array<{ applyAt: number; sequence: number; run: () => void }> = [];
+
+    for (let i = 0; i < pendingVariableModificationTimers.length; i++) {
+        const timer = pendingVariableModificationTimers[i];
+        window.clearTimeout(timer.timerId);
+        pending.push({
+            applyAt: timer.applyAt,
+            sequence: timer.sequence,
+            run: () => {
+                applyVariableModificationEvent(timer.source, timer.mods);
+                recalculateVariableModificationsState();
+            }
+        });
+    }
+    pendingVariableModificationTimers.splice(0);
+
+    for (let i = 0; i < pendingBatchModificationTimers.length; i++) {
+        const timer = pendingBatchModificationTimers[i];
+        window.clearTimeout(timer.timerId);
+        pending.push({
+            applyAt: timer.applyAt,
+            sequence: timer.sequence,
+            run: () => {
+                applyResolvedBatchGroup(timer.group, timer.contextEntity);
+                checkDynamicRequirements();
+            }
+        });
+    }
+    pendingBatchModificationTimers.splice(0);
+
+    pending.sort((a, b) => {
+        if (a.applyAt !== b.applyAt) return a.applyAt - b.applyAt;
+        return a.sequence - b.sequence;
+    });
+
+    for (let i = 0; i < pending.length; i++) {
+        pending[i].run();
+    }
+}
+
+export function attachVariableModificationSaveState(targetApp: any): void {
+    if (!targetApp || typeof targetApp !== 'object') return;
+    const serialized = collectSerializedVariableRuntimeBaselines();
+    if (serialized.length > 0) {
+        targetApp[variableRuntimeBaselineSaveKey] = serialized;
+    } else {
+        delete targetApp[variableRuntimeBaselineSaveKey];
+    }
+}
 
 function getVariableCurrentValueAsNumber(variable: Variable): number {
     if (variable.varType === 'int' || variable.varType === 'float') return variable.numValue ?? 0;
@@ -2277,42 +3433,80 @@ function applyVariableExpressionResult(variable: Variable, result: number): void
     }
 }
 
-function getVariableExpressionNumber(variable: Variable, varId: string, stack: Set<string>): number {
-    const runtimeOverride = variableExpressionRuntimeOverrides.get(varId);
+function getVariableExpressionNumber(variable: Variable, variableKey: string, stack: Set<string>, contextEntity?: any): number {
+    const runtimeOverride = variableExpressionRuntimeOverrides.get(variable);
     if (runtimeOverride) return getVariableRuntimeOverrideAsNumber(runtimeOverride);
     const currentValue = getVariableCurrentValueAsNumber(variable);
     const expr = variable.valueExpression?.trim();
     if (!expr) return currentValue;
-    if (stack.has(varId)) return currentValue; // circular reference fallback
+    if (stack.has(variableKey)) return currentValue; // circular reference fallback
     const nextStack = new Set(stack);
-    nextStack.add(varId);
-    const evaluated = evaluateExpressionWithStack(expr, nextStack);
+    nextStack.add(variableKey);
+    const evaluated = evaluateExpressionWithStack(expr, nextStack, contextEntity);
     return isNaN(evaluated) ? currentValue : evaluated;
 }
 
-export function replaceExpressionRefs(expr: string, stack: Set<string> = new Set()): string {
-    // First replace {/var_id/} with variable values
-    let replaced = expr.replace(/\{\/([^/]+)\/\}/g, (_, varId) => {
-        const variable = variableMap.get(varId);
-        if (!variable) return '0';
-        return `${getVariableExpressionNumber(variable, varId, stack)}`;
-    });
-    // Then replace ?/point_id/? with point values
-    replaced = replaced.replace(/\?\/([^/]+)\/\?/g, (_, pointId) => {
-        const point = pointTypeMap.get(pointId);
-        if (point) return `${point.startingSum}`;
-        return '0';
-    });
-    // Then replace [/element_id/] with element states
-    replaced = replaced.replace(/\[\/([^/]+)\/\]/g, (_, elementId) => {
-        return `${getElementState(elementId)}`;
-    });
-    // Then replace {point_id} with point values (legacy syntax)
-    replaced = replaced.replace(/\{([^{}\/]+)\}/g, (_, pointId) => {
-        const point = pointTypeMap.get(pointId);
-        if (point) return `${point.startingSum}`;
-        return '0';
-    });
+function getResolvedVariableValue(lookup: ScopedVariableLookup, contextEntity?: any): string | number | boolean {
+    const variable = lookup.variable;
+    if (!variable.valueExpression?.trim()) {
+        if (variable.varType === 'string') return variable.stringValue || '';
+        if (variable.varType === 'int' || variable.varType === 'float') return variable.numValue ?? 0;
+        if (variable.varType === 'boolean') return variable.boolValue ?? false;
+        return variable.isTrue ?? false;
+    }
+
+    const result = getVariableExpressionNumber(variable, lookup.key, new Set(), contextEntity);
+    if (isNaN(result)) {
+        if (variable.varType === 'string') return variable.stringValue || '';
+        if (variable.varType === 'int' || variable.varType === 'float') return variable.numValue ?? 0;
+        if (variable.varType === 'boolean') return variable.boolValue ?? false;
+        return variable.isTrue ?? false;
+    }
+    if (variable.varType === 'string') return String(result);
+    if (variable.varType === 'boolean') return !!result;
+    if (variable.varType === 'int') return Math.floor(result);
+    return result;
+}
+
+export function replaceExpressionRefs(expr: string, stack: Set<string> = new Set(), contextEntity?: any): string {
+    if (!EXPRESSION_REFERENCE_PATTERN.test(expr) && !ALT_VARIABLE_SYNTAX_PATTERN.test(expr)) {
+        return expr;
+    }
+    const replaceVariableRef = (_match: string, varId: string) => {
+        const lookup = getScopedVariableLookup(varId, contextEntity);
+        if (!lookup) return '0';
+        return `${getVariableExpressionNumber(lookup.variable, lookup.key, stack, contextEntity)}`;
+    };
+
+    // First normalize any alt syntax and replace variable refs.
+    let replaced = ALT_VARIABLE_SYNTAX_PATTERN.test(expr) ? normalizeAltVariableRefSyntax(expr) : expr;
+    if (replaced.includes('{/')) {
+        replaced = replaced.replace(/\{\/([^/]+)\/\}/g, replaceVariableRef);
+    }
+    if (replaced.includes('&/')) {
+        replaced = replaced.replace(/&\/([^/]+)\/&/g, replaceVariableRef);
+    }
+    // Then replace point and element refs.
+    if (replaced.includes('?/')) {
+        replaced = replaced.replace(/\?\/([^/]+)\/\?/g, (_, pointId) => {
+            const point = pointTypeMap.get(pointId);
+            if (point) return `${point.startingSum}`;
+            return '0';
+        });
+    }
+    if (replaced.includes('[/')) {
+        replaced = replaced.replace(/\[\/([^/]+)\/\]/g, (_, elementId) => {
+            return `${getElementState(elementId)}`;
+        });
+    }
+    // Finally replace legacy {point_id} refs.
+    if (replaced.includes('{')) {
+        replaced = replaced.replace(/\{([^{}\/]+)\}/g, (_, pointId) => {
+            const point = pointTypeMap.get(pointId);
+            if (point) return `${point.startingSum}`;
+            return '0';
+        });
+    }
     return replaced;
 }
 
@@ -2328,6 +3522,40 @@ const supportedExpressionFunctions = new Set([
     'max',
     'clamp'
 ]);
+
+const EXPRESSION_FUNCTION_CALL_PATTERN = /\b(?:abs|ceil|floor|int|round|sqrt|pow|min|max|clamp)\s*\(/;
+const EXPRESSION_OPERATOR_ALIAS_PATTERN = /===|!==|==|!=|\b(?:AND|OR|NOT|TRUE|FALSE|NULL)\b/;
+const EXPRESSION_REFERENCE_PATTERN = /\{\/[^/]+\/\}|&\/[^/]+\/&|\?\/[^/]+\/\?|\[\/[^/]+\/\]|\{[^{}\/]+\}/;
+const ALT_VARIABLE_SYNTAX_PATTERN = /&\/[^/]+\/&|&amp;\/[^/]+\/&amp;/;
+const normalizedExpressionCache = new Map<string, string>();
+const MAX_NORMALIZED_EXPRESSION_CACHE = 1500;
+
+function setNormalizedExpressionCache(expr: string, normalized: string): void {
+    if (normalizedExpressionCache.size >= MAX_NORMALIZED_EXPRESSION_CACHE) {
+        const firstKey = normalizedExpressionCache.keys().next().value;
+        if (typeof firstKey !== 'undefined') normalizedExpressionCache.delete(firstKey);
+    }
+    normalizedExpressionCache.set(expr, normalized);
+}
+
+function getNormalizedExpression(expr: string): string {
+    const cached = normalizedExpressionCache.get(expr);
+    if (typeof cached !== 'undefined') return cached;
+
+    let normalized = expr;
+    if (ALT_VARIABLE_SYNTAX_PATTERN.test(normalized)) {
+        normalized = normalizeAltVariableRefSyntax(normalized);
+    }
+    if (EXPRESSION_FUNCTION_CALL_PATTERN.test(normalized)) {
+        normalized = normalizeExpressionFunctions(normalized);
+    }
+    if (EXPRESSION_OPERATOR_ALIAS_PATTERN.test(normalized)) {
+        normalized = normalizeExpressionOperators(normalized);
+    }
+
+    setNormalizedExpressionCache(expr, normalized);
+    return normalized;
+}
 
 /**
  * The expression engine expects registered functions to use an @ prefix (e.g. @max()).
@@ -2435,58 +3663,58 @@ function coerceExpressionResultToNumber(value: unknown): number {
     return Number.isFinite(coerced) ? coerced : NaN;
 }
 
-function buildEvaluableExpression(expr: string, stack: Set<string>): string {
-    return replaceExpressionRefs(normalizeExpressionOperators(normalizeExpressionFunctions(expr)), stack);
+function buildEvaluableExpression(expr: string, stack: Set<string>, contextEntity?: any): string {
+    const normalized = getNormalizedExpression(expr);
+    if (!EXPRESSION_REFERENCE_PATTERN.test(normalized)) return normalized;
+    return replaceExpressionRefs(normalized, stack, contextEntity);
 }
 
 /**
  * Evaluate an expression string, normalizing logic aliases and replacing runtime refs.
  * Boolean results are coerced to 1/0 so logical expressions compose with numeric fields.
  */
-export function evaluateExpression(expr: string): number {
-    return evaluateExpressionWithStack(expr, new Set());
+export function evaluateExpression(expr: string, contextEntity?: any): number {
+    return evaluateExpressionWithStack(expr, new Set(), contextEntity);
 }
 
-function evaluateExpressionWithStack(expr: string, stack: Set<string>): number {
+function evaluateExpressionWithStack(expr: string, stack: Set<string>, contextEntity?: any): number {
     try {
-        return coerceExpressionResultToNumber(evaluate(buildEvaluableExpression(expr, stack)));
+        return coerceExpressionResultToNumber(evaluate(buildEvaluableExpression(expr, stack, contextEntity)));
     } catch {
         return NaN;
     }
 }
 
-function evaluateVariableExpressionBase(variable: Variable): number {
+function evaluateVariableExpressionBase(variable: Variable, contextEntity?: any): number {
     const expr = variable.valueExpression?.trim();
     if (!expr) return NaN;
-    const varId = variable.id;
-    const prevOverride = variableExpressionRuntimeOverrides.get(varId);
-    variableExpressionRuntimeOverrides.delete(varId);
+    const prevOverride = variableExpressionRuntimeOverrides.get(variable);
+    variableExpressionRuntimeOverrides.delete(variable);
     try {
-        return evaluateExpression(expr);
+        return evaluateExpression(expr, contextEntity);
     } finally {
         if (prevOverride) {
-            variableExpressionRuntimeOverrides.set(varId, prevOverride);
+            variableExpressionRuntimeOverrides.set(variable, prevOverride);
         }
     }
 }
 
-function syncVariableExpressionRuntimeOverride(variable: Variable): void {
-    if (!variable.id) return;
+function syncVariableExpressionRuntimeOverride(variable: Variable, contextEntity?: any): void {
     if (!variable.valueExpression?.trim()) {
-        variableExpressionRuntimeOverrides.delete(variable.id);
+        variableExpressionRuntimeOverrides.delete(variable);
         return;
     }
-    const baseResult = evaluateVariableExpressionBase(variable);
+    const baseResult = evaluateVariableExpressionBase(variable, contextEntity);
     if (isNaN(baseResult)) {
-        variableExpressionRuntimeOverrides.set(variable.id, getVariableRuntimeOverrideValue(variable));
+        variableExpressionRuntimeOverrides.set(variable, getVariableRuntimeOverrideValue(variable));
         return;
     }
     if (variable.varType === 'boolean') {
         const current = !!(variable.boolValue ?? variable.isTrue ?? false);
         if (current === !!baseResult) {
-            variableExpressionRuntimeOverrides.delete(variable.id);
+            variableExpressionRuntimeOverrides.delete(variable);
         } else {
-            variableExpressionRuntimeOverrides.set(variable.id, { kind: 'boolean', value: current });
+            variableExpressionRuntimeOverrides.set(variable, { kind: 'boolean', value: current });
         }
         return;
     }
@@ -2494,17 +3722,17 @@ function syncVariableExpressionRuntimeOverride(variable: Variable): void {
         const current = variable.stringValue ?? '';
         const base = String(baseResult);
         if (current === base) {
-            variableExpressionRuntimeOverrides.delete(variable.id);
+            variableExpressionRuntimeOverrides.delete(variable);
         } else {
-            variableExpressionRuntimeOverrides.set(variable.id, { kind: 'string', value: current });
+            variableExpressionRuntimeOverrides.set(variable, { kind: 'string', value: current });
         }
         return;
     }
     const current = variable.numValue ?? 0;
     if (current === baseResult) {
-        variableExpressionRuntimeOverrides.delete(variable.id);
+        variableExpressionRuntimeOverrides.delete(variable);
     } else {
-        variableExpressionRuntimeOverrides.set(variable.id, { kind: 'number', value: current });
+        variableExpressionRuntimeOverrides.set(variable, { kind: 'number', value: current });
     }
 }
 
@@ -2513,49 +3741,175 @@ function syncVariableExpressionRuntimeOverride(variable: Variable): void {
  * If the value is a string containing {/var_name/} patterns, evaluate it.
  * Otherwise return the value as-is.
  */
-export function resolveValue(value: any): any {
-    if (typeof value === 'string' && /\{\/[^/]+\/\}/.test(value)) {
-        const result = evaluateExpression(value);
-        return isNaN(result) ? value : result;
+export function resolveValue(value: any, contextEntity?: any): any {
+    if (typeof value === 'string') {
+        const normalized = normalizeAltVariableRefSyntax(value);
+        if (/\{\/[^/]+\/\}/.test(normalized) || /&\/[^/]+\/&/.test(normalized)) {
+            const result = evaluateExpression(normalized, contextEntity);
+            return isNaN(result) ? value : result;
+        }
     }
     return value;
+}
+
+const gradientExpressionPrefix = '@iccGradient:';
+const gradientTypes = new Set<string>([
+    'linear-gradient',
+    'repeating-linear-gradient',
+    'radial-gradient',
+    'repeating-radial-gradient',
+    'conic-gradient',
+    'repeating-conic-gradient'
+]);
+
+type GradientExpressionMode = 'value' | 'expr';
+type GradientExpressionPart = {
+    mode?: GradientExpressionMode,
+    value?: string
+};
+type GradientExpressionPayload = {
+    type?: GradientExpressionPart,
+    params?: GradientExpressionPart
+};
+
+function normalizeGradientType(typeValue?: string): string {
+    const normalized = String(typeValue ?? '').trim().toLowerCase();
+    if (gradientTypes.has(normalized)) return normalized;
+    return 'linear-gradient';
+}
+
+function composeGradientValue(typeValue?: string, paramsValue?: string): string {
+    return `${normalizeGradientType(typeValue)}(${String(paramsValue ?? '').trim()})`;
+}
+
+function decodeGradientExpressionPayload(rawExpr?: string): GradientExpressionPayload | null {
+    if (typeof rawExpr !== 'string' || !rawExpr.startsWith(gradientExpressionPrefix)) return null;
+    const encodedPayload = rawExpr.slice(gradientExpressionPrefix.length);
+    if (!encodedPayload) return null;
+    try {
+        const parsed = JSON.parse(decodeURIComponent(encodedPayload));
+        if (!parsed || typeof parsed !== 'object') return null;
+        return parsed as GradientExpressionPayload;
+    } catch {
+        return null;
+    }
+}
+
+function encodeGradientExpressionPayload(payload: GradientExpressionPayload): string {
+    try {
+        return `${gradientExpressionPrefix}${encodeURIComponent(JSON.stringify(payload))}`;
+    } catch {
+        return '';
+    }
+}
+
+function resolveGradientExpressionPart(part: GradientExpressionPart | undefined, resolvedContext: any, fallback = ''): string {
+    if (!part || typeof part !== 'object') return fallback;
+    const mode: GradientExpressionMode = part.mode === 'expr' ? 'expr' : 'value';
+    const rawValue = String(part.value ?? '');
+    if (mode === 'value') return rawValue;
+
+    const expr = normalizeAltVariableRefSyntax(rawValue);
+    if (!expr.trim()) return fallback;
+    const directVarRef = expr.trim().match(/^\{\/([^/]+)\/\}$/) ?? expr.trim().match(/^&\/([^/]+)\/&$/);
+    if (directVarRef) {
+        const lookup = getScopedVariableLookup(directVarRef[1], resolvedContext);
+        if (lookup) {
+            const variableValue = getResolvedVariableValue(lookup, resolvedContext);
+            if (typeof variableValue === 'string') return variableValue;
+            if (typeof variableValue === 'number' || typeof variableValue === 'boolean') return String(variableValue);
+        }
+    }
+    const numericResult = evaluateExpression(expr, resolvedContext);
+    if (!isNaN(numericResult)) return String(numericResult);
+    return fallback;
 }
 
 /**
  * Resolve a field value from an entity, checking varExpressions first.
  * If the entity has varExpressions[field] set, evaluate it; otherwise return the fallback value.
  */
-export function resolveField(entity: any, field: string, fallback: any = 0): any {
-    if (entity.varExpressions && entity.varExpressions[field]) {
-        const expr = entity.varExpressions[field];
-        if (typeof expr === 'string' && typeof fallback === 'string') {
-            const directVarRef = expr.trim().match(/^\{\/([^/]+)\/\}$/);
+export function resolveField(entity: any, field: string, fallback: any = 0, contextEntity?: any): any {
+    const rawEntity = (entity && typeof entity === 'object')
+        ? ((entity as any)[RAW_EXPRESSION_PROXY] ?? entity)
+        : entity;
+    const resolvedContext = contextEntity ?? rawEntity;
+    const hasExpression = !!(rawEntity && rawEntity.varExpressions && rawEntity.varExpressions[field]);
+    // For expression-backed fields, avoid reading through expression proxies first.
+    // Nested objects (for example requirement scripts) may be proxied without owner context,
+    // so we evaluate from the raw object and explicit context.
+    let resolvedValue = hasExpression
+        ? (rawEntity?.[field] ?? fallback)
+        : (entity?.[field] ?? fallback);
+    let usedDirectStringRef = false;
+    if (hasExpression) {
+        const rawExpr = rawEntity.varExpressions[field];
+        const gradientPayload = decodeGradientExpressionPayload(rawExpr);
+        const expr = typeof rawExpr === 'string' ? normalizeAltVariableRefSyntax(rawExpr) : rawExpr;
+        if (gradientPayload) {
+            const gradientType = resolveGradientExpressionPart(gradientPayload.type, resolvedContext, 'linear-gradient');
+            const gradientParams = resolveGradientExpressionPart(gradientPayload.params, resolvedContext, '');
+            resolvedValue = composeGradientValue(gradientType, gradientParams);
+            usedDirectStringRef = true;
+        }
+        if (typeof expr === 'string') {
+            const directVarRef = expr.trim().match(/^\{\/([^/]+)\/\}$/) ?? expr.trim().match(/^&\/([^/]+)\/&$/);
             if (directVarRef) {
-                const variable = variableMap.get(directVarRef[1]);
-                if (variable) {
+                const lookup = getScopedVariableLookup(directVarRef[1], resolvedContext);
+                if (lookup) {
+                    const expectsStringField =
+                        typeof fallback === 'string'
+                        || typeof fallback === 'undefined'
+                        || field.endsWith('SavedImageId');
+                    const resolvedVariableValue = getResolvedVariableValue(lookup, resolvedContext);
                     // Preserve direct string variable refs for string-style fields (e.g. colors/fonts).
                     // Numeric variables should continue through numeric evaluation so select index mapping works.
-                    if (variable.varType === 'string') return variable.stringValue ?? fallback;
+                    if (typeof resolvedVariableValue === 'string' && expectsStringField) {
+                        resolvedValue = resolvedVariableValue ?? (typeof fallback === 'string' ? fallback : '');
+                        usedDirectStringRef = true;
+                    }
                 }
             }
         }
-        const result = evaluateExpression(expr);
-        if (isNaN(result)) return fallback;
-        const mapped = mapSelectExpressionIndex(field, result, typeof fallback === 'string' ? fallback : undefined);
-        if (typeof mapped !== 'undefined') {
-            if (typeof fallback === 'boolean') return mapped !== '0';
-            if (typeof fallback === 'number') return Number(mapped);
-            return mapped;
+        if (!usedDirectStringRef) {
+            const result = evaluateExpression(expr, resolvedContext);
+            if (!isNaN(result)) {
+                const mapped = mapSelectExpressionIndex(field, result, typeof fallback === 'string' ? fallback : undefined);
+                if (typeof mapped !== 'undefined') {
+                    if (typeof fallback === 'boolean') resolvedValue = mapped !== '0';
+                    else if (typeof fallback === 'number') resolvedValue = Number(mapped);
+                    else resolvedValue = mapped;
+                } else if (typeof fallback === 'string') {
+                    // Many enum fields are stored as numeric strings (e.g. operators "1".."5").
+                    // Preserve string typing so downstream switch/case logic keeps matching.
+                    resolvedValue = String(result);
+                } else if (typeof fallback === 'boolean') {
+                    resolvedValue = !!result;
+                } else {
+                    resolvedValue = result;
+                }
+            } else {
+                resolvedValue = fallback;
+            }
         }
-        if (typeof fallback === 'string') {
-            // Many enum fields are stored as numeric strings (e.g. operators "1".."5").
-            // Preserve string typing so downstream switch/case logic keeps matching.
-            return String(result);
-        }
-        if (typeof fallback === 'boolean') return !!result;
-        return result;
     }
-    return entity[field] ?? fallback;
+
+    // Image fields can optionally reference the shared saved-image registry by id.
+    const isSavedImageMetaField = field.endsWith('UseSavedImage') || field.endsWith('SavedImageId');
+    if (!isSavedImageMetaField && field.toLowerCase().includes('image')) {
+        const useSavedImageKey = `${field}UseSavedImage`;
+        const useSavedImage = !!resolveField(entity, useSavedImageKey, entity[useSavedImageKey] ?? false, resolvedContext);
+        if (useSavedImage) {
+            const savedImageIdKey = `${field}SavedImageId`;
+            const savedImageIdRaw = resolveField(entity, savedImageIdKey, entity[savedImageIdKey] ?? '', resolvedContext);
+            const savedImageId = String(savedImageIdRaw ?? '').trim();
+            if (!savedImageId) return '';
+            const savedImage = app.savedImages?.find((item) => item.id === savedImageId);
+            return savedImage?.image ?? '';
+        }
+    }
+
+    return resolvedValue;
 }
 
 /**
@@ -2568,7 +3922,7 @@ export function getResolvedEntity<T>(entity: T): T {
     if (!source.varExpressions || typeof source.varExpressions !== 'object') return entity;
     const resolved = { ...source };
     for (const field of Object.keys(source.varExpressions)) {
-        resolved[field] = resolveField(source, field, source[field]);
+        resolved[field] = resolveField(source, field, source[field], source);
     }
     return resolved as T;
 }
@@ -2582,14 +3936,38 @@ export function getResolvedEntity<T>(entity: T): T {
  */
 export function getResolvedStyling<T>(ownerEntity: any, styling: T): T {
     if (!styling || typeof styling !== 'object') return styling;
-    let resolved = getResolvedEntity(styling) as any;
-    if (!ownerEntity || typeof ownerEntity !== 'object') return resolved as T;
-    if (!ownerEntity.varExpressions || typeof ownerEntity.varExpressions !== 'object') return resolved as T;
     // Clone so we don't mutate shared styling objects.
-    resolved = { ...resolved };
-    for (const field of Object.keys(ownerEntity.varExpressions)) {
-        resolved[field] = resolveField(ownerEntity, field, resolved[field]);
+    let resolved = { ...(getResolvedEntity(styling) as any) };
+    if (ownerEntity && typeof ownerEntity === 'object' && ownerEntity.varExpressions && typeof ownerEntity.varExpressions === 'object') {
+        for (const field of Object.keys(ownerEntity.varExpressions)) {
+            resolved[field] = resolveField(ownerEntity, field, resolved[field], ownerEntity);
+        }
     }
+
+    const imageFields = new Set<string>();
+    const collectImageField = (key: string) => {
+        if (typeof key !== 'string' || !key.toLowerCase().includes('image')) return;
+        if (key.endsWith('UseSavedImage')) {
+            imageFields.add(key.substring(0, key.length - 'UseSavedImage'.length));
+            return;
+        }
+        if (key.endsWith('SavedImageId')) {
+            imageFields.add(key.substring(0, key.length - 'SavedImageId'.length));
+            return;
+        }
+        imageFields.add(key);
+    };
+
+    for (const key of Object.keys(resolved)) collectImageField(key);
+    if (resolved.varExpressions && typeof resolved.varExpressions === 'object') {
+        for (const key of Object.keys(resolved.varExpressions)) collectImageField(key);
+    }
+
+    for (const field of imageFields) {
+        if (!field) continue;
+        resolved[field] = resolveField(resolved, field, resolved[field], ownerEntity ?? resolved);
+    }
+
     return resolved as T;
 }
 
@@ -2598,18 +3976,26 @@ const expressionProxyCache = new WeakMap<object, any>();
 const expressionStylingProxyCache = new WeakMap<object, WeakMap<object, any>>();
 
 function getResolvedProxyField(target: any, field: string, rawValue: any, ownerEntity?: any) {
+    const isImageField = field.toLowerCase().includes('image') && !field.endsWith('UseSavedImage') && !field.endsWith('SavedImageId');
+
     // Nested styling proxy: allow both styling.varExpressions and owner.varExpressions to override.
     if (ownerEntity && target && typeof target === 'object') {
         if (target.varExpressions && Object.prototype.hasOwnProperty.call(target.varExpressions, field)) {
-            return resolveField(target, field, rawValue);
+            return resolveField(target, field, rawValue, ownerEntity);
         }
         if (ownerEntity.varExpressions && Object.prototype.hasOwnProperty.call(ownerEntity.varExpressions, field)) {
-            return resolveField(ownerEntity, field, rawValue);
+            return resolveField(ownerEntity, field, rawValue, ownerEntity);
+        }
+        if (isImageField) {
+            return resolveField(target, field, rawValue, ownerEntity);
         }
         return rawValue;
     }
     if (target && typeof target === 'object' && target.varExpressions && Object.prototype.hasOwnProperty.call(target.varExpressions, field)) {
-        return resolveField(target, field, rawValue);
+        return resolveField(target, field, rawValue, target);
+    }
+    if (isImageField && target && typeof target === 'object') {
+        return resolveField(target, field, rawValue, target);
     }
     return rawValue;
 }
@@ -2714,7 +4100,21 @@ export function resolveVarExpressions(entity: any): void {
     if (!entity.varExpressions) return;
     for (const [field, expr] of Object.entries(entity.varExpressions)) {
         if (typeof expr === 'string' && expr.trim()) {
-            const result = evaluateExpression(expr);
+            const normalizedExpr = normalizeAltVariableRefSyntax(expr);
+            const directVarRef = normalizedExpr.trim().match(/^\{\/([^/]+)\/\}$/) ?? normalizedExpr.trim().match(/^&\/([^/]+)\/&$/);
+            if (directVarRef) {
+                const variable = getScopedVariable(directVarRef[1], entity);
+                const currentValue = entity[field];
+                const expectsString =
+                    typeof currentValue === 'string'
+                    || typeof currentValue === 'undefined'
+                    || field.endsWith('SavedImageId');
+                if (variable?.varType === 'string' && expectsString) {
+                    entity[field] = variable.stringValue ?? '';
+                    continue;
+                }
+            }
+            const result = evaluateExpression(normalizedExpr, entity);
             if (!isNaN(result)) {
                 entity[field] = result;
             }
@@ -2725,14 +4125,19 @@ export function resolveVarExpressions(entity: any): void {
 /**
  * Check all requirement scripts (single + array) for an entity. All must pass.
  */
-export function checkAllScriptRequirements(entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] }, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
+export function checkAllScriptRequirements(
+    entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] },
+    actMap: SvelteMap<string, ActivatedMap> = activatedMap,
+    contextEntity?: any
+): boolean {
     entity = getExpressionProxy(entity);
+    const reqContext = typeof contextEntity === 'undefined' ? entity : getExpressionProxy(contextEntity);
     if (entity.requirementScript) {
-        if (!checkScriptRequirement(entity.requirementScript, actMap)) return false;
+        if (!checkScriptRequirement(entity.requirementScript, actMap, reqContext)) return false;
     }
     if (entity.requirementScripts) {
         for (const rs of entity.requirementScripts) {
-            if (!checkScriptRequirement(rs, actMap)) return false;
+            if (!checkScriptRequirement(rs, actMap, reqContext)) return false;
         }
     }
     return true;
@@ -2774,10 +4179,17 @@ function getScorePriorityValue(score: Score): number {
     return 0;
 }
 
-export function checkScoreRequirementsAndScripts(score: Score, actMap: SvelteMap<string, ActivatedMap> = activatedMap): boolean {
+export function checkScoreRequirementsAndScripts(score: Score, actMap: SvelteMap<string, ActivatedMap> = activatedMap, contextEntity?: any): boolean {
     const resolvedScore = getExpressionProxy(score) as Score;
     const requireds = Array.isArray((resolvedScore as any).requireds) ? (resolvedScore as any).requireds : [];
-    return checkRequirements(requireds, actMap) && checkAllScriptRequirements(resolvedScore, actMap);
+    if (!checkRequirements(requireds, actMap)) return false;
+    if (resolvedScore.requirementScript && !checkScriptRequirement(resolvedScore.requirementScript, actMap, contextEntity)) return false;
+    if (resolvedScore.requirementScripts) {
+        for (const script of resolvedScore.requirementScripts) {
+            if (!checkScriptRequirement(script, actMap, contextEntity)) return false;
+        }
+    }
+    return true;
 }
 
 function getWinningScoreSet(localChoice: Choice | SelectableAddon, actMap: SvelteMap<string, ActivatedMap> = activatedMap): Set<Score> {
@@ -2801,7 +4213,7 @@ function getWinningScoreSet(localChoice: Choice | SelectableAddon, actMap: Svelt
         const group = priorityGroups.get(orderedPriorities[i]) || [];
         if (group.length === 0) continue;
 
-        const allPass = group.every(score => checkScoreRequirementsAndScripts(score, actMap));
+        const allPass = group.every(score => checkScoreRequirementsAndScripts(score, actMap, localChoice));
         if (!allPass) continue;
 
         for (let j = 0; j < group.length; j++) {
@@ -2834,20 +4246,39 @@ export function checkDynamicRequirements() {
 }
 
 function _runDynamicCheck() {
+    const hasDynamicScriptRequirements = (entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] }) => {
+        const singleScript = entity.requirementScript;
+        if (singleScript) {
+            const isDynamic = !!resolveField(singleScript, 'isDynamic', singleScript.isDynamic ?? false, entity);
+            const script = String(resolveField(singleScript, 'script', singleScript.script ?? '', entity) ?? '');
+            if (isDynamic && script.trim()) return true;
+        }
+        return !!entity.requirementScripts?.some((rs) => {
+            const isDynamic = !!resolveField(rs, 'isDynamic', rs?.isDynamic ?? false, entity);
+            const script = String(resolveField(rs, 'script', rs?.script ?? '', entity) ?? '');
+            return !!(isDynamic && script.trim());
+        });
+    };
+
     for (const row of getExpressionProxy(app.rows)) {
         for (const choice of row.objects) {
-            if (!choice.isActive) continue;
-            // Check single requirementScript
-            let hasDynamic = !!(choice.requirementScript?.isDynamic && choice.requirementScript.script?.trim());
-            // Check requirementScripts array
-            if (!hasDynamic && choice.requirementScripts) {
-                hasDynamic = choice.requirementScripts.some(rs => !!(rs.isDynamic && rs.script?.trim()));
+            if (choice.isActive && hasDynamicScriptRequirements(choice)) {
+                const passed = checkAllScriptRequirements(choice);
+                if (!passed) {
+                    // Auto-deselect: use activateObject to properly toggle off
+                    activateObject(choice, row, false, { linkedObjects: [] });
+                }
             }
-            if (!hasDynamic) continue;
-            const passed = checkAllScriptRequirements(choice);
-            if (!passed) {
-                // Auto-deselect: use activateObject to properly toggle off
-                activateObject(choice, row, false, { linkedObjects: [] });
+
+            for (const addon of choice.addons ?? []) {
+                const selectableAddon = addon as SelectableAddon;
+                if (!selectableAddon.isSelectable || !selectableAddon.isActive) continue;
+                if (!hasDynamicScriptRequirements(selectableAddon)) continue;
+
+                const addonPassed = checkAllScriptRequirements(selectableAddon, activatedMap, choice);
+                if (!addonPassed) {
+                    activateObject(selectableAddon, row, false, { linkedObjects: [] });
+                }
             }
         }
     }
@@ -2856,17 +4287,17 @@ function _runDynamicCheck() {
 /**
  * Apply a variable modification to a variable
  */
-export function applyVariableModification(variable: Variable, mod: VariableModification): void {
+export function applyVariableModification(variable: Variable, mod: VariableModification, contextEntity?: any): void {
     // For expression-backed variables, arithmetic/set/random modifications should apply to the
     // *current evaluated expression result* (using current modified dependency values), not the
     // last stored stale value.
-    if (variable.valueExpression?.trim() && !variableExpressionRuntimeOverrides.has(variable.id)) {
-        const currentExprValue = evaluateVariableExpressionBase(variable);
+    if (variable.valueExpression?.trim() && !variableExpressionRuntimeOverrides.has(variable)) {
+        const currentExprValue = evaluateVariableExpressionBase(variable, contextEntity);
         if (!isNaN(currentExprValue)) {
             applyVariableExpressionResult(variable, currentExprValue);
         }
     }
-    const resolvedValue = resolveValue(mod.value);
+    const resolvedValue = resolveValue(mod.value, contextEntity);
     const getBoolAsNumber = () => (variable.boolValue ?? variable.isTrue ?? false) ? 1 : 0;
     const setBoolValue = (value: boolean) => {
         variable.boolValue = value;
@@ -2890,6 +4321,8 @@ export function applyVariableModification(variable: Variable, mod: VariableModif
             if (variable.varType === 'int' || variable.varType === 'float') {
                 variable.numValue = (variable.numValue ?? 0) + Number(resolvedValue ?? 0);
                 if (variable.varType === 'int') variable.numValue = Math.floor(variable.numValue);
+            } else if (variable.varType === 'string') {
+                variable.stringValue = `${variable.stringValue ?? ''}${String(resolvedValue ?? '')}`;
             } else if (variable.varType === 'boolean') {
                 setBoolFromNumeric(getBoolAsNumber() + Number(resolvedValue ?? 0));
             }
@@ -2898,6 +4331,12 @@ export function applyVariableModification(variable: Variable, mod: VariableModif
             if (variable.varType === 'int' || variable.varType === 'float') {
                 variable.numValue = (variable.numValue ?? 0) - Number(resolvedValue ?? 0);
                 if (variable.varType === 'int') variable.numValue = Math.floor(variable.numValue);
+            } else if (variable.varType === 'string') {
+                const current = String(variable.stringValue ?? '');
+                const removeCount = String(resolvedValue ?? '').length;
+                variable.stringValue = removeCount <= 0
+                    ? current
+                    : current.slice(0, Math.max(0, current.length - removeCount));
             } else if (variable.varType === 'boolean') {
                 setBoolFromNumeric(getBoolAsNumber() - Number(resolvedValue ?? 0));
             }
@@ -2952,17 +4391,13 @@ export function applyVariableModification(variable: Variable, mod: VariableModif
     }
     // If this variable's base value is expression-driven, keep a runtime override so
     // variable modifications stack on top instead of being hidden by re-evaluation.
-    syncVariableExpressionRuntimeOverride(variable);
+    syncVariableExpressionRuntimeOverride(variable, contextEntity);
 }
 
 function setTempScoreDelta(tmpScores: TempScore | undefined, pointId: string, delta: number) {
     if (!tmpScores || delta === 0) return;
     const current = tmpScores.get(pointId) ?? 0;
     tmpScores.set(pointId, current + delta);
-}
-
-function resolveBatchField<T>(mod: BatchVariableModification, field: string, fallback: T): T {
-    return resolveField(mod as any, field, fallback) as T;
 }
 
 function getBatchRandomNumericValue(minValue: number, maxValue: number, allowFloat: boolean) {
@@ -2982,27 +4417,28 @@ function getBatchRandomNumericValue(minValue: number, maxValue: number, allowFlo
 function resolveBatchModificationValue(
     mod: BatchVariableModification,
     variable?: Variable,
-    point?: PointType
+    point?: PointType,
+    contextEntity?: any
 ): number | string {
-    if (resolveBatchField(mod, 'randomIsOn', mod.randomIsOn ?? false)) {
+    if (resolveField(mod as any, 'randomIsOn', mod.randomIsOn ?? false, contextEntity)) {
         if (variable?.varType === 'string') {
             const values = (mod.randomValues ?? []).filter((value) => value !== '');
             if (values.length === 0) return String(mod.value ?? '');
             const index = Math.floor(Math.random() * values.length);
             return values[index];
         }
-        const minValue = Number(resolveBatchField(mod, 'randomMin', mod.randomMin ?? 0));
-        const maxValue = Number(resolveBatchField(mod, 'randomMax', mod.randomMax ?? minValue));
+        const minValue = Number(resolveField(mod as any, 'randomMin', mod.randomMin ?? 0, contextEntity));
+        const maxValue = Number(resolveField(mod as any, 'randomMax', mod.randomMax ?? minValue, contextEntity));
         const allowFloat = point?.allowFloat || variable?.varType === 'float';
         return getBatchRandomNumericValue(minValue, maxValue, !!allowFloat);
     }
     const fallbackValue = typeof mod.value !== 'undefined' ? mod.value : variable?.varType === 'string' ? '' : 0;
-    return resolveBatchField(mod, 'value', fallbackValue);
+    return resolveField(mod as any, 'value', fallbackValue, contextEntity);
 }
 
-function applyPointTypeBatchModification(point: PointType, mod: BatchVariableModification, tmpScores?: TempScore): boolean {
+function applyPointTypeBatchModification(point: PointType, mod: BatchVariableModification, tmpScores?: TempScore, contextEntity?: any): boolean {
     const oldValue = point.startingSum ?? 0;
-    const resolvedValue = Number(resolveBatchModificationValue(mod, undefined, point) ?? 0);
+    const resolvedValue = Number(resolveBatchModificationValue(mod, undefined, point, contextEntity) ?? 0);
     if (!Number.isFinite(resolvedValue)) return false;
 
     let nextValue = oldValue;
@@ -3037,42 +4473,149 @@ function applyPointTypeBatchModification(point: PointType, mod: BatchVariableMod
     return true;
 }
 
-function applySingleBatchModification(mod: BatchVariableModification, tmpScores?: TempScore): boolean {
-    if (!mod.targetId) return false;
+type SingleBatchApplyResult = {
+    applied: boolean,
+    adjustedTrackedBaseline: boolean
+};
+
+function snapshotToNumber(snapshot: VariableRuntimeOverrideValue): number {
+    if (snapshot.kind === 'number') return snapshot.value;
+    if (snapshot.kind === 'boolean') return snapshot.value ? 1 : 0;
+    const parsed = Number(snapshot.value ?? 0);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function coerceValueToBoolean(value: unknown): boolean {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return Number.isFinite(value) && value !== 0;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (normalized === 'true') return true;
+        if (normalized === 'false' || normalized === '') return false;
+        const parsed = Number(normalized);
+        return Number.isFinite(parsed) && parsed !== 0;
+    }
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) && parsed !== 0;
+}
+
+function applyBatchModificationToTrackedVariableBaseline(
+    mod: BatchVariableModification,
+    lookup: ScopedVariableLookup,
+    contextEntity?: any
+): boolean {
+    const snapshot = variableModificationBaseValues.get(lookup.key);
+    if (!snapshot) return false;
+
+    const variable = lookup.variable;
+    const resolvedValue = resolveBatchModificationValue(mod, variable, undefined, contextEntity);
+    const operation: VariableModification['operation'] =
+        variable.varType === 'string'
+            ? (mod.operation === 'add' || mod.operation === 'subtract' || mod.operation === 'set' ? mod.operation : 'set')
+            : mod.operation;
+
+    if (variable.varType === 'string') {
+        const current = snapshot.kind === 'string' ? snapshot.value : String(snapshotToNumber(snapshot));
+        let next = current;
+        if (operation === 'add') {
+            next = `${current}${String(resolvedValue ?? '')}`;
+        } else if (operation === 'subtract') {
+            const removeCount = String(resolvedValue ?? '').length;
+            next = removeCount <= 0 ? current : current.slice(0, Math.max(0, current.length - removeCount));
+        } else {
+            next = String(resolvedValue ?? '');
+        }
+        variableModificationBaseValues.set(lookup.key, { kind: 'string', value: next });
+        return true;
+    }
+
+    if (variable.varType === 'boolean') {
+        let current = snapshotToNumber(snapshot);
+        if (operation === 'add') {
+            current += Number(resolvedValue ?? 0);
+        } else if (operation === 'subtract') {
+            current -= Number(resolvedValue ?? 0);
+        } else if (operation === 'multiply') {
+            current *= Number(resolvedValue ?? 1);
+        } else if (operation === 'divide') {
+            const divisor = Number(resolvedValue ?? 1);
+            if (divisor !== 0) current /= divisor;
+        } else {
+            variableModificationBaseValues.set(lookup.key, { kind: 'boolean', value: coerceValueToBoolean(resolvedValue) });
+            return true;
+        }
+        variableModificationBaseValues.set(lookup.key, { kind: 'boolean', value: Number.isFinite(current) && current !== 0 });
+        return true;
+    }
+
+    let nextValue = snapshotToNumber(snapshot);
+    if (operation === 'add') {
+        nextValue += Number(resolvedValue ?? 0);
+    } else if (operation === 'subtract') {
+        nextValue -= Number(resolvedValue ?? 0);
+    } else if (operation === 'multiply') {
+        nextValue *= Number(resolvedValue ?? 1);
+    } else if (operation === 'divide') {
+        const divisor = Number(resolvedValue ?? 1);
+        if (divisor !== 0) nextValue /= divisor;
+    } else {
+        nextValue = Number(resolvedValue ?? 0);
+    }
+    if (!Number.isFinite(nextValue)) nextValue = 0;
+    if (variable.varType === 'int') nextValue = Math.floor(nextValue);
+
+    variableModificationBaseValues.set(lookup.key, { kind: 'number', value: nextValue });
+    return true;
+}
+
+function applySingleBatchModification(mod: BatchVariableModification, tmpScores?: TempScore, contextEntity?: any): SingleBatchApplyResult {
+    if (!mod.targetId) return { applied: false, adjustedTrackedBaseline: false };
 
     if (mod.targetType === 'point') {
         const point = pointTypeMap.get(mod.targetId);
-        if (!point) return false;
-        return applyPointTypeBatchModification(point, mod, tmpScores);
+        if (!point) return { applied: false, adjustedTrackedBaseline: false };
+        return { applied: applyPointTypeBatchModification(point, mod, tmpScores, contextEntity), adjustedTrackedBaseline: false };
     }
 
-    const variable = variableMap.get(mod.targetId);
-    if (!variable) return false;
+    const variableLookup = getScopedVariableLookup(mod.targetId, contextEntity);
+    if (!variableLookup) return { applied: false, adjustedTrackedBaseline: false };
+    const variable = variableLookup.variable;
 
-    const resolvedValue = resolveBatchModificationValue(mod, variable);
-    const operation: VariableModification['operation'] = variable.varType === 'string' ? 'set' : mod.operation;
+    if (applyBatchModificationToTrackedVariableBaseline(mod, variableLookup, contextEntity)) {
+        return { applied: true, adjustedTrackedBaseline: true };
+    }
+
+    const resolvedValue = resolveBatchModificationValue(mod, variable, undefined, contextEntity);
+    const operation: VariableModification['operation'] =
+        variable.varType === 'string'
+            ? (mod.operation === 'add' || mod.operation === 'subtract' || mod.operation === 'set' ? mod.operation : 'set')
+            : mod.operation;
     applyVariableModification(variable, {
         variableId: variable.id,
         operation,
         value: resolvedValue
-    });
-    return true;
+    }, contextEntity);
+    return { applied: true, adjustedTrackedBaseline: false };
 }
 
 function getBatchGroupsInApplyOrder(
     batchIds: string[] | undefined,
     randomIsOn?: boolean,
-    randomCount?: number
-): BatchVariableModificationGroup[] {
-    if (!batchIds || batchIds.length === 0 || !app.batchVariableModifications || app.batchVariableModifications.length === 0) {
+    randomCount?: number,
+    contextEntity?: any
+): ResolvedBatchGroup[] {
+    if (!batchIds || batchIds.length === 0) {
         return [];
     }
+    // Batch IDs can come from local row/global groups, but variable resolution inside the
+    // batch should always prioritize the caller scope (choice/addon -> row -> global).
+    const resolvedContext = contextEntity;
 
     if (!randomIsOn) {
-        const groups: BatchVariableModificationGroup[] = [];
+        const groups: ResolvedBatchGroup[] = [];
         for (let i = 0; i < batchIds.length; i++) {
-            const group = app.batchVariableModifications.find((item) => item.id === batchIds[i]);
-            if (group) groups.push(group);
+            const lookup = getScopedBatchGroupLookup(batchIds[i], contextEntity);
+            if (lookup?.group) groups.push({ group: lookup.group, contextEntity: resolvedContext });
         }
         return groups;
     }
@@ -3085,40 +4628,234 @@ function getBatchGroupsInApplyOrder(
         chosenIndexes.add(Math.floor(Math.random() * batchIds.length));
     }
 
-    const groups: BatchVariableModificationGroup[] = [];
+    const groups: ResolvedBatchGroup[] = [];
     for (let i = 0; i < batchIds.length; i++) {
         if (!chosenIndexes.has(i)) continue;
-        const group = app.batchVariableModifications.find((item) => item.id === batchIds[i]);
-        if (group) groups.push(group);
+        const lookup = getScopedBatchGroupLookup(batchIds[i], contextEntity);
+        if (lookup?.group) groups.push({ group: lookup.group, contextEntity: resolvedContext });
     }
     return groups;
+}
+
+type ApplyBatchModificationListOptions = {
+    allowDelay?: boolean
+};
+
+function cloneBatchVariableModificationGroup(group: BatchVariableModificationGroup): BatchVariableModificationGroup {
+    return {
+        id: group.id,
+        category: group.category,
+        delayMs: group.delayMs,
+        modifications: Array.isArray(group.modifications)
+            ? group.modifications.map((mod) => ({
+                ...mod,
+                randomValues: Array.isArray(mod.randomValues) ? [...mod.randomValues] : mod.randomValues,
+                varExpressions: mod.varExpressions ? { ...mod.varExpressions } : mod.varExpressions
+            }))
+            : []
+    };
+}
+
+function applyResolvedBatchGroup(group: BatchVariableModificationGroup, contextEntity?: any, tmpScores?: TempScore): boolean {
+    if (!group || !Array.isArray(group.modifications) || group.modifications.length === 0) return false;
+    let groupApplied = false;
+    let adjustedTrackedBaseline = false;
+    for (let i = 0; i < group.modifications.length; i++) {
+        const result = applySingleBatchModification(group.modifications[i], tmpScores, contextEntity);
+        if (result.applied) groupApplied = true;
+        if (result.adjustedTrackedBaseline) adjustedTrackedBaseline = true;
+    }
+    if (adjustedTrackedBaseline) recalculateVariableModificationsState();
+    return groupApplied;
+}
+
+function scheduleDelayedBatchGroupApplication(
+    resolvedGroup: ResolvedBatchGroup,
+    delayMs: number
+): void {
+    if (delayMs <= 0) return;
+
+    const pending: PendingBatchModificationTimer = {
+        group: cloneBatchVariableModificationGroup(resolvedGroup.group),
+        contextEntity: resolvedGroup.contextEntity,
+        applyAt: Date.now() + delayMs,
+        sequence: nextPendingTimerSequence(),
+        timerId: 0
+    };
+
+    pending.timerId = window.setTimeout(() => {
+        const index = pendingBatchModificationTimers.indexOf(pending);
+        if (index !== -1) pendingBatchModificationTimers.splice(index, 1);
+        applyResolvedBatchGroup(pending.group, pending.contextEntity);
+        checkDynamicRequirements();
+    }, delayMs);
+
+    pendingBatchModificationTimers.push(pending);
 }
 
 export function applyBatchModificationList(
     batchIds: string[] | undefined,
     randomIsOn?: boolean,
     randomCount?: number,
-    tmpScores?: TempScore
+    tmpScores?: TempScore,
+    contextEntity?: any,
+    options?: ApplyBatchModificationListOptions
 ): number {
-    const groups = getBatchGroupsInApplyOrder(batchIds, randomIsOn, randomCount);
+    const groups = getBatchGroupsInApplyOrder(batchIds, randomIsOn, randomCount, contextEntity);
     let appliedGroups = 0;
 
     for (let i = 0; i < groups.length; i++) {
         const group = groups[i];
-        let groupApplied = false;
-
-        for (let j = 0; j < group.modifications.length; j++) {
-            if (applySingleBatchModification(group.modifications[j], tmpScores)) {
-                groupApplied = true;
-            }
+        const delayMs = normalizeModificationDelayMs(group.group.delayMs);
+        if (options?.allowDelay && delayMs > 0) {
+            scheduleDelayedBatchGroupApplication(group, delayMs);
+            appliedGroups++;
+            continue;
         }
-
-        if (groupApplied) {
+        if (applyResolvedBatchGroup(group.group, group.contextEntity, tmpScores)) {
             appliedGroups++;
         }
     }
 
     return appliedGroups;
+}
+
+function getInverseVariableOperation(operation: VariableModification['operation']): VariableModification['operation'] | null {
+    switch (operation) {
+        case 'add':
+            return 'subtract';
+        case 'subtract':
+            return 'add';
+        case 'multiply':
+            return 'divide';
+        case 'divide':
+            return 'multiply';
+        default:
+            return null;
+    }
+}
+
+function applyInverseVariableModificationDefinition(mod: VariableModification, contextEntity?: any): boolean {
+    if (!mod?.variableId) return false;
+    const variable = getScopedVariable(mod.variableId, contextEntity);
+    if (!variable) return false;
+    const inverseOperation = getInverseVariableOperation(mod.operation);
+    if (!inverseOperation) return false;
+    applyVariableModification(variable, { ...mod, operation: inverseOperation }, contextEntity);
+    return true;
+}
+
+function applyInverseBatchVariableModification(mod: BatchVariableModification, contextEntity?: any): boolean {
+    if (!mod?.targetId || mod.targetType !== 'variable') return false;
+    if (resolveField(mod as any, 'randomIsOn', mod.randomIsOn ?? false, contextEntity)) return false;
+    const variable = getScopedVariable(mod.targetId, contextEntity);
+    if (!variable) return false;
+
+    const resolvedValue = resolveBatchModificationValue(mod, variable, undefined, contextEntity);
+    const inverseOperation = getInverseVariableOperation(mod.operation as VariableModification['operation']);
+    if (!inverseOperation) return false;
+
+    applyVariableModification(variable, {
+        variableId: variable.id,
+        operation: inverseOperation,
+        value: resolvedValue
+    }, contextEntity);
+    return true;
+}
+
+function unapplyLoadedBatchVariableModifications(
+    batchIds: string[] | undefined,
+    randomIsOn?: boolean,
+    randomCount?: number,
+    repeatCount: number = 1,
+    contextEntity?: any
+): void {
+    if (!batchIds || batchIds.length === 0) return;
+    if (repeatCount <= 0) return;
+    // Randomly-selected groups cannot be deterministically inverted from serialized runtime state.
+    if (randomIsOn) return;
+
+    const groups = getBatchGroupsInApplyOrder(batchIds, false, randomCount, contextEntity);
+    if (groups.length === 0) return;
+
+    for (let repeat = 0; repeat < repeatCount; repeat++) {
+        for (let i = groups.length - 1; i >= 0; i--) {
+            const group = groups[i];
+            for (let j = group.group.modifications.length - 1; j >= 0; j--) {
+                applyInverseBatchVariableModification(group.group.modifications[j], group.contextEntity);
+            }
+        }
+    }
+}
+
+function parseActivatedChoiceEntry(entry: string): { choice: Choice | SelectableAddon; multiple: number } | null {
+    if (!entry || entry.includes('/RP#') || entry.includes('/RB#')) return null;
+    const rawChoiceData = entry.split(/\/(IMG|WORD|RND|RS)#/)[0];
+    const parts = rawChoiceData.split('/ON#');
+    const id = parts[0]?.trim() ?? '';
+    if (id === '') return null;
+
+    const cMap = choiceMap.get(id);
+    if (!cMap) return null;
+
+    const parsedMultiple = Number.parseInt(parts[1] ?? '0', 10);
+    return {
+        choice: cMap.choice,
+        multiple: Number.isFinite(parsedMultiple) ? parsedMultiple : 0
+    };
+}
+
+function getActivatedChoiceApplyCount(localChoice: Choice | SelectableAddon, multiple: number): number {
+    if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
+        return Math.max(0, Math.abs(Math.trunc(multiple)));
+    }
+    return 1;
+}
+
+function unapplySerializedSelectionVariableEffects(activatedEntries: string[]): void {
+    if (!Array.isArray(activatedEntries) || activatedEntries.length === 0) return;
+
+    for (let i = 0; i < activatedEntries.length; i++) {
+        const parsed = parseActivatedChoiceEntry(activatedEntries[i]);
+        if (!parsed) continue;
+
+        const localChoice = parsed.choice;
+        const applyCount = getActivatedChoiceApplyCount(localChoice, parsed.multiple);
+        if (applyCount <= 0) continue;
+
+        if (Array.isArray(localChoice.variableModifications)) {
+            for (let j = localChoice.variableModifications.length - 1; j >= 0; j--) {
+                // Direct variable modifications apply once when the source transitions inactive -> active.
+                applyInverseVariableModificationDefinition(localChoice.variableModifications[j], localChoice);
+            }
+        }
+
+        // Batch modifications apply on each incremental selectable-multiple activation step.
+        unapplyLoadedBatchVariableModifications(
+            localChoice.batchModificationIds,
+            localChoice.batchModificationsRandomIsOn,
+            localChoice.batchModificationsRandomCount,
+            applyCount,
+            localChoice
+        );
+    }
+}
+
+function clearVariableModificationRuntimeState(resetValues: boolean): void {
+    clearPendingModificationTimers();
+    if (resetValues) {
+        for (const [variableKey, snapshot] of variableModificationBaseValues) {
+            const variable = getVariableFromScopedRuntimeKey(variableKey);
+            if (!variable) continue;
+            applyVariableSnapshotValue(variable, snapshot);
+        }
+    }
+    activeVariableModificationEvents.splice(0);
+    variableModificationBaseValues.clear();
+    variableExpressionRuntimeOverrides.clear();
+    if (resetValues) {
+        resolveVariableExpressionsInternal(false);
+    }
 }
 
 /**
@@ -3131,35 +4868,67 @@ export function resolveVariableExpressions(): void {
     resolveVariableExpressionsInternal(false);
 }
 
-function applyRandomVariableInit(): void {
-    for (const [, variable] of variableMap) {
-        // Expression-backed variables compute from their expression value, so random init does not apply.
-        if (variable.valueExpression && variable.valueExpression.trim() !== '') continue;
-        if (!variable.isRandomInit) continue;
-        if (variable.varType === 'int' || variable.varType === 'float') {
-            const resolvedVariable = getExpressionProxy(variable) as Variable;
-            let min = Number((resolvedVariable as any).randomMinValue ?? 0);
-            let max = Number((resolvedVariable as any).randomMaxValue ?? 100);
-            if (!Number.isFinite(min)) min = 0;
-            if (!Number.isFinite(max)) max = 100;
-            if (max < min) [min, max] = [max, min];
-            const rand = Math.random() * (max - min) + min;
-            variable.numValue = variable.varType === 'int' ? Math.floor(rand) : rand;
-        } else if (variable.varType === 'boolean') {
-            variable.boolValue = Math.random() < 0.5;
-            variable.isTrue = variable.boolValue;
-        } else if (variable.varType === 'string') {
-            const values = (variable.randomStringValues ?? [])
-                .map((value) => value.trim())
-                .filter((value) => value !== '');
-            if (values.length > 0) {
-                const index = Math.floor(Math.random() * values.length);
-                variable.stringValue = values[index];
-            } else if (typeof variable.stringValue === 'undefined') {
-                variable.stringValue = '';
+function applyRandomInitToVariable(variable: Variable, contextEntity?: any): void {
+    // Expression-backed variables compute from their expression value, so random init does not apply.
+    if (variable.valueExpression && variable.valueExpression.trim() !== '') return;
+    if (!variable.isRandomInit) return;
+
+    if (variable.varType === 'int' || variable.varType === 'float') {
+        const resolvedVariable = getExpressionProxy(variable, contextEntity) as Variable;
+        let min = Number((resolvedVariable as any).randomMinValue ?? 0);
+        let max = Number((resolvedVariable as any).randomMaxValue ?? 100);
+        if (!Number.isFinite(min)) min = 0;
+        if (!Number.isFinite(max)) max = 100;
+        if (max < min) [min, max] = [max, min];
+        const rand = Math.random() * (max - min) + min;
+        variable.numValue = variable.varType === 'int' ? Math.floor(rand) : rand;
+        return;
+    }
+
+    if (variable.varType === 'boolean') {
+        variable.boolValue = Math.random() < 0.5;
+        variable.isTrue = variable.boolValue;
+        return;
+    }
+
+    if (variable.varType === 'string') {
+        const values = (variable.randomStringValues ?? [])
+            .map((value) => value.trim())
+            .filter((value) => value !== '');
+        if (values.length > 0) {
+            const index = Math.floor(Math.random() * values.length);
+            variable.stringValue = values[index];
+        } else if (typeof variable.stringValue === 'undefined') {
+            variable.stringValue = '';
+        }
+    }
+}
+
+function forEachLocalVariable(callback: (variable: Variable, contextEntity: Row | Choice) => void): void {
+    const rows = [...app.rows, ...app.backpack];
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowVariables = getLocalVariables(row);
+        for (let j = 0; j < rowVariables.length; j++) {
+            callback(rowVariables[j], row);
+        }
+        for (let j = 0; j < row.objects.length; j++) {
+            const choice = row.objects[j];
+            const choiceVariables = getLocalVariables(choice);
+            for (let k = 0; k < choiceVariables.length; k++) {
+                callback(choiceVariables[k], choice);
             }
         }
     }
+}
+
+function applyRandomVariableInit(): void {
+    for (const [, variable] of variableMap) {
+        applyRandomInitToVariable(variable);
+    }
+    forEachLocalVariable((variable, contextEntity) => {
+        applyRandomInitToVariable(variable, contextEntity);
+    });
 }
 
 function getConfiguredPointInitialValue(point: PointType): number {
@@ -3199,7 +4968,7 @@ function resolveVariableExpressionsInternal(preserveRuntimeOverrides: boolean): 
     try {
         for (const variable of app.variables) {
             if (!variable.valueExpression?.trim()) continue;
-            if (preserveRuntimeOverrides && variableExpressionRuntimeOverrides.has(variable.id)) continue;
+            if (preserveRuntimeOverrides && variableExpressionRuntimeOverrides.has(variable)) continue;
             const result = evaluateExpression(variable.valueExpression);
             if (!isNaN(result)) {
                 if (variable.varType === 'boolean') {
@@ -3218,18 +4987,20 @@ function resolveVariableExpressionsInternal(preserveRuntimeOverrides: boolean): 
 }
 
 function recalculateVariableModificationsState(): void {
-    const affectedVariableIds = new Set<string>();
+    const affectedVariableKeys = new Set<string>();
     for (const event of activeVariableModificationEvents) {
         for (const mod of event.mods) {
-            if (mod.variableId) affectedVariableIds.add(mod.variableId);
+            if (!mod.variableId) continue;
+            const lookup = getScopedVariableLookup(mod.variableId, event.source);
+            if (lookup?.key) affectedVariableKeys.add(lookup.key);
         }
     }
     // Restore direct-modified variables back to their original baseline before replay.
     // Expression-backed variables are restored by expression resolution, not snapshots.
-    for (const [varId, snapshot] of Array.from(variableModificationBaseValues.entries())) {
-        const variable = variableMap.get(varId);
+    for (const [variableKey, snapshot] of Array.from(variableModificationBaseValues.entries())) {
+        const variable = getVariableFromScopedRuntimeKey(variableKey);
         if (!variable) {
-            variableModificationBaseValues.delete(varId);
+            variableModificationBaseValues.delete(variableKey);
             continue;
         }
         // Always restore normal-value variables to their captured baseline before replay.
@@ -3237,33 +5008,30 @@ function recalculateVariableModificationsState(): void {
         if (!variable.valueExpression?.trim()) {
             applyVariableSnapshotValue(variable, snapshot);
         }
-        if (!affectedVariableIds.has(varId)) {
-            variableModificationBaseValues.delete(varId);
+        if (!affectedVariableKeys.has(variableKey)) {
+            variableModificationBaseValues.delete(variableKey);
         }
     }
     // Recompute expression variables from their base expressions, clearing prior runtime overrides.
     resolveVariableExpressionsInternal(false);
-    const processedExpressionVariableMods: Array<{ variableId: string; mod: VariableModification }> = [];
+    const processedExpressionVariableMods: Array<{ variable: Variable; mod: VariableModification; source: Choice | SelectableAddon }> = [];
     const refreshExpressionVariablesPreservingProcessedExprMods = () => {
         // Recompute all expression variables from current dependency values...
         resolveVariableExpressionsInternal(false);
         // ...then re-apply previously processed direct mods on expression-backed variables.
         for (const item of processedExpressionVariableMods) {
-            const variable = variableMap.get(item.variableId);
-            if (typeof variable !== 'undefined') {
-                applyVariableModification(variable, item.mod);
-            }
+            applyVariableModification(item.variable, item.mod, item.source);
         }
     };
     // Replay all currently active variable-modification events in application order.
     for (const event of activeVariableModificationEvents) {
         for (const mod of event.mods) {
-            const variable = variableMap.get(mod.variableId);
+            const variable = getScopedVariable(mod.variableId, event.source);
             if (typeof variable !== 'undefined') {
                 const isExpressionBacked = !!variable.valueExpression?.trim();
-                applyVariableModification(variable, mod);
+                applyVariableModification(variable, mod, event.source);
                 if (isExpressionBacked) {
-                    processedExpressionVariableMods.push({ variableId: mod.variableId, mod });
+                    processedExpressionVariableMods.push({ variable, mod, source: event.source });
                 } else if (processedExpressionVariableMods.length > 0) {
                     // A non-expression variable changed; rebase any earlier expression-variable
                     // modifications against the new dependency state.
@@ -3299,32 +5067,138 @@ export function reverseVariableModification(variable: Variable, mod: VariableMod
     }
 }
 
-function processVariableModifications(choice: Choice | SelectableAddon, isDeselect: boolean): void {
-    if (!choice.variableModifications || choice.variableModifications.length === 0) return;
+function getVariableModificationSourceId(source: Choice | SelectableAddon | undefined): string {
+    const id = source?.id;
+    return typeof id === 'string' ? id : '';
+}
+
+function isSameVariableModificationSource(
+    left: Choice | SelectableAddon | undefined,
+    right: Choice | SelectableAddon | undefined
+): boolean {
+    if (left === right) return true;
+    const leftId = getVariableModificationSourceId(left);
+    const rightId = getVariableModificationSourceId(right);
+    return leftId !== '' && leftId === rightId;
+}
+
+function clearPendingVariableModificationTimersForSource(source: Choice | SelectableAddon): void {
+    const sourceId = getVariableModificationSourceId(source);
+    if (!sourceId) return;
+    for (let i = pendingVariableModificationTimers.length - 1; i >= 0; i--) {
+        const pending = pendingVariableModificationTimers[i];
+        if (pending.sourceId !== sourceId) continue;
+        window.clearTimeout(pending.timerId);
+        pendingVariableModificationTimers.splice(i, 1);
+    }
+}
+
+function applyVariableModificationEvent(source: Choice | SelectableAddon, mods: VariableModification[]): void {
+    if (!mods || mods.length === 0) return;
+    for (let i = 0; i < mods.length; i++) {
+        const mod = mods[i];
+        const variableLookup = getScopedVariableLookup(mod.variableId, source);
+        if (variableLookup && !variableModificationBaseValues.has(variableLookup.key)) {
+            variableModificationBaseValues.set(variableLookup.key, getVariableRuntimeOverrideValue(variableLookup.variable));
+        }
+    }
+    activeVariableModificationEvents.push({
+        source,
+        mods: mods.map((mod) => ({ ...mod }))
+    });
+}
+
+function scheduleDelayedVariableModificationEvent(
+    source: Choice | SelectableAddon,
+    mods: VariableModification[],
+    delayMs: number
+): void {
+    if (!mods || mods.length === 0 || delayMs <= 0) return;
+
+    const pending: PendingVariableModificationTimer = {
+        source,
+        sourceId: getVariableModificationSourceId(source),
+        applyAt: Date.now() + delayMs,
+        sequence: nextPendingTimerSequence(),
+        mods: mods.map((mod) => ({ ...mod })),
+        timerId: 0
+    };
+
+    pending.timerId = window.setTimeout(() => {
+        const index = pendingVariableModificationTimers.indexOf(pending);
+        if (index !== -1) pendingVariableModificationTimers.splice(index, 1);
+        applyVariableModificationEvent(pending.source, pending.mods);
+        recalculateVariableModificationsState();
+    }, delayMs);
+
+    pendingVariableModificationTimers.push(pending);
+}
+
+function processVariableModifications(choice: Choice | SelectableAddon, isDeselect: boolean, forceImmediate: boolean = false): void {
+    const modifications = Array.isArray(choice.variableModifications) ? choice.variableModifications : [];
+    if (!isDeselect && modifications.length === 0) return;
+    clearPendingVariableModificationTimersForSource(choice);
     if (isDeselect) {
         for (let i = activeVariableModificationEvents.length - 1; i >= 0; i--) {
-            if (activeVariableModificationEvents[i].source === choice) {
+            if (isSameVariableModificationSource(activeVariableModificationEvents[i].source, choice)) {
                 activeVariableModificationEvents.splice(i, 1);
-                break;
             }
         }
     } else {
-        for (const mod of choice.variableModifications) {
-            const variable = variableMap.get(mod.variableId);
-            if (typeof variable !== 'undefined' && !variableModificationBaseValues.has(variable.id)) {
-                variableModificationBaseValues.set(variable.id, getVariableRuntimeOverrideValue(variable));
+        // Avoid duplicate events when the same choice/addon reference differs across load/UI proxies.
+        for (let i = activeVariableModificationEvents.length - 1; i >= 0; i--) {
+            if (isSameVariableModificationSource(activeVariableModificationEvents[i].source, choice)) {
+                activeVariableModificationEvents.splice(i, 1);
             }
         }
-        activeVariableModificationEvents.push({
-            source: choice,
-            // Snapshot current modification settings so later editor changes don't rewrite history.
-            mods: choice.variableModifications.map((mod) => ({ ...mod }))
-        });
+        const immediateMods: VariableModification[] = [];
+        const delayedModsByMs = new Map<number, VariableModification[]>();
+        for (let i = 0; i < modifications.length; i++) {
+            const mod = modifications[i];
+            const delayMs = forceImmediate ? 0 : normalizeModificationDelayMs(mod.delayMs);
+            if (delayMs <= 0) {
+                immediateMods.push(mod);
+                continue;
+            }
+            const existing = delayedModsByMs.get(delayMs);
+            if (existing) {
+                existing.push(mod);
+            } else {
+                delayedModsByMs.set(delayMs, [mod]);
+            }
+        }
+        if (immediateMods.length > 0) {
+            applyVariableModificationEvent(choice, immediateMods);
+        }
+        if (delayedModsByMs.size > 0) {
+            const sortedDelayGroups = Array.from(delayedModsByMs.entries()).sort((a, b) => a[0] - b[0]);
+            for (let i = 0; i < sortedDelayGroups.length; i++) {
+                const [delayMs, mods] = sortedDelayGroups[i];
+                scheduleDelayedVariableModificationEvent(choice, mods, delayMs);
+            }
+        }
     }
     recalculateVariableModificationsState();
 }
-export function getStyling(prop: string, row?: Row, choice?: Choice) {
-    const hasResolvedProp = (entity: any) => !!resolveField(entity, prop, entity[prop]);
+export function getStyling(prop: string, row?: Row, choice?: Choice, includeGlobalFallback = true) {
+    const hasResolvedProp = (entity: any) => {
+        if (!entity || (typeof entity !== 'object' && typeof entity !== 'function')) {
+            return !!resolveField(entity, prop, entity?.[prop]);
+        }
+        const epoch = getStylingResolveCacheEpoch();
+        let entityCache = stylingResolvedPropCache.get(entity);
+        if (!entityCache) {
+            entityCache = new Map<string, { epoch: number; result: boolean }>();
+            stylingResolvedPropCache.set(entity, entityCache);
+        }
+        const cached = entityCache.get(prop);
+        if (cached && cached.epoch === epoch) {
+            return cached.result;
+        }
+        const result = !!resolveField(entity, prop, entity[prop]);
+        entityCache.set(prop, { epoch, result });
+        return result;
+    };
     const resolvedStyling = <T>(ownerEntity: any, styling: T): T => getResolvedStyling(ownerEntity, styling);
     if (typeof choice !== 'undefined') {
         if (typeof choice.styling !== 'undefined' && choice.isPrivateStyling && hasResolvedProp(choice)) return resolvedStyling(choice, choice.styling);
@@ -3414,7 +5288,30 @@ export function getStyling(prop: string, row?: Row, choice?: Choice) {
             }
         }
     }
-    return resolvedStyling(app, app.styling);
+    if (includeGlobalFallback) {
+        return getExpressionProxy(app.styling, app);
+    }
+    return undefined as any;
+}
+
+let stylingResolveCacheEpoch = 0;
+let stylingResolveCacheScheduled = false;
+const stylingResolvedPropCache = new WeakMap<object, Map<string, { epoch: number; result: boolean }>>();
+
+function getStylingResolveCacheEpoch(): number {
+    if (!stylingResolveCacheScheduled) {
+        stylingResolveCacheScheduled = true;
+        const bumpEpoch = () => {
+            stylingResolveCacheEpoch += 1;
+            stylingResolveCacheScheduled = false;
+        };
+        if (typeof queueMicrotask === 'function') {
+            queueMicrotask(bumpEpoch);
+        } else {
+            Promise.resolve().then(bumpEpoch);
+        }
+    }
+    return stylingResolveCacheEpoch;
 }
 export function checkDupId(id: string, dataMap: Map<string, PointType | Row | ChoiceMap | Group | Variable | Word | RowDesignGroup | ObjectDesignGroup | GlobalRequirement> | Set<string>) {
     if (dataMap.has(id)) {
@@ -4066,7 +5963,7 @@ export function initStyling(styling: any, oldVersion: boolean, isMain = false) {
             }
         }
         
-        const keysToChange = ['selFilterBgColor', 'selFilterBorderColor', 'selFilterCTitleColor', 'selFilterCTextColor', 'selFilterATitleColor', 'selFilterATextColor', 'selFilterSTextColor', 'reqFilterBgColor', 'reqFilterBorderColor', 'reqFilterCTitleColor', 'reqFilterCTextColor', 'reqFilterATitleColor', 'reqFilterATextColor', 'reqFilterSTextColor', 'rowTitleColor', 'rowTextColor', 'objectTitleColor', 'objectTextColor', 'addonTitleColor', 'addonTextColor', 'scoreTextColor', 'objectImgBorderColor', 'rowImgBorderColor', 'addonImgBorderColor', 'backgroundColor', 'rowBgColor', 'objectBgColor', 'objectDropShadowColor', 'objectBorderColor', 'rowDropShadowColor', 'rowBorderColor', 'addonDropShadowColor', 'addonBorderColor', 'addonBgColor', 'barTextColor', 'barIconColor', 'barBackgroundColor', 'backpackBgColor', 'barPointNeg', 'barPointPos'];
+        const keysToChange = ['selFilterBgColor', 'selFilterBorderColor', 'selFilterCTitleColor', 'selFilterCTextColor', 'selFilterATitleColor', 'selFilterATextColor', 'selFilterSTextColor', 'reqFilterBgColor', 'reqFilterBorderColor', 'reqFilterCTitleColor', 'reqFilterCTextColor', 'reqFilterATitleColor', 'reqFilterATextColor', 'reqFilterSTextColor', 'rowTitleColor', 'rowTextColor', 'objectTitleColor', 'objectTextColor', 'addonTitleColor', 'addonTextColor', 'scoreTextColor', 'objectImgBorderColor', 'rowImgBorderColor', 'addonImgBorderColor', 'backgroundColor', 'rowBgColor', 'objectBgColor', 'objectDropShadowColor', 'objectBorderColor', 'rowDropShadowColor', 'rowBorderColor', 'addonDropShadowColor', 'addonBorderColor', 'addonBgColor', 'barTextColor', 'barIconColor', 'barBackgroundColor', 'backpackBgColor', 'barPointNeg', 'barPointPos', 'loadingPageBgColor', 'loadingPageBgVignetteColor', 'loadingPageWidgetBorderColor', 'loadingPageWidgetBgColor', 'loadingPageWidgetTextColor', 'loadingPageWidgetSpinnerColor', 'loadingPageWidgetShadowColor', 'loadingPageProgressTrackColor', 'loadingPageProgressFillColor', 'loadingPageProgressTextColor'];
         for (let i = 0; i < keysToChange.length; i++) {
             const key = keysToChange[i];
             if (typeof styling[key] === 'object') {
@@ -4649,8 +6546,8 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             if (score.useExpression && !score.setValue) {
                 if (score.isRandom && score.expMinValue && score.expMaxValue) {
                     try {
-                        const minValue = evaluateExpression(score.expMinValue);
-                        const maxValue = evaluateExpression(score.expMaxValue);
+                        const minValue = evaluateExpression(score.expMinValue, localChoice);
+                        const maxValue = evaluateExpression(score.expMaxValue, localChoice);
                         if (isNaN(minValue) || isNaN(maxValue)) throw new Error('Invalid score range expression');
                         score.value = Math.floor(Math.random() * (maxValue - minValue + 1)) + minValue;
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
@@ -4664,7 +6561,7 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
                     }
                 } else if (score.expValue) {
                     try {
-                        score.value = evaluateExpression(score.expValue);
+                        score.value = evaluateExpression(score.expValue, localChoice);
                         if (isNaN(score.value)) throw new Error('Invalid score expression');
                         score.value = point.allowFloat ? score.value : Math.floor(score.value);
                         score.setValue = true;
@@ -4884,6 +6781,7 @@ export function setScoreValue(point: PointType, score: Score) {
     }
 }
 export function cleanActivated() {
+    clearVariableModificationRuntimeState(true);
     const preserveList = new Set<string>();
     const reactivateList = new Set<string>();
     function checkActivateOther(localChoice: Choice | SelectableAddon) {
@@ -5029,7 +6927,7 @@ export function cleanActivated() {
         }
         if (cChoice.isChangeVariables && typeof cChoice.changedVariables !== 'undefined') {
             for (let i = 0; i < cChoice.changedVariables.length; i++) {
-                const variable = variableMap.get(cChoice.changedVariables[i]);
+                const variable = getScopedVariable(cChoice.changedVariables[i], cChoice);
                 if (typeof variable !== 'undefined') {
                     if (cChoice.changeType === '1') {
                         variable.isTrue = true;
@@ -5041,11 +6939,8 @@ export function cleanActivated() {
                 }
             }
         }
-        if (cChoice.textfieldIsOn && typeof cChoice.idOfTheTextfieldWord !== 'undefined' && typeof cChoice.wordChangeSelect !== 'undefined') {
-            const word = wordMap.get(cChoice.idOfTheTextfieldWord);
-            if (typeof word !== 'undefined') {
-                word.replaceText = typeof cChoice.wordChangeDeselect === 'undefined' ? '' : cChoice.wordChangeDeselect;
-            }
+        if (cChoice.textfieldIsOn) {
+            applyTextInputDeselectValue(cChoice);
         }
         if (cChoice.isImageUpload) {
             if (typeof cChoice.defaultImage !== 'undefined') cChoice.image = cChoice.defaultImage;
@@ -6418,9 +8313,85 @@ function getReselectDepthLimit(): number {
 }
 
 function getDeselectConfirmText(localChoice: Choice | SelectableAddon): string {
-    if (typeof localChoice.wordPromptTextDeselect !== 'undefined') return localChoice.wordPromptTextDeselect;
-    if (typeof localChoice.wordPromptText !== 'undefined') return localChoice.wordPromptText;
+    if (typeof localChoice.wordPromptTextDeselect !== 'undefined') return replaceText(localChoice.wordPromptTextDeselect, localChoice);
+    if (typeof localChoice.wordPromptText !== 'undefined') return replaceText(localChoice.wordPromptText, localChoice);
     return '';
+}
+
+function getSelectConfirmText(localChoice: Choice | SelectableAddon): string {
+    if (typeof localChoice.wordPromptText !== 'undefined') return replaceText(localChoice.wordPromptText, localChoice);
+    return '';
+}
+
+function getTextInputTargetVariable(localChoice: Choice | SelectableAddon): Variable | undefined {
+    if (typeof localChoice.idOfTheTextfieldWord !== 'string') return undefined;
+    const variableId = localChoice.idOfTheTextfieldWord.trim();
+    if (variableId === '') return undefined;
+    return getScopedVariable(variableId, localChoice);
+}
+
+function parseBooleanTextInput(raw: string): boolean | undefined {
+    const value = raw.trim().toLowerCase();
+    if (value === '1' || value === 'true' || value === 'yes' || value === 'on') return true;
+    if (value === '0' || value === 'false' || value === 'no' || value === 'off') return false;
+    return undefined;
+}
+
+function setVariableFromTextInput(variable: Variable, rawInput: string): boolean {
+    if (variable.varType === 'string') {
+        variable.stringValue = rawInput;
+        return true;
+    }
+
+    if (variable.varType === 'boolean') {
+        const parsed = parseBooleanTextInput(rawInput);
+        if (typeof parsed === 'undefined') return false;
+        variable.boolValue = parsed;
+        variable.isTrue = parsed;
+        return true;
+    }
+
+    const parsed = Number(rawInput);
+    if (!Number.isFinite(parsed)) return false;
+    variable.numValue = variable.varType === 'int' ? Math.floor(parsed) : parsed;
+    return true;
+}
+
+function applyTextInputSelectionValue(localChoice: Choice | SelectableAddon, value: string): boolean {
+    localChoice.wordChangeSelect = value;
+    const variable = getTextInputTargetVariable(localChoice);
+    if (!variable) {
+        snackbarVariables.labelText = 'Write Variable failed: target variable was not found.';
+        snackbarVariables.isOpen = true;
+        return false;
+    }
+    if (!setVariableFromTextInput(variable, value)) {
+        snackbarVariables.labelText = `Write Variable rejected: "${value}" is not valid for ${variable.varType} variable "${variable.id}".`;
+        snackbarVariables.isOpen = true;
+        return false;
+    }
+    return true;
+}
+
+function applyTextInputDeselectValue(localChoice: Choice | SelectableAddon): void {
+    const variable = getTextInputTargetVariable(localChoice);
+    if (!variable) return;
+
+    const rawValue = typeof localChoice.wordChangeDeselect === 'undefined'
+        ? ''
+        : String(localChoice.wordChangeDeselect);
+
+    if (rawValue.trim() === '') {
+        if (variable.varType === 'string') {
+            variable.stringValue = '';
+        }
+        return;
+    }
+
+    if (!setVariableFromTextInput(variable, rawValue)) {
+        snackbarVariables.labelText = `Write Variable deselect value is invalid for ${variable.varType} variable "${variable.id}".`;
+        snackbarVariables.isOpen = true;
+    }
 }
 
 function canManuallyInteractWithChoice(localChoice: Choice | SelectableAddon, localRow: Row): boolean {
@@ -6546,7 +8517,8 @@ function reselectListedChoices(localChoice: Choice | SelectableAddon, options: C
         ...options,
         isOverDlg: false,
         isOverImg: false,
-        reselectChainDepth: nextDepth
+        reselectChainDepth: nextDepth,
+        ignoreModifications: options.ignoreModifications || !!localChoice.reselectIgnoreModifications
     };
 
     for (let i = 0; i < targets.length; i++) {
@@ -6564,6 +8536,154 @@ function reselectListedChoices(localChoice: Choice | SelectableAddon, options: C
             moveMultiChoiceTowardsValue(target.choice, target.row, target.targetValue, reselectOptions);
         } else if (target.targetValue !== 0 && !target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
             activateObject(target.choice, target.row, true, reselectOptions);
+        }
+    }
+}
+
+type DeactivateTarget = {
+    choice: Choice | SelectableAddon;
+    row: Row;
+    deactivateCount: number;
+};
+
+function getDeactivateTargets(localChoice: Choice | SelectableAddon): DeactivateTarget[] {
+    if (!localChoice.deactivateOtherChoice || !localChoice.deactivateThisChoice) return [];
+
+    const targetMap = new Map<string, DeactivateTarget>();
+    const parts = localChoice.deactivateThisChoice.split(',');
+    for (let i = 0; i < parts.length; i++) {
+        const raw = parts[i].trim();
+        if (!raw) continue;
+
+        const itemParts = raw.split('/ON#');
+        const idToken = itemParts[0]?.trim() ?? '';
+        if (!idToken) continue;
+
+        const parsedCount = Number.parseInt((itemParts[1] ?? '').trim(), 10);
+        const deactivateCount = Number.isFinite(parsedCount) ? parsedCount : 0;
+
+        let resolvedId = idToken;
+        const choiceMatch = resolvedId.match(/^\[\s*\/(.+)\/\s*\]$/);
+        if (choiceMatch) resolvedId = choiceMatch[1].trim();
+        const groupMatch = resolvedId.match(/^\(\s*\/(.+)\/\s*\)$/);
+        if (groupMatch) resolvedId = groupMatch[1].trim();
+        if (!resolvedId) continue;
+
+        const addTarget = (choice: Choice | SelectableAddon, row: Row) => {
+            const existing = targetMap.get(choice.id);
+            if (existing) {
+                if (Math.abs(deactivateCount) > Math.abs(existing.deactivateCount)) {
+                    existing.deactivateCount = deactivateCount;
+                }
+                return;
+            }
+            targetMap.set(choice.id, {
+                choice,
+                row,
+                deactivateCount
+            });
+        };
+
+        const cMap = choiceMap.get(resolvedId);
+        if (typeof cMap !== 'undefined') {
+            addTarget(cMap.choice, cMap.row);
+            continue;
+        }
+
+        const groupData = groupMap.get(resolvedId);
+        if (typeof groupData === 'undefined') continue;
+        for (let j = 0; j < groupData.elements.length; j++) {
+            const gcMap = choiceMap.get(groupData.elements[j]);
+            if (typeof gcMap !== 'undefined') addTarget(gcMap.choice, gcMap.row);
+        }
+    }
+
+    return [...targetMap.values()];
+}
+
+function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, isSecondPass: boolean): void {
+    if (!target.choice.isActive) return;
+    if (!isSecondPass && target.choice.forcedActivated) return;
+
+    if (target.choice.isSelectableMultiple && target.choice.isMultipleUseVariable && typeof target.choice.multipleUseVariable === 'number') {
+        const currentValue = target.choice.multipleUseVariable;
+        let iterations = target.deactivateCount !== 0 ? Math.abs(target.deactivateCount) : Math.abs(currentValue);
+        if (iterations <= 0 && target.choice.isActive) iterations = 1;
+
+        for (let i = 0; i < iterations; i++) {
+            if (!target.choice.isActive) break;
+            if (target.deactivateCount > 0) {
+                selectedOneLess(target.choice, target.row, options);
+            } else if (target.deactivateCount < 0) {
+                selectedOneMore(target.choice, target.row, options);
+            } else {
+                if (target.choice.multipleUseVariable > 0) {
+                    selectedOneLess(target.choice, target.row, options);
+                } else if (target.choice.multipleUseVariable < 0) {
+                    selectedOneMore(target.choice, target.row, options);
+                } else {
+                    break;
+                }
+            }
+        }
+
+        if (isSecondPass && target.choice.isActive && target.choice.multipleUseVariable !== 0) {
+            moveMultiChoiceTowardsValue(target.choice, target.row, 0, options);
+        }
+        return;
+    }
+
+    if (target.choice.isActive) {
+        if (isSecondPass) {
+            deselectObject(target.choice, target.row, options);
+        } else {
+            activateObject(target.choice, target.row, true, options);
+        }
+    }
+}
+
+function deactivateListedChoices(localChoice: Choice | SelectableAddon, options: ChoiceOptions): void {
+    if (!localChoice.deactivateOtherChoice || !localChoice.deactivateThisChoice) return;
+
+    const targets = getDeactivateTargets(localChoice);
+    if (targets.length === 0) return;
+
+    const firstPassOptions: ChoiceOptions = {
+        ...options,
+        isOverDlg: false,
+        isOverImg: false
+    };
+    for (let i = 0; i < targets.length; i++) {
+        runDeactivateTarget(targets[i], firstPassOptions, false);
+    }
+
+    const unresolved = targets.filter((target) => target.choice.isActive);
+    if (unresolved.length === 0) return;
+
+    const secondPassOptions: ChoiceOptions = {
+        ...options,
+        isOverDlg: true,
+        isOverImg: true
+    };
+    for (let i = 0; i < unresolved.length; i++) {
+        const target = unresolved[i];
+
+        // Programmatic second-pass: if a choice still has active selectable addons,
+        // clear them first, then try deselection again.
+        if (typeof target.choice.parentId === 'undefined' && target.choice.addons) {
+            for (let j = 0; j < target.choice.addons.length; j++) {
+                const addon = target.choice.addons[j];
+                if (!addon.isSelectable || !addon.isActive) continue;
+                runDeactivateTarget({
+                    choice: addon,
+                    row: target.row,
+                    deactivateCount: 0
+                }, secondPassOptions, true);
+            }
+        }
+
+        if (target.choice.isActive) {
+            runDeactivateTarget(target, secondPassOptions, true);
         }
     }
 }
@@ -6893,7 +9013,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
             }
             if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
                 for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                    const variable = variableMap.get(localChoice.changedVariables[i]);
+                    const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                     if (typeof variable !== 'undefined') {
                         if (localChoice.changeType === '1') {
                             variable.isTrue = false;
@@ -6908,7 +9028,9 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                     }
                 }
             }
-            processVariableModifications(localChoice, true);
+            if (!options.ignoreModifications) {
+                processVariableModifications(localChoice, true);
+            }
             if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
                 for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                     const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -6937,11 +9059,8 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                     }
                 }
             }
-            if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-                const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-                if (typeof word !== 'undefined') {
-                    word.replaceText = typeof localChoice.wordChangeDeselect === 'undefined' ? '' : localChoice.wordChangeDeselect;
-                }
+            if (localChoice.textfieldIsOn) {
+                applyTextInputDeselectValue(localChoice);
             }
             if (localChoice.isImageUpload) {
                 if (typeof localChoice.defaultImage !== 'undefined') localChoice.image = localChoice.defaultImage;
@@ -7168,12 +9287,16 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                 }
             }
             delete localChoice.tempSlots;
-            applyBatchModificationList(
-                localChoice.batchModificationIdsOnDeselect,
-                localChoice.batchModificationsRandomIsOnDeselect,
-                localChoice.batchModificationsRandomCountDeselect,
-                tmpScores
-            );
+            if (!options.ignoreModifications) {
+                applyBatchModificationList(
+                    localChoice.batchModificationIdsOnDeselect,
+                    localChoice.batchModificationsRandomIsOnDeselect,
+                    localChoice.batchModificationsRandomCountDeselect,
+                    tmpScores,
+                    localChoice,
+                    { allowDelay: true }
+                );
+            }
             deselectUpdateScore(localChoice, tmpScores, 0, undefined, undefined, options);
             activateTempChoices(options);
             delete localChoice.appliedDisChoices;
@@ -7205,7 +9328,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                 if (localChoice.customTextfieldIsOn && !options.isOverDlg) {
                     wordDialog.choice = localChoice;
                     wordDialog.row = localRow;
-                    wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                    wordDialog.context = getSelectConfirmText(localChoice);
                     wordDialog.prevText = localChoice.wordChangeSelect || '';
                     wordDialog.isWord = true;
                     wordDialog.currentDialog = 'dlgCommon';
@@ -7214,13 +9337,9 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                         if (e.detail.action === 'deselect') {
                             options.isOverDlg = true;
                             deselectObject(localChoice, localRow, options);
-                        } else if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.choice.idOfTheTextfieldWord) {
-                            if (wordDialog.isWord) {
-                                wordDialog.choice.wordChangeSelect = wordText;
-                                const word = wordMap.get(wordDialog.choice.idOfTheTextfieldWord);
-                                if (typeof word !== 'undefined') {
-                                    word.replaceText = wordDialog.choice.wordChangeSelect || '';
-                                }
+                        } else if (e.detail.action === 'accept' && wordDialog.choice) {
+                            if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) {
+                                return;
                             }
                             options.isOverDlg = true;
                         }
@@ -7291,7 +9410,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
             if (localChoice.customTextfieldIsOn && !options.isOverDlg) {
                 wordDialog.choice = localChoice;
                 wordDialog.row = localRow;
-                wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                wordDialog.context = getSelectConfirmText(localChoice);
                 wordDialog.prevText = localChoice.wordChangeSelect || '';
                 wordDialog.isWord = true;
                 wordDialog.currentDialog = 'dlgCommon';
@@ -7300,13 +9419,9 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                     if (e.detail.action === 'deselect') {
                         options.isOverDlg = true;
                         deselectObject(localChoice, localRow, options);
-                    } else if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.choice.idOfTheTextfieldWord) {
-                        if (wordDialog.isWord) {
-                            wordDialog.choice.wordChangeSelect = wordText;
-                            const word = wordMap.get(wordDialog.choice.idOfTheTextfieldWord);
-                            if (typeof word !== 'undefined') {
-                                word.replaceText = wordDialog.choice.wordChangeSelect || '';
-                            }
+                    } else if (e.detail.action === 'accept' && wordDialog.choice) {
+                        if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) {
+                            return;
                         }
                         options.isOverDlg = true;
                     }
@@ -7565,60 +9680,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                     }
                 }
                 
-                if (localChoice.deactivateOtherChoice && typeof localChoice.deactivateThisChoice !== 'undefined') {
-                    const list = localChoice.deactivateThisChoice.split(',');
-                    for (let i = 0; i < list.length; i++) {
-                        const item = list[i].split('/ON#');
-                        const deactiveNum = item.length > 1 ? parseInt(item[1]) : 0;
-                        const cMap = choiceMap.get(item[0]);
-                        if (typeof cMap !== 'undefined') {
-                            const dRow = cMap.row;
-                            const dChoice = cMap.choice;
-                            if (dChoice.isActive) {
-                                if (dChoice.isSelectableMultiple && dChoice.isMultipleUseVariable) {
-                                    for (let j = 0; j < deactiveNum; j++) {
-                                        const newOptions = {...options};
-                                        newOptions.isOverDlg = true;
-                                        newOptions.isOverImg = true;
-                                        selectedOneLess(dChoice, dRow, newOptions);
-                                    }
-                                } else {
-                                    const newOptions = {...options};
-                                    newOptions.isOverDlg = true;
-                                    newOptions.isOverImg = true;
-                                    deselectObject(dChoice, dRow, newOptions);
-                                }
-                            }
-                        } else {
-                            const groupData = groupMap.get(item[0]);
-                            if (typeof groupData !== 'undefined') {
-                                const groupEle = groupData.elements;
-                                for (let j = 0; j < groupEle.length; j++) {
-                                    const cMap = choiceMap.get(groupEle[j]);
-                                    if (typeof cMap !== 'undefined') {
-                                        const dRow = cMap.row;
-                                        const dChoice = cMap.choice;
-                                        if (dChoice.isActive) {
-                                            if (dChoice.isSelectableMultiple && dChoice.isMultipleUseVariable) {
-                                                for (let k = 0; k < deactiveNum; k++) {
-                                                    const newOptions = {...options};
-                                                    newOptions.isOverDlg = true;
-                                                    newOptions.isOverImg = true;
-                                                    selectedOneLess(dChoice, dRow, newOptions);
-                                                }
-                                            } else {
-                                                const newOptions = {...options};
-                                                newOptions.isOverDlg = true;
-                                                newOptions.isOverImg = true;
-                                                deselectObject(dChoice, dRow, newOptions);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                deactivateListedChoices(localChoice, options);
                 Array.from(activatedMap.entries()).forEach(([id, val]) => {
                     const cMap = choiceMap.get(id);
                     if (typeof cMap !== 'undefined') {
@@ -7651,12 +9713,16 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         }
                     }
                 });
-                applyBatchModificationList(
-                    localChoice.batchModificationIds,
-                    localChoice.batchModificationsRandomIsOn,
-                    localChoice.batchModificationsRandomCount,
-                    tmpScores
-                );
+                if (!options.ignoreModifications) {
+                    applyBatchModificationList(
+                        localChoice.batchModificationIds,
+                        localChoice.batchModificationsRandomIsOn,
+                        localChoice.batchModificationsRandomCount,
+                        tmpScores,
+                        localChoice,
+                        { allowDelay: true }
+                    );
+                }
                 if (localChoice.multiplyPointtypeIsOn && typeof localChoice.pointTypeToMultiply !== 'undefined' && typeof localChoice.multiplyWithThis !== 'undefined') {
                     let count = 0;
                     localChoice.multiplyPointtypeIsOnCheck = true;
@@ -7715,7 +9781,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         if (typeof point !== 'undefined') {
                             let val = 0;
                             try {
-                                val = evaluateExpression(localChoice.setWithThis);
+                                val = evaluateExpression(localChoice.setWithThis, localChoice);
                                 if (isNaN(val)) throw new Error('Invalid point set expression');
                                 val = point.allowFloat ? val : Math.floor(val);
                             } catch (e) {
@@ -7732,7 +9798,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                 }
                 if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
                     for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                        const variable = variableMap.get(localChoice.changedVariables[i]);
+                        const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                         if (typeof variable !== 'undefined') {
                             if (localChoice.changeType === '1') {
                                 variable.isTrue = true;
@@ -7747,7 +9813,9 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         }
                     }
                 }
-                processVariableModifications(localChoice, false);
+                if (!options.ignoreModifications) {
+                    processVariableModifications(localChoice, false);
+                }
                 if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
                     for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                         const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -7782,17 +9850,17 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         }
                     }
                 }
-                if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-                    const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-                    if (typeof word !== 'undefined') {
-                        word.replaceText = localChoice.wordChangeSelect;
-                    }
+                if (localChoice.textfieldIsOn) {
+                    applyTextInputSelectionValue(localChoice, String(localChoice.wordChangeSelect ?? ''));
                 }
                 if (localChoice.isImageUpload) {
                     localChoice.defaultImage = localChoice.image;
                     imgDialog.currentDialog = 'appImageUpload';
                     imgDialog.data = localChoice;
                     imgDialog.imgProp = 'image';
+                }
+                if (localChoice.isJumpchainUpload) {
+                    openJumpchainUploadDialog();
                 }
                 if (localChoice.backpackBtnRequirement) {
                     app.btnBackpackIsOn += 1;
@@ -8052,13 +10120,13 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                     if (localChoice.customTextfieldIsOn && !options.isOverDlg) {
                         wordDialog.choice = localChoice;
                         wordDialog.row = localRow;
-                        wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                        wordDialog.context = getSelectConfirmText(localChoice);
                         wordDialog.prevText = localChoice.wordChangeSelect || '';
                         wordDialog.isWord = true;
                         wordDialog.currentDialog = 'dlgCommon';
                         wordDialog.cFunc = (e, wordText) => {
                             if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
-                                if (wordDialog.isWord) wordDialog.choice.wordChangeSelect = wordText;
+                                if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) return;
                                 options.isOverDlg = true;
                                 wordDialog.isForced = false;
                                 tmpActivatedMap.delete(wordDialog.choice.id);
@@ -8071,7 +10139,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                     if (localChoice.confirmIsOn && !options.isOverDlg) {
                         wordDialog.choice = localChoice;
                         wordDialog.row = localRow;
-                        wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                        wordDialog.context = getSelectConfirmText(localChoice);
                         wordDialog.isWord = false;
                         wordDialog.currentDialog = 'dlgCommon';
                         wordDialog.cFunc = (e) => {
@@ -8119,13 +10187,13 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                 if (localChoice.customTextfieldIsOn && !options.isOverDlg) {
                     wordDialog.choice = localChoice;
                     wordDialog.row = localRow;
-                    wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                    wordDialog.context = getSelectConfirmText(localChoice);
                     wordDialog.prevText = localChoice.wordChangeSelect || '';
                     wordDialog.isWord = true;
                     wordDialog.currentDialog = 'dlgCommon';
                     wordDialog.cFunc = (e, wordText) => {
                         if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
-                            if (wordDialog.isWord) wordDialog.choice.wordChangeSelect = wordText;
+                            if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) return;
                             options.isOverDlg = true;
                             wordDialog.isForced = false;
                             tmpActivatedMap.delete(wordDialog.choice.id);
@@ -8138,7 +10206,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                 if (localChoice.confirmIsOn && !options.isOverDlg) {
                     wordDialog.choice = localChoice;
                     wordDialog.row = localRow;
-                    wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                    wordDialog.context = getSelectConfirmText(localChoice);
                     wordDialog.isWord = false;
                     wordDialog.currentDialog = 'dlgCommon';
                     wordDialog.cFunc = (e) => {
@@ -8418,6 +10486,8 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                             }
                         }
                     }
+
+                    deactivateListedChoices(localChoice, options);
                 }
                 Array.from(activatedMap.entries()).forEach(([id, val]) => {
                     const cMap = choiceMap.get(id);
@@ -8451,12 +10521,16 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                         }
                     }
                 });
-                applyBatchModificationList(
-                    localChoice.batchModificationIds,
-                    localChoice.batchModificationsRandomIsOn,
-                    localChoice.batchModificationsRandomCount,
-                    tmpScores
-                );
+                if (!options.ignoreModifications) {
+                    applyBatchModificationList(
+                        localChoice.batchModificationIds,
+                        localChoice.batchModificationsRandomIsOn,
+                        localChoice.batchModificationsRandomCount,
+                        tmpScores,
+                        localChoice,
+                        { allowDelay: true }
+                    );
+                }
                 if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
                     for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                         const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -8496,7 +10570,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                 if (!wasActive) {
                     if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
                         for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                            const variable = variableMap.get(localChoice.changedVariables[i]);
+                            const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                             if (typeof variable !== 'undefined') {
                                 if (localChoice.changeType === '1') {
                                     variable.isTrue = true;
@@ -8511,18 +10585,20 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                             }
                         }
                     }
-                    processVariableModifications(localChoice, false);
-                    if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-                        const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-                        if (typeof word !== 'undefined') {
-                            word.replaceText = localChoice.wordChangeSelect;
-                        }
+                    if (!options.ignoreModifications) {
+                        processVariableModifications(localChoice, false);
+                    }
+                    if (localChoice.textfieldIsOn) {
+                        applyTextInputSelectionValue(localChoice, String(localChoice.wordChangeSelect ?? ''));
                     }
                     if (localChoice.isImageUpload) {
                         localChoice.defaultImage = localChoice.image;
                         imgDialog.currentDialog = 'appImageUpload';
                         imgDialog.data = localChoice;
                         imgDialog.imgProp = 'image';
+                    }
+                    if (localChoice.isJumpchainUpload) {
+                        openJumpchainUploadDialog();
                     }
                     if (localChoice.backpackBtnRequirement) {
                         app.btnBackpackIsOn += 1;
@@ -8804,13 +10880,13 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                                     if (localChoice.customTextfieldIsOn && !options.isOverDlg && !localChoice.isActive) {
                                         wordDialog.choice = localChoice;
                                         wordDialog.row = localRow;
-                                        wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                                        wordDialog.context = getSelectConfirmText(localChoice);
                                         wordDialog.prevText = localChoice.wordChangeSelect || '';
                                         wordDialog.isWord = true;
                                         wordDialog.currentDialog = 'dlgCommon';
                                         wordDialog.cFunc = (e, wordText) => {
                                             if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
-                                                if (wordDialog.isWord) wordDialog.choice.wordChangeSelect = wordText;
+                                                if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) return;
                                                 options.isOverDlg = true;
                                                 wordDialog.isForced = false;
                                                 tmpActivatedMap.delete(wordDialog.choice.id);
@@ -8823,7 +10899,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                                     if (localChoice.confirmIsOn && !options.isOverDlg) {
                                         wordDialog.choice = localChoice;
                                         wordDialog.row = localRow;
-                                        wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                                        wordDialog.context = getSelectConfirmText(localChoice);
                                         wordDialog.isWord = false;
                                         wordDialog.currentDialog = 'dlgCommon';
                                         wordDialog.cFunc = (e) => {
@@ -8872,13 +10948,13 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                             if (localChoice.customTextfieldIsOn && !options.isOverDlg && !localChoice.isActive) {
                                 wordDialog.choice = localChoice;
                                 wordDialog.row = localRow;
-                                wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                                wordDialog.context = getSelectConfirmText(localChoice);
                                 wordDialog.prevText = localChoice.wordChangeSelect || '';
                                 wordDialog.isWord = true;
                                 wordDialog.currentDialog = 'dlgCommon';
                                 wordDialog.cFunc = (e, wordText) => {
                                     if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.row) {
-                                        if (wordDialog.isWord) wordDialog.choice.wordChangeSelect = wordText;
+                                        if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) return;
                                         options.isOverDlg = true;
                                         wordDialog.isForced = false;
                                         tmpActivatedMap.delete(wordDialog.choice.id);
@@ -8891,7 +10967,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                             if (localChoice.confirmIsOn && !options.isOverDlg) {
                                 wordDialog.choice = localChoice;
                                 wordDialog.row = localRow;
-                                wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                                wordDialog.context = getSelectConfirmText(localChoice);
                                 wordDialog.isWord = false;
                                 wordDialog.currentDialog = 'dlgCommon';
                                 wordDialog.cFunc = (e) => {
@@ -9201,18 +11277,15 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                 }
             }
             if (selNum === 0) {
-                if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-                    const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-                    if (typeof word !== 'undefined') {
-                        word.replaceText = typeof localChoice.wordChangeDeselect === 'undefined' ? '' : localChoice.wordChangeDeselect;
-                    }
+                if (localChoice.textfieldIsOn) {
+                    applyTextInputDeselectValue(localChoice);
                 }
                 if (localChoice.isImageUpload) {
                     if (typeof localChoice.defaultImage !== 'undefined') localChoice.image = localChoice.defaultImage;
                 }
                 if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
                     for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                        const variable = variableMap.get(localChoice.changedVariables[i]);
+                        const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                         if (typeof variable !== 'undefined') {
                             if (localChoice.changeType === '1') {
                                 variable.isTrue = false;
@@ -9227,7 +11300,9 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                         }
                     }
                 }
-                processVariableModifications(localChoice, true);
+                if (!options.ignoreModifications) {
+                    processVariableModifications(localChoice, true);
+                }
                 if (localChoice.backpackBtnRequirement) {
                     if (typeof app.btnBackpackIsOn !== 'undefined') {
                         app.btnBackpackIsOn -= 1;
@@ -9450,12 +11525,16 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
             }
-            applyBatchModificationList(
-                localChoice.batchModificationIdsOnDeselect,
-                localChoice.batchModificationsRandomIsOnDeselect,
-                localChoice.batchModificationsRandomCountDeselect,
-                tmpScores
-            );
+            if (!options.ignoreModifications) {
+                applyBatchModificationList(
+                    localChoice.batchModificationIdsOnDeselect,
+                    localChoice.batchModificationsRandomIsOnDeselect,
+                    localChoice.batchModificationsRandomCountDeselect,
+                    tmpScores,
+                    localChoice,
+                    { allowDelay: true }
+                );
+            }
             deselectUpdateScore(localChoice, tmpScores, 0, undefined, undefined, options);
             activateTempChoices(options);
             if (!localChoice.isActive && localChoice.deselectParent && localChoice.parentId) {
@@ -9490,7 +11569,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                 if (localChoice.customTextfieldIsOn && !options.isOverDlg && localChoice.multipleUseVariable === localChoice.numMultipleTimesMinus! + 1) {
                                     wordDialog.choice = localChoice;
                                     wordDialog.row = localRow;
-                                    wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                                    wordDialog.context = getSelectConfirmText(localChoice);
                                     wordDialog.prevText = localChoice.wordChangeSelect || '';
                                     wordDialog.isWord = true;
                                     wordDialog.currentDialog = 'dlgCommon';
@@ -9499,13 +11578,9 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                         if (e.detail.action === 'deselect') {
                                             options.isOverDlg = true;
                                             selectedOneLess(localChoice, localRow, options);
-                                        } else if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.choice.idOfTheTextfieldWord) {
-                                            if (wordDialog.isWord) {
-                                                wordDialog.choice.wordChangeSelect = wordText;
-                                                const word = wordMap.get(wordDialog.choice.idOfTheTextfieldWord);
-                                                if (typeof word !== 'undefined') {
-                                                    word.replaceText = wordDialog.choice.wordChangeSelect || '';
-                                                }
+                                        } else if (e.detail.action === 'accept' && wordDialog.choice) {
+                                            if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) {
+                                                return;
                                             }
                                             options.isOverDlg = true;
                                         }
@@ -9563,7 +11638,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                         if (localChoice.customTextfieldIsOn && !options.isOverDlg && localChoice.multipleUseVariable === localChoice.numMultipleTimesMinus! + 1) {
                             wordDialog.choice = localChoice;
                             wordDialog.row = localRow;
-                            wordDialog.context = typeof localChoice.wordPromptText !== 'undefined' ? localChoice.wordPromptText : '';
+                            wordDialog.context = getSelectConfirmText(localChoice);
                             wordDialog.prevText = localChoice.wordChangeSelect || '';
                             wordDialog.isWord = true;
                             wordDialog.currentDialog = 'dlgCommon';
@@ -9572,13 +11647,9 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                 if (e.detail.action === 'deselect') {
                                     options.isOverDlg = true;
                                     selectedOneLess(localChoice, localRow, options);
-                                } else if (e.detail.action === 'accept' && wordDialog.choice && wordDialog.choice.idOfTheTextfieldWord) {
-                                    if (wordDialog.isWord) {
-                                        wordDialog.choice.wordChangeSelect = wordText;
-                                        const word = wordMap.get(wordDialog.choice.idOfTheTextfieldWord);
-                                        if (typeof word !== 'undefined') {
-                                            word.replaceText = wordDialog.choice.wordChangeSelect || '';
-                                        }
+                                } else if (e.detail.action === 'accept' && wordDialog.choice) {
+                                    if (wordDialog.isWord && !applyTextInputSelectionValue(wordDialog.choice, wordText)) {
+                                        return;
                                     }
                                     options.isOverDlg = true;
                                 }
@@ -10095,7 +12166,8 @@ function selectObjectL(str: string, newActivatedList: string[]) {
             localChoice.batchModificationIds,
             localChoice.batchModificationsRandomIsOn,
             localChoice.batchModificationsRandomCount,
-            tmpScores
+            tmpScores,
+            localChoice
         );
         if (localChoice.multiplyPointtypeIsOn && typeof localChoice.pointTypeToMultiply !== 'undefined' && typeof localChoice.multiplyWithThis !== 'undefined') {
             let count = 0;
@@ -10155,7 +12227,7 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                 if (typeof point !== 'undefined') {
                     let val = 0;
                     try {
-                        val = evaluateExpression(localChoice.setWithThis);
+                        val = evaluateExpression(localChoice.setWithThis, localChoice);
                         if (isNaN(val)) throw new Error('Invalid point set expression');
                         val = point.allowFloat ? val : Math.floor(val);
                     } catch (e) {
@@ -10172,7 +12244,7 @@ function selectObjectL(str: string, newActivatedList: string[]) {
         }
         if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
             for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                const variable = variableMap.get(localChoice.changedVariables[i]);
+                const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                 if (typeof variable !== 'undefined') {
                     if (localChoice.changeType === '1') {
                         variable.isTrue = true;
@@ -10187,7 +12259,7 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                 }
             }
         }
-        processVariableModifications(localChoice as Choice, false);
+        processVariableModifications(localChoice as Choice, false, true);
         if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
             for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
                 const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
@@ -10196,15 +12268,9 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                 }
             }
         }
-        if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-            const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-            if (typeof word !== 'undefined') {
-                if (localChoice.customTextfieldIsOn) {
-                    word.replaceText = strWord;
-                } else {
-                    word.replaceText = localChoice.wordChangeSelect;
-                }
-            }
+        if (localChoice.textfieldIsOn) {
+            const inputValue = localChoice.customTextfieldIsOn ? strWord : String(localChoice.wordChangeSelect ?? '');
+            applyTextInputSelectionValue(localChoice, inputValue);
         }
         if (localChoice.isImageUpload) {
             localChoice.defaultImage = localChoice.image;
@@ -10751,7 +12817,8 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
             localChoice.batchModificationIds,
             localChoice.batchModificationsRandomIsOn,
             localChoice.batchModificationsRandomCount,
-            tmpScores
+            tmpScores,
+            localChoice
         );
         if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
             for (let i = 0; i < localChoice.idOfAllowChoice.length; i++) {
@@ -10764,7 +12831,7 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
         if (!wasActive) {
             if (localChoice.isChangeVariables && typeof localChoice.changedVariables !== 'undefined') {
                 for (let i = 0; i < localChoice.changedVariables.length; i++) {
-                    const variable = variableMap.get(localChoice.changedVariables[i]);
+                    const variable = getScopedVariable(localChoice.changedVariables[i], localChoice);
                     if (typeof variable !== 'undefined') {
                         if (localChoice.changeType === '1') {
                             variable.isTrue = true;
@@ -10779,16 +12846,10 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
                     }
                 }
             }
-            processVariableModifications(localChoice as Choice, false);
-            if (localChoice.textfieldIsOn && typeof localChoice.idOfTheTextfieldWord !== 'undefined' && typeof localChoice.wordChangeSelect !== 'undefined') {
-                const word = wordMap.get(localChoice.idOfTheTextfieldWord);
-                if (typeof word !== 'undefined') {
-                    if (localChoice.customTextfieldIsOn) {
-                        word.replaceText = strWord;
-                    } else {
-                        word.replaceText = localChoice.wordChangeSelect;
-                    }
-                }
+            processVariableModifications(localChoice as Choice, false, true);
+            if (localChoice.textfieldIsOn) {
+                const inputValue = localChoice.customTextfieldIsOn ? strWord : String(localChoice.wordChangeSelect ?? '');
+                applyTextInputSelectionValue(localChoice, inputValue);
             }
             if (localChoice.isImageUpload) {
                 localChoice.defaultImage = localChoice.image;
@@ -11349,6 +13410,8 @@ const filterStylingSchema = z.object({
     selFilterOpac: z.coerce.number().optional(),
     selFilterSatur: z.coerce.number().optional(),
     selFilterSepia: z.coerce.number().optional(),
+    selFilterTopHeightAdd: z.coerce.number().optional(),
+    selFilterBottomHeightAdd: z.coerce.number().optional(),
     reqFilterBlur: z.coerce.number().optional(),
     reqFilterBright: z.coerce.number().optional(),
     reqFilterCont: z.coerce.number().optional(),
@@ -11358,6 +13421,8 @@ const filterStylingSchema = z.object({
     reqFilterOpac: z.coerce.number().optional(),
     reqFilterSatur: z.coerce.number().optional(),
     reqFilterSepia: z.coerce.number().optional(),
+    reqFilterTopHeightAdd: z.coerce.number().optional(),
+    reqFilterBottomHeightAdd: z.coerce.number().optional(),
     unselFilterBlur: z.coerce.number().optional(),
     unselFilterBright: z.coerce.number().optional(),
     unselFilterCont: z.coerce.number().optional(),
@@ -11366,7 +13431,9 @@ const filterStylingSchema = z.object({
     unselFilterInvert: z.coerce.number().optional(),
     unselFilterOpac: z.coerce.number().optional(),
     unselFilterSatur: z.coerce.number().optional(),
-    unselFilterSepia: z.coerce.number().optional()
+    unselFilterSepia: z.coerce.number().optional(),
+    unselFilterTopHeightAdd: z.coerce.number().optional(),
+    unselFilterBottomHeightAdd: z.coerce.number().optional()
 }).passthrough();
 const textStylingSchema = z.object({
     rowTitleTextSize: z.coerce.number().optional(),
@@ -11421,6 +13488,8 @@ const objectStylingSchema = z.object({
     objectDropShadowV: z.coerce.number().optional(),
     objectDropShadowBlur: z.coerce.number().optional(),
     objectDropShadowSpread: z.coerce.number().optional(),
+    objectDropShadowUseCssIsOn: z.coerce.boolean().optional(),
+    objectDropShadowCss: z.string().optional(),
     objectBorderRadiusTopLeft: z.coerce.number().optional(),
     objectBorderRadiusTopRight: z.coerce.number().optional(),
     objectBorderRadiusBottomRight: z.coerce.number().optional(),
@@ -11442,6 +13511,8 @@ const rowStylingSchema = z.object({
     rowDropShadowV: z.coerce.number().optional(),
     rowDropShadowBlur: z.coerce.number().optional(),
     rowDropShadowSpread: z.coerce.number().optional(),
+    rowDropShadowUseCssIsOn: z.coerce.boolean().optional(),
+    rowDropShadowCss: z.string().optional(),
     rowButtonXPadding: z.coerce.number().optional(),
     rowButtonYPadding: z.coerce.number().optional(),
     rowButtonTextSize: z.coerce.number().optional(),
@@ -11464,11 +13535,17 @@ const rowStylingSchema = z.object({
 const addonStylingSchema = z.object({
     addonMargin: z.coerce.number().optional(),
     addonTextPadding: z.coerce.number().optional(),
+    addonBottomOverlapIsOn: z.coerce.boolean().optional(),
+    addonBottomOverlapChoiceIsOn: z.coerce.boolean().optional(),
+    addonBottomOverlapNonSelectableIsOn: z.coerce.boolean().optional(),
+    addonBottomOverlapSelectableIsOn: z.coerce.boolean().optional(),
     addonBorderWidth: z.coerce.number().optional(),
     addonDropShadowH: z.coerce.number().optional(),
     addonDropShadowV: z.coerce.number().optional(),
     addonDropShadowBlur: z.coerce.number().optional(),
     addonDropShadowSpread: z.coerce.number().optional(),
+    addonDropShadowUseCssIsOn: z.coerce.boolean().optional(),
+    addonDropShadowCss: z.string().optional(),
     addonBorderRadiusTopLeft: z.coerce.number().optional(),
     addonBorderRadiusTopRight: z.coerce.number().optional(),
     addonBorderRadiusBottomRight: z.coerce.number().optional(),
@@ -11504,6 +13581,8 @@ const pointBarStylingSchema = z.object({
     barTextShadowX: z.coerce.number().optional(),
     barTextShadowY: z.coerce.number().optional(),
     barTextShadowBlur: z.coerce.number().optional(),
+    barTextShadowUseCssIsOn: z.coerce.boolean().optional(),
+    barTextShadowCss: z.string().optional(),
     barPadding: z.coerce.number().optional(),
     barMargin: z.coerce.number().optional(),
     barTextSize: z.coerce.number().optional(),
@@ -11579,6 +13658,8 @@ const PointTypeSchema = z.object({
     pointChoiceTextShadowX: z.coerce.number().optional(),
     pointChoiceTextShadowY: z.coerce.number().optional(),
     pointChoiceTextShadowBlur: z.coerce.number().optional(),
+    pointChoiceTextShadowUseCssIsOn: z.coerce.boolean().optional(),
+    pointChoiceTextShadowCss: z.string().optional(),
     pointPrivateTextSize: z.coerce.number().optional(),
     pointPrivateTextOutlineIsOn: z.coerce.boolean().optional(),
     pointPrivateTextOutlineWidth: z.coerce.number().optional(),
@@ -11586,6 +13667,8 @@ const PointTypeSchema = z.object({
     pointPrivateTextShadowX: z.coerce.number().optional(),
     pointPrivateTextShadowY: z.coerce.number().optional(),
     pointPrivateTextShadowBlur: z.coerce.number().optional(),
+    pointPrivateTextShadowUseCssIsOn: z.coerce.boolean().optional(),
+    pointPrivateTextShadowCss: z.string().optional(),
     iconWidth: z.coerce.number().optional(),
     iconHeight: z.coerce.number().optional(),
     negativeIconWidth: z.coerce.number().optional(),
@@ -11609,6 +13692,64 @@ const BatchVariableModificationSchema = z.object({
 const BatchVariableModificationGroupSchema = z.object({
     modifications: z.array(BatchVariableModificationSchema).optional()
 }).passthrough();
+const GlobalSpriteSchema = z.object({
+    id: z.string().optional(),
+    image: z.string().optional(),
+    x: z.coerce.number().optional(),
+    y: z.coerce.number().optional(),
+    width: z.coerce.number().optional(),
+    height: z.coerce.number().optional(),
+    positionMode: z.string().optional(),
+    scaleMode: z.string().optional(),
+    scaleBy: z.string().optional(),
+    showOnScreenWidth: z.coerce.number().optional(),
+    hideWhenPxLess: z.coerce.number().optional(),
+    hideWhenPxGreater: z.coerce.number().optional(),
+    zIndex: z.coerce.number().optional(),
+    opacity: z.coerce.number().optional(),
+    hidden: z.coerce.boolean().optional(),
+    ignoreInteractions: z.coerce.boolean().optional(),
+    varExpressions: z.record(z.string(), z.string()).optional()
+}).passthrough();
+const SavedImageSchema = z.object({
+    id: z.string().optional(),
+    image: z.string().optional(),
+    category: z.coerce.number().optional()
+}).passthrough();
+const ImageTransformPresetSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    operations: z.array(z.any()).optional(),
+    createdAt: z.coerce.number().optional()
+}).passthrough();
+const JumpchainExportRuleSchema = z.object({
+    id: z.string().optional(),
+    targetCyoaId: z.string().optional(),
+    name: z.string().optional(),
+    pointMappings: z.record(z.string(), z.string()).optional(),
+    rowMappings: z.record(z.string(), z.string()).optional(),
+    choiceMappings: z.record(z.string(), z.string()).optional()
+}).passthrough();
+const JumpchainImportElementSchema = z.object({
+    id: z.string().optional(),
+    sourceId: z.string().optional(),
+    elementType: z.enum(['row', 'choice', 'point']).optional(),
+    targetId: z.string().optional()
+}).passthrough();
+const JumpchainImportRuleSchema = z.object({
+    id: z.string().optional(),
+    sourceCyoaId: z.string().optional(),
+    name: z.string().optional(),
+    elements: z.array(JumpchainImportElementSchema).optional(),
+    pointMappings: z.record(z.string(), z.string()).optional(),
+    rowMappings: z.record(z.string(), z.string()).optional(),
+    choiceMappings: z.record(z.string(), z.string()).optional()
+}).passthrough();
+const JumpchainExclusionsSchema = z.object({
+    rowIds: z.array(z.string()).optional(),
+    groupIds: z.array(z.string()).optional(),
+    choiceIds: z.array(z.string()).optional()
+}).passthrough();
 const RequiredSchema = z.object({
     required: z.boolean(),
     requireds: z.array(z.any()),
@@ -11625,6 +13766,12 @@ const RequiredSchema = z.object({
     beforeText: z.string(),
 }).passthrough();
 export const AppSchema = z.object({
+    editor_id: z.string().optional(),
+    viewerModeDefaultOn: z.coerce.boolean().optional(),
+    exportSiteHideScoresUpdated: z.coerce.boolean().optional(),
+    enableSmoothImageSwap: z.coerce.boolean().optional(),
+    disableFastMobilePressDetectionMode: z.coerce.boolean().optional(),
+    globalSprites: z.array(GlobalSpriteSchema).optional(),
     curVolume: z.coerce.number().optional(),
     fadeTransitionTime: z.coerce.number().optional(),
     hideBackpackBtn: z.coerce.number().optional(),
@@ -11635,6 +13782,12 @@ export const AppSchema = z.object({
     rowDesignGroups: z.array(RowDesignGroupSchema).optional(),
     objectDesignGroups: z.array(ObjectDesignGroupSchema).optional(),
     batchVariableModifications: z.array(BatchVariableModificationGroupSchema).optional(),
+    savedImages: z.array(SavedImageSchema).optional(),
+    imageTransformPresets: z.array(ImageTransformPresetSchema).optional(),
+    jumpchainCyoaId: z.string().optional(),
+    jumpchainExportRules: z.array(JumpchainExportRuleSchema).optional(),
+    jumpchainImportRules: z.array(JumpchainImportRuleSchema).optional(),
+    jumpchainExclusions: JumpchainExclusionsSchema.optional(),
     rows: z.array(RowSchema).optional(),
     pointTypes: z.array(PointTypeSchema).optional(),
     backpack: z.array(RowSchema).optional(),
@@ -11678,6 +13831,9 @@ function initFilterStyling(data: any) {
         if (typeof data.styling.unselFilterSepiaIsOn === 'undefined') data.styling.unselFilterSepiaIsOn = false;
         if (typeof data.styling.unselFilterSepia === 'undefined') data.styling.unselFilterSepia = 0;
     }
+}
+function isChoiceCollapseStylingKey(key: string): boolean {
+    return key.startsWith('choiceAddonPages') || key.startsWith('choicePage');
 }
 function initPrivateStyling(data: any, isRow: boolean) {
     if (data.isPrivateStyling && typeof data.privateFilterIsOn === 'undefined') {
@@ -11727,12 +13883,31 @@ function initPrivateStyling(data: any, isRow: boolean) {
             const keys = Object.keys(objectStyling);
             for (let i = 0; i < keys.length; i++) {
                 const key = keys[i];
+                if (isChoiceCollapseStylingKey(key)) continue;
                 if (data.styling.hasOwnProperty(key)) {
                     data.privateObjectIsOn = true;
                     break;
                 } else {
                     data.privateObjectIsOn = false;
                 }
+            }
+        }
+    }
+    if (data.isPrivateStyling && typeof data.privateChoiceCollapseIsOn === 'undefined') {
+        if (typeof data.styling !== 'undefined') {
+            const keys = Object.keys(objectStyling);
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i];
+                if (!isChoiceCollapseStylingKey(key)) continue;
+                if (data.styling.hasOwnProperty(key)) {
+                    data.privateChoiceCollapseIsOn = true;
+                    break;
+                } else {
+                    data.privateChoiceCollapseIsOn = false;
+                }
+            }
+            if (typeof data.privateChoiceCollapseIsOn === 'undefined') {
+                data.privateChoiceCollapseIsOn = false;
             }
         }
     }
@@ -11778,6 +13953,24 @@ function initPrivateStyling(data: any, isRow: boolean) {
             }
         }
     }
+    if (data.isPrivateStyling && typeof data.privateForegroundIsOn === 'undefined') {
+        if (typeof data.styling !== 'undefined') {
+            const foreground = data.styling.foreground;
+            if (foreground && typeof foreground === 'object') {
+                const keys = Object.keys(foregroundStyling);
+                data.privateForegroundIsOn = false;
+                for (let i = 0; i < keys.length; i++) {
+                    const key = keys[i];
+                    if (Object.prototype.hasOwnProperty.call(foreground, key)) {
+                        data.privateForegroundIsOn = true;
+                        break;
+                    }
+                }
+            } else {
+                data.privateForegroundIsOn = false;
+            }
+        }
+    }
     if (isRow) {
         if (data.isPrivateStyling && typeof data.privateRowImageIsOn === 'undefined') {
             if (typeof data.styling !== 'undefined') {
@@ -11814,7 +14007,7 @@ function initPrivateStyling(data: any, isRow: boolean) {
         if (typeof data.styling.objectImgObjectFillHeight !== 'undefined') data.objectImgObjectFillHeight = data.styling.objectImgObjectFillHeight;
         delete data.styling;
     }
-    if (data.isPrivateStyling && data.privateAddonIsOn && !data.styling.useAddonDesign) {
+    if (data.isPrivateStyling && data.privateAddonIsOn && typeof data.styling.useAddonDesign === 'undefined') {
         data.styling.useAddonDesign = true;
     }
     if (data.isPrivateStyling && data.privateAddonImageIsOn && !data.styling.useAddonImage) {
@@ -11836,8 +14029,8 @@ export async function loadFromDisk(valueTypeFiles: FileList | null) {
                     const cleanedData = removeNulls(JSON.parse(reader.result as string));
                     const parsed = AppSchema.safeParse(cleanedData);
                     if (parsed.success) {
-                        initializeApp(parsed.data);
-                        snackbarVariables.labelText = 'Data loaded successfully.';
+                        const migrated = initializeApp(parsed.data);
+                        snackbarVariables.labelText = migrated ? 'Migration completed successfully.' : 'Data loaded successfully.';
                         snackbarVariables.isOpen = true;
                     } else {
                         snackbarVariables.labelText = 'Failed to load data.';
@@ -11886,11 +14079,11 @@ export async function loadFromDisk(valueTypeFiles: FileList | null) {
                         delete cleanedData.exportMode;
                         const parsed = AppSchema.safeParse(cleanedData);
                         if (parsed.success) {
-                            initializeApp(parsed.data);
+                            const migrated = initializeApp(parsed.data);
                             if (!useEditorJson) {
                                 replaceImages(imgMap);
                             }
-                            snackbarVariables.labelText = 'Data loaded successfully.';
+                            snackbarVariables.labelText = migrated ? 'Migration completed successfully.' : 'Data loaded successfully.';
                             snackbarVariables.isOpen = true;
                         } else {
                             snackbarVariables.labelText = 'Failed to load data.';
@@ -11922,7 +14115,8 @@ export function exportData(data: Row | Choice | Addon[] | Score[] | Requireds[],
         snackbarVariables.isOpen = true;
         return;
     }
-    const saveData = JSON.stringify(data);
+    const exportPayload = cloneWithoutTransientImageLoadingState(data);
+    const saveData = JSON.stringify(exportPayload);
     const blob = new Blob([saveData], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -12167,14 +14361,248 @@ function getMimeFromBlob(str: string) {
     }
     return ext ? (mt[ext] || `image/${ext}`) : 'application/octet-stream';
 }
-export function initializeApp(tempApp: any) {
+export function initializeApp(tempApp: any): boolean {
+    const cloneResetValue = <T>(value: T): T => {
+        if (value === null || typeof value !== 'object') return value;
+        try {
+            return structuredClone(value);
+        } catch {
+            return JSON.parse(JSON.stringify(value)) as T;
+        }
+    };
+    flushPendingModificationTimers();
     musicPlayer.set(null);
     cleanActivated();
+    const serializedVariableRuntimeBaselines = Array.isArray(tempApp?.[variableRuntimeBaselineSaveKey])
+        ? tempApp[variableRuntimeBaselineSaveKey]
+        : [];
+    if (tempApp && typeof tempApp === 'object') {
+        delete tempApp[variableRuntimeBaselineSaveKey];
+    }
+    const parseVersionParts = (value: unknown) => {
+        if (typeof value !== 'string' || value.trim() === '') return null;
+        const matches = value.match(/\d+/g);
+        if (!matches || matches.length === 0) return null;
+        return matches.map((part) => Number.parseInt(part, 10));
+    };
+    const isVersionLessThan = (value: unknown, target: string) => {
+        const left = parseVersionParts(value);
+        const right = parseVersionParts(target);
+        if (!left || !right) return false;
+        const maxLength = Math.max(left.length, right.length);
+        for (let i = 0; i < maxLength; i++) {
+            const l = left[i] ?? 0;
+            const r = right[i] ?? 0;
+            if (l < r) return true;
+            if (l > r) return false;
+        }
+        return false;
+    };
+    const hasLegacyWordChangeEntity = (entity: any) => {
+        if (!entity || typeof entity.idOfTheTextfieldWord !== 'string' || entity.idOfTheTextfieldWord === '') return false;
+        return !!(
+            entity.textfieldIsOn ||
+            entity.customTextfieldIsOn ||
+            typeof entity.wordChangeSelect !== 'undefined' ||
+            typeof entity.wordChangeDeselect !== 'undefined'
+        );
+    };
+    const hasLegacyWordChangeInRows = (rows: any[] | undefined) => {
+        if (!Array.isArray(rows) || rows.length === 0) return false;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j++) {
+                const choice = row.objects[j];
+                if (hasLegacyWordChangeEntity(choice)) return true;
+                if (!choice || !Array.isArray(choice.addons)) continue;
+                for (let k = 0; k < choice.addons.length; k++) {
+                    if ((choice.addons[k] as SelectableAddon)?.isSelectable && hasLegacyWordChangeEntity(choice.addons[k])) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    };
+    const hasLegacyChoiceFunctionEntity = (entity: any) => {
+        if (!entity || typeof entity !== 'object') return false;
+        return !!(
+            entity.multiplyPointtypeIsOn ||
+            entity.dividePointtypeIsOn ||
+            entity.setPointtypeIsOn ||
+            entity.addToAllowChoice ||
+            typeof entity.idOfAllowChoice !== 'undefined' ||
+            typeof entity.numbAddToAllowChoice !== 'undefined' ||
+            entity.discountOther ||
+            entity.changeWidth ||
+            typeof entity.changeWidthList !== 'undefined' ||
+            typeof entity.changeToThisWidth !== 'undefined' ||
+            entity.deactivateOtherChoice ||
+            typeof entity.deactivateThisChoice !== 'undefined' ||
+            entity.changePointBar ||
+            entity.changeBarBgColorIsOn ||
+            entity.changeBarTextColorIsOn ||
+            entity.changeBarIconColorIsOn ||
+            typeof entity.changedBarBgColor !== 'undefined' ||
+            typeof entity.changedBarTextColor !== 'undefined' ||
+            typeof entity.changedBarIconColor !== 'undefined' ||
+            entity.changeBackground ||
+            entity.changeBgImage ||
+            typeof entity.changedBgColorCode !== 'undefined' ||
+            typeof entity.bgImage !== 'undefined'
+        );
+    };
+    const hasLegacyChoiceFunctionInRows = (rows: any[] | undefined) => {
+        if (!Array.isArray(rows) || rows.length === 0) return false;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j++) {
+                const choice = row.objects[j];
+                if (hasLegacyChoiceFunctionEntity(choice)) return true;
+                if (!choice || !Array.isArray(choice.addons)) continue;
+                for (let k = 0; k < choice.addons.length; k++) {
+                    const addon = choice.addons[k] as SelectableAddon;
+                    if (!addon?.isSelectable) continue;
+                    if (hasLegacyChoiceFunctionEntity(addon)) return true;
+                }
+            }
+        }
+        return false;
+    };
+    const sourceEditorId = typeof tempApp.editor_id === 'string' ? tempApp.editor_id.trim().toLowerCase() : '';
+    const sourceHasLegacyWords = Array.isArray(tempApp.words) && tempApp.words.some((word: any) => typeof word?.id === 'string' && word.id !== '');
+    const sourceHasLegacyWordCategory = Array.isArray(tempApp.categories) && tempApp.categories.some((category: any) => category?.type === 'word');
+    const sourceHasLegacyWordChanges = hasLegacyWordChangeInRows(tempApp.rows) || hasLegacyWordChangeInRows(tempApp.backpack);
+    const sourceHasLegacyChoiceFunctions = hasLegacyChoiceFunctionInRows(tempApp.rows) || hasLegacyChoiceFunctionInRows(tempApp.backpack);
+    const isLegacyEditorImport =
+        sourceEditorId !== 'iccremix' ||
+        sourceHasLegacyWords ||
+        sourceHasLegacyWordCategory ||
+        sourceHasLegacyWordChanges ||
+        sourceHasLegacyChoiceFunctions;
+    const shouldRunLegacyWordMigration =
+        isLegacyEditorImport && (
+            sourceHasLegacyWords ||
+            sourceHasLegacyWordCategory ||
+            sourceHasLegacyWordChanges ||
+            isVersionLessThan(tempApp.projectVersion, '3.0.0') ||
+            isVersionLessThan(tempApp.version, '3.0.0')
+        );
     if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
     tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
     if (typeof tempApp.exportSiteFavicon !== 'string') tempApp.exportSiteFavicon = '';
-    if (typeof tempApp.exportSiteShowBackpackButton !== 'boolean') tempApp.exportSiteShowBackpackButton = false;
-    if (typeof tempApp.exportSiteShowSideMenuButton !== 'boolean') tempApp.exportSiteShowSideMenuButton = false;
+    if (typeof tempApp.exportSiteShowBackpackButton !== 'boolean') tempApp.exportSiteShowBackpackButton = true;
+    if (typeof tempApp.exportSiteShowSideMenuButton !== 'boolean') tempApp.exportSiteShowSideMenuButton = true;
+    if (typeof tempApp.exportSiteHideScoresUpdated !== 'boolean') tempApp.exportSiteHideScoresUpdated = true;
+    if (typeof tempApp.enableSmoothImageSwap !== 'boolean') tempApp.enableSmoothImageSwap = true;
+    if (typeof tempApp.disableFastMobilePressDetectionMode !== 'boolean') tempApp.disableFastMobilePressDetectionMode = false;
+    if (!Array.isArray(tempApp.globalSprites)) tempApp.globalSprites = [];
+    if (typeof tempApp.viewerModeDefaultOn !== 'boolean') tempApp.viewerModeDefaultOn = false;
+    if (typeof tempApp.showResizePopupOnLargeImport !== 'boolean') tempApp.showResizePopupOnLargeImport = true;
+    if (typeof tempApp.jumpchainCyoaId !== 'string' || tempApp.jumpchainCyoaId.trim() === '') tempApp.jumpchainCyoaId = generateJumpchainCyoaId();
+    if (!Array.isArray(tempApp.jumpchainExportRules)) tempApp.jumpchainExportRules = [];
+    if (!Array.isArray(tempApp.jumpchainImportRules)) tempApp.jumpchainImportRules = [];
+    if (!tempApp.jumpchainExclusions || typeof tempApp.jumpchainExclusions !== 'object') tempApp.jumpchainExclusions = {};
+    if (!Array.isArray(tempApp.jumpchainExclusions.rowIds)) tempApp.jumpchainExclusions.rowIds = [];
+    if (!Array.isArray(tempApp.jumpchainExclusions.groupIds)) tempApp.jumpchainExclusions.groupIds = [];
+    if (!Array.isArray(tempApp.jumpchainExclusions.choiceIds)) tempApp.jumpchainExclusions.choiceIds = [];
+    tempApp.jumpchainExclusions.rowIds = Array.from(new Set(tempApp.jumpchainExclusions.rowIds.filter((id: any) => typeof id === 'string' && id !== '')));
+    tempApp.jumpchainExclusions.groupIds = Array.from(new Set(tempApp.jumpchainExclusions.groupIds.filter((id: any) => typeof id === 'string' && id !== '')));
+    tempApp.jumpchainExclusions.choiceIds = Array.from(new Set(tempApp.jumpchainExclusions.choiceIds.filter((id: any) => typeof id === 'string' && id !== '')));
+    for (let i = 0; i < tempApp.jumpchainExportRules.length; i++) {
+        const rule = tempApp.jumpchainExportRules[i];
+        if (!rule || typeof rule !== 'object') {
+            tempApp.jumpchainExportRules.splice(i, 1);
+            i--;
+            continue;
+        }
+        if (typeof rule.id !== 'string' || rule.id === '') rule.id = generateObjectId(0, 8);
+        if (typeof rule.targetCyoaId !== 'string') rule.targetCyoaId = '';
+        if (typeof rule.name !== 'string') rule.name = '';
+        if (!rule.pointMappings || typeof rule.pointMappings !== 'object') rule.pointMappings = {};
+        if (!rule.rowMappings || typeof rule.rowMappings !== 'object') rule.rowMappings = {};
+        if (!rule.choiceMappings || typeof rule.choiceMappings !== 'object') rule.choiceMappings = {};
+    }
+    for (let i = 0; i < tempApp.jumpchainImportRules.length; i++) {
+        const rule = tempApp.jumpchainImportRules[i];
+        if (!rule || typeof rule !== 'object') {
+            tempApp.jumpchainImportRules.splice(i, 1);
+            i--;
+            continue;
+        }
+        if (typeof rule.id !== 'string' || rule.id === '') rule.id = generateObjectId(0, 8);
+        if (typeof rule.sourceCyoaId !== 'string') rule.sourceCyoaId = '';
+        if (typeof rule.name !== 'string') rule.name = '';
+        if (!Array.isArray(rule.elements)) rule.elements = [];
+        if (!rule.pointMappings || typeof rule.pointMappings !== 'object') rule.pointMappings = {};
+        if (!rule.rowMappings || typeof rule.rowMappings !== 'object') rule.rowMappings = {};
+        if (!rule.choiceMappings || typeof rule.choiceMappings !== 'object') rule.choiceMappings = {};
+
+        const normalizedElements: any[] = [];
+        for (let j = 0; j < rule.elements.length; j++) {
+            const element = rule.elements[j];
+            if (!element || typeof element !== 'object') continue;
+            const sourceId = typeof element.sourceId === 'string' ? element.sourceId : '';
+            const targetId = typeof element.targetId === 'string' ? element.targetId : '';
+            const elementType = element.elementType === 'row' || element.elementType === 'choice' || element.elementType === 'point'
+                ? element.elementType
+                : 'row';
+            const elementId = typeof element.id === 'string' && element.id !== '' ? element.id : generateObjectId(0, 8);
+            normalizedElements.push({
+                ...element,
+                id: elementId,
+                sourceId,
+                targetId,
+                elementType
+            });
+        }
+
+        if (normalizedElements.length === 0) {
+            const pushFromMap = (mapObject: any, elementType: 'point' | 'row' | 'choice') => {
+                if (!mapObject || typeof mapObject !== 'object') return;
+                const keys = Object.keys(mapObject);
+                for (let k = 0; k < keys.length; k++) {
+                    const sourceId = typeof keys[k] === 'string' ? keys[k] : '';
+                    if (sourceId === '') continue;
+                    const targetId = typeof mapObject[sourceId] === 'string' ? mapObject[sourceId] : '';
+                    normalizedElements.push({
+                        id: generateObjectId(0, 8),
+                        sourceId,
+                        elementType,
+                        targetId
+                    });
+                }
+            };
+            pushFromMap(rule.pointMappings, 'point');
+            pushFromMap(rule.rowMappings, 'row');
+            pushFromMap(rule.choiceMappings, 'choice');
+        }
+
+        rule.elements = normalizedElements;
+    }
+    if (!Array.isArray(tempApp.savedImages)) tempApp.savedImages = [];
+    tempApp.savedImages = tempApp.savedImages
+        .filter((savedImage: any) => savedImage && typeof savedImage === 'object')
+        .map((savedImage: any, index: number) => ({
+            ...savedImage,
+            id: typeof savedImage.id === 'string' && savedImage.id !== '' ? savedImage.id : `saved-image-${index + 1}`,
+            image: typeof savedImage.image === 'string' ? savedImage.image : '',
+            category: Number.isFinite(Number(savedImage.category)) ? Number(savedImage.category) : -1
+        }));
+    if (!Array.isArray(tempApp.imageTransformPresets)) tempApp.imageTransformPresets = [];
+    tempApp.imageTransformPresets = tempApp.imageTransformPresets
+        .filter((preset: any) => preset && typeof preset === 'object')
+        .map((preset: any) => ({
+            ...preset,
+            id: typeof preset.id === 'string' && preset.id !== '' ? preset.id : generateObjectId(0, 8),
+            name: typeof preset.name === 'string' && preset.name.trim() !== '' ? preset.name.trim() : 'Unnamed Preset',
+            operations: Array.isArray(preset.operations)
+                ? preset.operations.filter((op: any) => op && typeof op === 'object').map((op: any) => ({ ...op }))
+                : [],
+            createdAt: Number.isFinite(Number(preset.createdAt)) ? Number(preset.createdAt) : Date.now()
+        }));
     const keys = Object.keys(tempApp);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
@@ -12646,6 +15074,7 @@ export function initializeApp(tempApp: any) {
     mdObjects.splice(0);
     scoreSet.clear();
     categoryMap.clear();
+    clearVariableModificationRuntimeState(false);
     if (bgmVariables.bgmTitleInterval !== 0) {
         window.clearInterval(bgmVariables.bgmTitleInterval);
         bgmVariables.bgmTitleInterval = 0;
@@ -12677,13 +15106,49 @@ export function initializeApp(tempApp: any) {
         return null;
     });
     const defaultKeys = Object.keys(defaultApp);
+    const appKeys = Object.keys(app);
+    for (let i = 0; i < appKeys.length; i++) {
+        const key = appKeys[i];
+        if (!Object.prototype.hasOwnProperty.call(defaultApp, key)) {
+            delete app[key];
+        }
+    }
     for (let i = 0; i < defaultKeys.length; i++) {
         const key = defaultKeys[i];
-        
-        if (defaultApp.hasOwnProperty(key)) {
-            app[key] = defaultApp[key];
-        } else {
-            delete app[key];
+        app[key] = cloneResetValue(defaultApp[key]);
+    }
+
+    const migrateLegacyObjectGradientsInRows = (rows: any[] | undefined) => {
+        if (!Array.isArray(rows)) return;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || typeof row !== 'object') continue;
+            migrateLegacyObjectGradientToFilterBg(row.styling);
+            if (!Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j++) {
+                const choice = row.objects[j];
+                if (!choice || typeof choice !== 'object') continue;
+                migrateLegacyObjectGradientToFilterBg(choice.styling);
+                if (!Array.isArray(choice.addons)) continue;
+                for (let k = 0; k < choice.addons.length; k++) {
+                    const addon = choice.addons[k];
+                    if (!addon || typeof addon !== 'object') continue;
+                    migrateLegacyObjectGradientToFilterBg(addon.styling);
+                }
+            }
+        }
+    };
+    migrateLegacyObjectGradientToFilterBg(tempApp.styling);
+    migrateLegacyObjectGradientsInRows(tempApp.rows);
+    migrateLegacyObjectGradientsInRows(tempApp.backpack);
+    if (Array.isArray(tempApp.rowDesignGroups)) {
+        for (let i = 0; i < tempApp.rowDesignGroups.length; i++) {
+            migrateLegacyObjectGradientToFilterBg(tempApp.rowDesignGroups[i]?.styling);
+        }
+    }
+    if (Array.isArray(tempApp.objectDesignGroups)) {
+        for (let i = 0; i < tempApp.objectDesignGroups.length; i++) {
+            migrateLegacyObjectGradientToFilterBg(tempApp.objectDesignGroups[i]?.styling);
         }
     }
     
@@ -12867,64 +15332,1272 @@ export function initializeApp(tempApp: any) {
         iVariable.id = checkDupId(iVariable.id, variableMap);
         variableMap.set(iVariable.id, app.variables[i]);
     }
-    // Migration: Words -> Variables (string type)
-    if (!app.projectVersion || app.projectVersion < '3.0.0') {
+    // Migration: ICC Plus 2 words -> Remix variables + batch modifications
+    if (isLegacyEditorImport || shouldRunLegacyWordMigration) {
+        const wordToVariableId = new Map<string, string>();
+
         if (app.words && app.words.length > 0) {
             for (let i = 0; i < app.words.length; i++) {
                 const word = app.words[i];
-                // Only migrate if not already in variableMap
-                if (!variableMap.has(word.id)) {
+                if (!word?.id) continue;
+
+                let variableId = word.id;
+                const existingVariable = variableMap.get(variableId);
+
+                if (!existingVariable) {
                     const newVar: Variable = {
-                        id: word.id,
+                        id: variableId,
                         varType: 'string',
                         stringValue: word.replaceText || '',
                         migratedFromWord: true,
                         category: word.category,
                     };
                     app.variables.push(newVar);
-                    variableMap.set(newVar.id, newVar);
-                }
-            }
-        }
-        // Migrate requirements to scripts
-        function migrateElementRequirements(element: { requireds?: Requireds[], requirementScript?: RequirementScript }) {
-            if (element.requireds && element.requireds.length > 0 && !element.requirementScript) {
-                const script = migrateRequiredsToScript(element.requireds);
-                if (script) {
-                    element.requirementScript = {
-                        script,
-                        showRequired: element.requireds[0]?.showRequired ?? false,
-                        beforeText: element.requireds[0]?.beforeText ?? '',
-                        afterText: element.requireds[0]?.afterText ?? '',
-                        customTextIsOn: element.requireds[0]?.customTextIsOn,
-                        customText: element.requireds[0]?.customText,
-                        hideRequired: element.requireds[0]?.hideRequired,
-                        hideRequired2: element.requireds[0]?.hideRequired2,
+                    variableMap.set(newVar.id, app.variables[app.variables.length - 1]);
+                } else if (existingVariable.varType === 'string') {
+                    if (typeof existingVariable.stringValue === 'undefined') {
+                        existingVariable.stringValue = word.replaceText || '';
+                    }
+                } else {
+                    variableId = checkDupId(`${word.id}_word`, variableMap);
+                    const newVar: Variable = {
+                        id: variableId,
+                        varType: 'string',
+                        stringValue: word.replaceText || '',
+                        migratedFromWord: true,
+                        category: word.category,
                     };
+                    app.variables.push(newVar);
+                    variableMap.set(newVar.id, app.variables[app.variables.length - 1]);
+                }
+
+                wordToVariableId.set(word.id, variableId);
+            }
+        }
+
+        // Word categories were removed in Remix; map them to variable categories.
+        if (app.categories && app.categories.length > 0) {
+            for (let i = 0; i < app.categories.length; i++) {
+                if (app.categories[i].type === 'word') {
+                    app.categories[i].type = 'variable';
                 }
             }
         }
-        // Walk all rows, choices, addons, scores, global requirements
-        const allRows = [...app.rows, ...app.backpack];
-        for (const row of allRows) {
-            migrateElementRequirements(row);
+
+        const textFieldKeys = new Set([
+            'title', 'titleText', 'text', 'buttonText', 'debugTitle',
+            'beforeText', 'afterText', 'customText', 'script',
+            'defaultRowTitle', 'defaultRowText', 'defaultChoiceTitle', 'defaultChoiceText',
+            'defaultAddonTitle', 'defaultAddonText',
+            'defaultBeforePoint', 'defaultAfterPoint', 'defaultBeforeReq', 'defaultAfterReq',
+            'defaultOrReq', 'defaultSelReq',
+            'wordPromptText', 'wordPromptTextDeselect'
+        ]);
+        const sortedWordIds = Array.from(wordToVariableId.keys()).sort((a, b) => b.length - a.length);
+        const replaceLegacyWordIdsInText = (input: string) => {
+            let output = input;
+            for (let i = 0; i < sortedWordIds.length; i++) {
+                const wordId = sortedWordIds[i];
+                const variableId = wordToVariableId.get(wordId) ?? wordId;
+                const ref = `{/${variableId}/}`;
+                const marker = `__ICC_WORD_REF_${i}__`;
+                // Protect already-converted refs before replacing legacy raw IDs.
+                output = output.split(ref).join(marker);
+                output = output.split(wordId).join(ref);
+                output = output.split(marker).join(ref);
+            }
+            return output;
+        };
+        const migrateWordTextReferences = (node: any) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) {
+                for (let i = 0; i < node.length; i++) {
+                    migrateWordTextReferences(node[i]);
+                }
+                return;
+            }
+            const keys = Object.keys(node);
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i];
+                const value = node[key];
+                if (typeof value === 'string') {
+                    if (textFieldKeys.has(key)) {
+                        node[key] = replaceLegacyWordIdsInText(value);
+                    }
+                } else if (value && typeof value === 'object') {
+                    migrateWordTextReferences(value);
+                }
+            }
+        };
+        if (wordToVariableId.size > 0) {
+            migrateWordTextReferences(app);
+        }
+
+        if (!app.batchVariableModifications) {
+            app.batchVariableModifications = [];
+        }
+        const legacyBatchCategoryIdx = 0;
+        let legacyBatchCategoryReady = false;
+        const ensureLegacyBatchCategory = () => {
+            if (legacyBatchCategoryReady) return;
+            if (!app.categories) {
+                app.categories = [];
+            }
+            const hasLegacyBatchCategory = app.categories.some((cat) => cat.type === 'batchVarMod' && cat.idx === legacyBatchCategoryIdx);
+            if (!hasLegacyBatchCategory) {
+                app.categories.push({
+                    idx: legacyBatchCategoryIdx,
+                    name: `Slot ${legacyBatchCategoryIdx + 1}`,
+                    type: 'batchVarMod'
+                });
+            }
+            legacyBatchCategoryReady = true;
+        };
+        const batchGroupIds = new Set(app.batchVariableModifications.map((group) => group.id));
+        const appendUniqueBatchId = (ids: string[] | undefined, id: string) => {
+            if (!ids || ids.length === 0) return [id];
+            if (ids.includes(id)) return ids;
+            return [...ids, id];
+        };
+        const legacyVariableCategoryIdx = (() => {
+            const existingVariableCategory = app.categories?.find((cat) => cat.type === 'variable');
+            if (typeof existingVariableCategory?.idx !== 'undefined') return existingVariableCategory.idx;
+            if (!app.categories) app.categories = [];
+            app.categories.push({
+                idx: 0,
+                name: 'Slot 1',
+                type: 'variable'
+            });
+            return 0;
+        })();
+        const readLegacyRootString = (value: unknown): string => typeof value === 'string' ? value : '';
+        const readLegacyColorString = (value: unknown): string => {
+            if (typeof value === 'string') return value;
+            if (value && typeof value === 'object') {
+                const hexa = (value as { hexa?: unknown }).hexa;
+                if (typeof hexa === 'string') return hexa;
+            }
+            return '';
+        };
+        const legacyGlobalBackgroundImage = (() => {
+            const fromDefault = readLegacyRootString(tempApp.defaultBgImage).trim();
+            if (fromDefault !== '') return fromDefault;
+            const fromStyling = readLegacyRootString(tempApp.styling?.backgroundImage).trim();
+            if (fromStyling !== '') return fromStyling;
+            return readLegacyRootString(app.styling?.backgroundImage).trim();
+        })();
+        const legacyGlobalBackgroundColor = (() => {
+            const fromStyling = readLegacyColorString(tempApp.styling?.backgroundColor).trim();
+            if (fromStyling !== '') return fromStyling;
+            const fromStack = Array.isArray(tempApp.bgColorStack) && tempApp.bgColorStack.length > 0
+                ? readLegacyColorString(tempApp.bgColorStack[tempApp.bgColorStack.length - 1]?.data).trim()
+                : '';
+            if (fromStack !== '') return fromStack;
+            const fromDefault = readLegacyColorString(tempApp.defaultBgColor).trim();
+            if (fromDefault !== '') return fromDefault;
+            const fromCurrent = readLegacyColorString(app.styling?.backgroundColor).trim();
+            return fromCurrent !== '' ? fromCurrent : '#FFFFFFFF';
+        })();
+        const legacyGlobalBackgroundStartsAsImage = legacyGlobalBackgroundImage !== '';
+        const legacyPointBarBackgroundColor = (() => {
+            const fromStyling = readLegacyColorString(tempApp.styling?.barBackgroundColor).trim();
+            if (fromStyling !== '') return fromStyling;
+            const fromStack = Array.isArray(tempApp.barBgColorStack) && tempApp.barBgColorStack.length > 0
+                ? readLegacyColorString(tempApp.barBgColorStack[tempApp.barBgColorStack.length - 1]?.data).trim()
+                : '';
+            if (fromStack !== '') return fromStack;
+            const fromDefault = readLegacyColorString(tempApp.defaultBarBgColor).trim();
+            if (fromDefault !== '') return fromDefault;
+            const fromCurrent = readLegacyColorString(app.styling?.barBackgroundColor).trim();
+            return fromCurrent !== '' ? fromCurrent : '#FFFFFFFF';
+        })();
+        const legacyPointBarTextColor = (() => {
+            const fromStyling = readLegacyColorString(tempApp.styling?.barTextColor).trim();
+            if (fromStyling !== '') return fromStyling;
+            const fromStack = Array.isArray(tempApp.barTextColorStack) && tempApp.barTextColorStack.length > 0
+                ? readLegacyColorString(tempApp.barTextColorStack[tempApp.barTextColorStack.length - 1]?.data).trim()
+                : '';
+            if (fromStack !== '') return fromStack;
+            const fromDefault = readLegacyColorString(tempApp.defaultBarTextColor).trim();
+            if (fromDefault !== '') return fromDefault;
+            const fromCurrent = readLegacyColorString(app.styling?.barTextColor).trim();
+            return fromCurrent !== '' ? fromCurrent : '#000000';
+        })();
+        const legacyPointBarIconColor = (() => {
+            const fromStyling = readLegacyColorString(tempApp.styling?.barIconColor).trim();
+            if (fromStyling !== '') return fromStyling;
+            const fromStack = Array.isArray(tempApp.barIconColorStack) && tempApp.barIconColorStack.length > 0
+                ? readLegacyColorString(tempApp.barIconColorStack[tempApp.barIconColorStack.length - 1]?.data).trim()
+                : '';
+            if (fromStack !== '') return fromStack;
+            const fromDefault = readLegacyColorString(tempApp.defaultBarIconColor).trim();
+            if (fromDefault !== '') return fromDefault;
+            const fromCurrent = readLegacyColorString(app.styling?.barIconColor).trim();
+            return fromCurrent !== '' ? fromCurrent : '#0000008A';
+        })();
+        const ensureWordTargetVariableId = (wordId: string) => {
+            let variableId = wordToVariableId.get(wordId) ?? wordId;
+            const existing = variableMap.get(variableId);
+
+            if (!existing || existing.varType !== 'string') {
+                variableId = checkDupId(variableId || generateVariableId(0, 4), variableMap);
+                const fallbackVar: Variable = {
+                    id: variableId,
+                    varType: 'string',
+                    stringValue: '',
+                    migratedFromWord: true
+                };
+                app.variables.push(fallbackVar);
+                variableMap.set(variableId, app.variables[app.variables.length - 1]);
+            }
+
+            wordToVariableId.set(wordId, variableId);
+            return variableId;
+        };
+        if (!app.savedImages) app.savedImages = [];
+        const savedImageIds = new Set<string>();
+        const savedImageByData = new Map<string, string>();
+        for (let i = 0; i < app.savedImages.length; i++) {
+            const savedImage = app.savedImages[i];
+            if (!savedImage) continue;
+            if (typeof savedImage.id === 'string' && savedImage.id !== '') savedImageIds.add(savedImage.id);
+            if (typeof savedImage.id === 'string' && savedImage.id !== '' && typeof savedImage.image === 'string' && savedImage.image !== '') {
+                savedImageByData.set(savedImage.image, savedImage.id);
+            }
+        }
+        const ensureLegacySavedImageId = (baseId: string, imageData: string) => {
+            const normalizedImage = String(imageData ?? '');
+            if (normalizedImage === '') return '';
+
+            const existing = savedImageByData.get(normalizedImage);
+            if (existing) return existing;
+
+            const savedImageId = checkDupId(baseId, savedImageIds);
+            savedImageIds.add(savedImageId);
+            app.savedImages!.push({
+                id: savedImageId,
+                image: normalizedImage
+            });
+            savedImageByData.set(normalizedImage, savedImageId);
+            return savedImageId;
+        };
+        const ensureLegacyStringVariable = (baseId: string, initialValue: string) => {
+            const existingVariable = variableMap.get(baseId);
+            if (existingVariable?.varType === 'string') {
+                if (typeof existingVariable.stringValue === 'undefined') existingVariable.stringValue = initialValue;
+                if (typeof existingVariable.category === 'undefined') existingVariable.category = legacyVariableCategoryIdx;
+                return existingVariable.id;
+            }
+
+            const variableId = existingVariable ? checkDupId(baseId, variableMap) : baseId;
+            const migratedVariable: Variable = {
+                id: variableId,
+                varType: 'string',
+                stringValue: initialValue,
+                category: legacyVariableCategoryIdx
+            };
+            app.variables.push(migratedVariable);
+            variableMap.set(variableId, app.variables[app.variables.length - 1]);
+            return variableId;
+        };
+        let legacyBackgroundImageVariableId: string | null = null;
+        let legacyBackgroundColorVariableId: string | null = null;
+        let legacyPointBarBackgroundColorVariableId: string | null = null;
+        let legacyPointBarTextColorVariableId: string | null = null;
+        let legacyPointBarIconColorVariableId: string | null = null;
+        const legacyAllowedChoicesVariableByRowId = new Map<string, string>();
+        const ensureLegacyBackgroundImageVariable = () => {
+            if (legacyBackgroundImageVariableId) return legacyBackgroundImageVariableId;
+
+            const initialSavedImageId = legacyGlobalBackgroundImage !== ''
+                ? ensureLegacySavedImageId('legacy_global_background_initial', legacyGlobalBackgroundImage)
+                : '';
+            legacyBackgroundImageVariableId = ensureLegacyStringVariable('__legacy_background_image__', initialSavedImageId);
+
+            app.styling.backgroundImageUseSavedImage = true;
+            if (typeof app.styling.backgroundImageSavedImageId !== 'string') {
+                app.styling.backgroundImageSavedImageId = initialSavedImageId;
+            }
+            if (!app.styling.varExpressions || typeof app.styling.varExpressions !== 'object') app.styling.varExpressions = {};
+            app.styling.varExpressions.backgroundImageSavedImageId = `{/${legacyBackgroundImageVariableId}/}`;
+            return legacyBackgroundImageVariableId;
+        };
+        const ensureLegacyBackgroundColorVariable = () => {
+            if (legacyBackgroundColorVariableId) return legacyBackgroundColorVariableId;
+
+            legacyBackgroundColorVariableId = ensureLegacyStringVariable('__legacy_background_color__', legacyGlobalBackgroundColor);
+            if (!app.varExpressions || typeof app.varExpressions !== 'object') app.varExpressions = {};
+            app.varExpressions.backgroundColor = `{/${legacyBackgroundColorVariableId}/}`;
+            return legacyBackgroundColorVariableId;
+        };
+        const ensureLegacyPointBarBackgroundColorVariable = () => {
+            if (legacyPointBarBackgroundColorVariableId) return legacyPointBarBackgroundColorVariableId;
+
+            legacyPointBarBackgroundColorVariableId = ensureLegacyStringVariable('__legacy_point_bar_background_color__', legacyPointBarBackgroundColor);
+            if (!app.varExpressions || typeof app.varExpressions !== 'object') app.varExpressions = {};
+            app.varExpressions.barBackgroundColor = `{/${legacyPointBarBackgroundColorVariableId}/}`;
+            return legacyPointBarBackgroundColorVariableId;
+        };
+        const ensureLegacyPointBarTextColorVariable = () => {
+            if (legacyPointBarTextColorVariableId) return legacyPointBarTextColorVariableId;
+
+            legacyPointBarTextColorVariableId = ensureLegacyStringVariable('__legacy_point_bar_text_color__', legacyPointBarTextColor);
+            if (!app.varExpressions || typeof app.varExpressions !== 'object') app.varExpressions = {};
+            app.varExpressions.barTextColor = `{/${legacyPointBarTextColorVariableId}/}`;
+            return legacyPointBarTextColorVariableId;
+        };
+        const ensureLegacyPointBarIconColorVariable = () => {
+            if (legacyPointBarIconColorVariableId) return legacyPointBarIconColorVariableId;
+
+            legacyPointBarIconColorVariableId = ensureLegacyStringVariable('__legacy_point_bar_icon_color__', legacyPointBarIconColor);
+            if (!app.varExpressions || typeof app.varExpressions !== 'object') app.varExpressions = {};
+            app.varExpressions.barIconColor = `{/${legacyPointBarIconColorVariableId}/}`;
+            return legacyPointBarIconColorVariableId;
+        };
+        const ensureLegacyIntVariable = (baseId: string, initialValue: number) => {
+            const existingVariable = variableMap.get(baseId);
+            if (existingVariable?.varType === 'int') {
+                if (typeof existingVariable.numValue === 'undefined') existingVariable.numValue = initialValue;
+                if (typeof existingVariable.category === 'undefined') existingVariable.category = legacyVariableCategoryIdx;
+                return existingVariable.id;
+            }
+
+            const variableId = existingVariable ? checkDupId(baseId, variableMap) : baseId;
+            const migratedVariable: Variable = {
+                id: variableId,
+                varType: 'int',
+                numValue: initialValue,
+                category: legacyVariableCategoryIdx
+            };
+            app.variables.push(migratedVariable);
+            variableMap.set(variableId, app.variables[app.variables.length - 1]);
+            return variableId;
+        };
+        const getLegacyAllowChoiceRowTargets = (rawValue: unknown): string[] => {
+            const rawTargets = Array.isArray(rawValue)
+                ? rawValue
+                : typeof rawValue === 'string'
+                    ? rawValue.split(',')
+                    : [];
+            const normalizedTargets = new Set<string>();
+
+            for (let i = 0; i < rawTargets.length; i++) {
+                const rawTarget = typeof rawTargets[i] === 'string' ? rawTargets[i].trim() : '';
+                if (rawTarget !== '') normalizedTargets.add(rawTarget);
+            }
+            return [...normalizedTargets];
+        };
+        const ensureLegacyAllowedChoicesVariableForRow = (rowId: string) => {
+            if (legacyAllowedChoicesVariableByRowId.has(rowId)) {
+                return legacyAllowedChoicesVariableByRowId.get(rowId)!;
+            }
+
+            const targetRow = rowMap.get(rowId);
+            if (typeof targetRow === 'undefined') return '';
+
+            const initialAllowedChoices = Number.isFinite(Number(targetRow.allowedChoices))
+                ? Number(targetRow.allowedChoices)
+                : -1;
+            targetRow.allowedChoices = initialAllowedChoices;
+            if (!targetRow.varExpressions || typeof targetRow.varExpressions !== 'object') targetRow.varExpressions = {};
+
+            const safeRowId = rowId
+                .replace(/[^a-zA-Z0-9_-]/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'row';
+            const variableId = ensureLegacyIntVariable(`__legacy_allowed_choices_add_${safeRowId}__`, 0);
+            targetRow.varExpressions.allowedChoices = `(${initialAllowedChoices}) + {/${variableId}/}`;
+
+            legacyAllowedChoicesVariableByRowId.set(rowId, variableId);
+            return variableId;
+        };
+        const migrateLegacyAllowChoiceFunction = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object') return;
+            if (!entity.addToAllowChoice) return;
+
+            const rowTargets = getLegacyAllowChoiceRowTargets(entity.idOfAllowChoice);
+            const deltaRaw = Number(entity.numbAddToAllowChoice ?? 0);
+            const delta = Number.isFinite(deltaRaw) ? deltaRaw : 0;
+            const legacyMods: VariableModification[] = [];
+
+            for (let i = 0; i < rowTargets.length; i++) {
+                const variableId = ensureLegacyAllowedChoicesVariableForRow(rowTargets[i]);
+                if (variableId === '') continue;
+                legacyMods.push({
+                    variableId,
+                    operation: 'add',
+                    value: delta
+                });
+            }
+
+            if (legacyMods.length > 0) {
+                if (!Array.isArray(entity.variableModifications)) entity.variableModifications = [];
+                for (let i = 0; i < legacyMods.length; i++) {
+                    entity.variableModifications.push(legacyMods[i]);
+                }
+            }
+
+            delete entity.addToAllowChoice;
+            delete entity.idOfAllowChoice;
+            delete entity.numbAddToAllowChoice;
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.addToAllowChoice;
+                delete entity.varExpressions.idOfAllowChoice;
+                delete entity.varExpressions.numbAddToAllowChoice;
+            }
+        };
+        const createLegacyWordBatchGroup = (baseId: string, targetVariableId: string, value: string) => {
+            ensureLegacyBatchCategory();
+            const groupId = checkDupId(baseId, batchGroupIds);
+            batchGroupIds.add(groupId);
+            app.batchVariableModifications!.push({
+                id: groupId,
+                category: legacyBatchCategoryIdx,
+                modifications: [
+                    {
+                        targetType: 'variable',
+                        targetId: targetVariableId,
+                        operation: 'set',
+                        value
+                    }
+                ]
+            });
+            return groupId;
+        };
+        const toLegacyPointExpression = (input: unknown) => {
+            if (typeof input !== 'string') return '';
+            return input.replace(/\{([^{}]+)\}/g, (match, rawId) => {
+                const pointId = String(rawId ?? '').trim();
+                if (!pointId) return match;
+                return pointTypeMap.has(pointId) ? `?/${pointId}/?` : match;
+            });
+        };
+        const normalizeLegacyPointTargets = (value: unknown): string[] => {
+            if (Array.isArray(value)) {
+                return value
+                    .map((item) => typeof item === 'string' ? item.trim() : '')
+                    .filter((item) => item !== '');
+            }
+            if (typeof value === 'string' && value.trim() !== '') {
+                return [value.trim()];
+            }
+            return [];
+        };
+        const migrateLegacyPointFunctionToBatch = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object') return;
+            if (!app.batchVariableModifications) app.batchVariableModifications = [];
+
+            const modifications: BatchVariableModification[] = [];
+            const reversibleMods: BatchVariableModification[] = [];
+
+            if (entity.multiplyPointtypeIsOn) {
+                const targets = normalizeLegacyPointTargets(entity.pointTypeToMultiply);
+                for (let i = 0; i < targets.length; i++) {
+                    const targetId = targets[i];
+                    if (entity.multiplyPointtypeIsId && typeof entity.multiplyWithThis === 'string' && entity.multiplyWithThis.trim() !== '') {
+                        const mod: BatchVariableModification = {
+                            targetType: 'point',
+                            targetId,
+                            operation: 'multiply',
+                            value: 0,
+                            varExpressions: {
+                                value: `?/${entity.multiplyWithThis.trim()}/?`
+                            }
+                        };
+                        modifications.push(mod);
+                        reversibleMods.push(mod);
+                    } else {
+                        const mod: BatchVariableModification = {
+                            targetType: 'point',
+                            targetId,
+                            operation: 'multiply',
+                            value: entity.multiplyWithThis ?? 0
+                        };
+                        modifications.push(mod);
+                        reversibleMods.push(mod);
+                    }
+                }
+            }
+
+            if (entity.dividePointtypeIsOn) {
+                const targets = normalizeLegacyPointTargets(entity.pointTypeToDivide);
+                for (let i = 0; i < targets.length; i++) {
+                    const mod: BatchVariableModification = {
+                        targetType: 'point',
+                        targetId: targets[i],
+                        operation: 'divide',
+                        value: entity.divideWithThis ?? 1
+                    };
+                    modifications.push(mod);
+                    reversibleMods.push(mod);
+                }
+            }
+
+            if (entity.setPointtypeIsOn) {
+                const targets = normalizeLegacyPointTargets(entity.pointTypeToSet);
+                const setExpression = toLegacyPointExpression(String(entity.setWithThis ?? '0')) || String(entity.setWithThis ?? '0');
+                for (let i = 0; i < targets.length; i++) {
+                    modifications.push({
+                        targetType: 'point',
+                        targetId: targets[i],
+                        operation: 'set',
+                        value: 0,
+                        varExpressions: {
+                            value: setExpression
+                        }
+                    });
+                }
+            }
+
+            if (modifications.length === 0) return;
+
+            ensureLegacyBatchCategory();
+            const baseId = typeof entity.id === 'string' && entity.id !== '' ? entity.id : 'legacy_choice';
+            const groupId = checkDupId(`legacy_point_ops_${baseId}`, batchGroupIds);
+            batchGroupIds.add(groupId);
+            app.batchVariableModifications.push({
+                id: groupId,
+                category: legacyBatchCategoryIdx,
+                modifications
+            });
+            entity.batchModificationIds = appendUniqueBatchId(entity.batchModificationIds, groupId);
+
+            if (reversibleMods.length > 0) {
+                const deselectMods: BatchVariableModification[] = [];
+                for (let i = reversibleMods.length - 1; i >= 0; i--) {
+                    const source = reversibleMods[i];
+                    if (source.operation !== 'multiply' && source.operation !== 'divide') continue;
+
+                    const inverse: BatchVariableModification = {
+                        targetType: 'point',
+                        targetId: source.targetId,
+                        operation: source.operation === 'multiply' ? 'divide' : 'multiply'
+                    };
+                    if (source.varExpressions?.value) {
+                        inverse.value = 0;
+                        inverse.varExpressions = { value: source.varExpressions.value };
+                    } else if (typeof source.value !== 'undefined') {
+                        inverse.value = source.value;
+                    }
+                    deselectMods.push(inverse);
+                }
+
+                if (deselectMods.length > 0) {
+                    const deselectGroupId = checkDupId(`legacy_point_ops_deselect_${baseId}`, batchGroupIds);
+                    batchGroupIds.add(deselectGroupId);
+                    app.batchVariableModifications.push({
+                        id: deselectGroupId,
+                        category: legacyBatchCategoryIdx,
+                        modifications: deselectMods
+                    });
+                    entity.batchModificationIdsOnDeselect = appendUniqueBatchId(entity.batchModificationIdsOnDeselect, deselectGroupId);
+                }
+            }
+
+            delete entity.multiplyPointtypeIsOn;
+            delete entity.pointTypeToMultiply;
+            delete entity.multiplyWithThis;
+            delete entity.multiplyPointtypeIsId;
+            delete entity.dividePointtypeIsOn;
+            delete entity.pointTypeToDivide;
+            delete entity.divideWithThis;
+            delete entity.setPointtypeIsOn;
+            delete entity.pointTypeToSet;
+            delete entity.setWithThis;
+            delete entity.multiplyPointtypeIsOnCheck;
+            delete entity.dividePointtypeIsOnCheck;
+            delete entity.setPointtypeIsOnCheck;
+            delete entity.startingSumAtMultiply;
+            delete entity.startingSumAtDivide;
+            delete entity.startingSumAtSet;
+
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.multiplyPointtypeIsOn;
+                delete entity.varExpressions.pointTypeToMultiply;
+                delete entity.varExpressions.multiplyWithThis;
+                delete entity.varExpressions.multiplyPointtypeIsId;
+                delete entity.varExpressions.dividePointtypeIsOn;
+                delete entity.varExpressions.pointTypeToDivide;
+                delete entity.varExpressions.divideWithThis;
+                delete entity.varExpressions.setPointtypeIsOn;
+                delete entity.varExpressions.pointTypeToSet;
+                delete entity.varExpressions.setWithThis;
+            }
+        };
+        const normalizeLegacyDeactivateList = (rawValue: unknown): string => {
+            const parts = Array.isArray(rawValue)
+                ? rawValue
+                : typeof rawValue === 'string'
+                    ? rawValue.split(',')
+                    : [];
+
+            const normalized: string[] = [];
+            for (let i = 0; i < parts.length; i++) {
+                const rawPart = typeof parts[i] === 'string' ? parts[i].trim() : '';
+                if (rawPart === '') continue;
+
+                const item = rawPart.split('/ON#');
+                let id = item[0]?.trim() ?? '';
+                if (id === '') continue;
+
+                const choiceMatch = id.match(/^\[\s*\/(.+)\/\s*\]$/);
+                if (choiceMatch) id = choiceMatch[1].trim();
+                const groupMatch = id.match(/^\(\s*\/(.+)\/\s*\)$/);
+                if (groupMatch) id = groupMatch[1].trim();
+                if (id === '') continue;
+
+                const parsedCount = Number.parseInt((item[1] ?? '').trim(), 10);
+                if (Number.isFinite(parsedCount) && parsedCount !== 0) {
+                    normalized.push(`${id}/ON#${parsedCount}`);
+                } else {
+                    normalized.push(id);
+                }
+            }
+
+            return normalized.join(',');
+        };
+        const migrateLegacyDeactivateFunction = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object' || !entity.deactivateOtherChoice) return;
+
+            const normalizedTargets = normalizeLegacyDeactivateList(entity.deactivateThisChoice);
+            if (normalizedTargets === '') {
+                delete entity.deactivateOtherChoice;
+                delete entity.deactivateThisChoice;
+            } else {
+                entity.deactivateThisChoice = normalizedTargets;
+            }
+
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                if (!entity.deactivateOtherChoice) {
+                    delete entity.varExpressions.deactivateOtherChoice;
+                }
+                if (typeof entity.deactivateThisChoice === 'undefined') {
+                    delete entity.varExpressions.deactivateThisChoice;
+                }
+            }
+        };
+        const clearLegacyDiscountFunctionFields = (entity: any) => {
+            delete entity.discountOther;
+            delete entity.discountLowLimitIsOn;
+            delete entity.discountLowLimit;
+            delete entity.discountShow;
+            delete entity.replaceScoreText;
+            delete entity.hideScoreValue;
+            delete entity.hideScoreIcon;
+            delete entity.discountBeforeText;
+            delete entity.discountAfterText;
+            delete entity.isDisChoices;
+            delete entity.discountRows;
+            delete entity.discountChoices;
+            delete entity.discountGroups;
+            delete entity.discountPointTypes;
+            delete entity.discountOperator;
+            delete entity.discountValue;
+            delete entity.stackableDiscount;
+            delete entity.useDiscountCount;
+            delete entity.discountCount;
+            delete entity.numDiscountChoices;
+            delete entity.appliedDisChoices;
+
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.discountOther;
+                delete entity.varExpressions.discountLowLimitIsOn;
+                delete entity.varExpressions.discountLowLimit;
+                delete entity.varExpressions.discountShow;
+                delete entity.varExpressions.replaceScoreText;
+                delete entity.varExpressions.hideScoreValue;
+                delete entity.varExpressions.hideScoreIcon;
+                delete entity.varExpressions.discountBeforeText;
+                delete entity.varExpressions.discountAfterText;
+                delete entity.varExpressions.isDisChoices;
+                delete entity.varExpressions.discountRows;
+                delete entity.varExpressions.discountChoices;
+                delete entity.varExpressions.discountGroups;
+                delete entity.varExpressions.discountPointTypes;
+                delete entity.varExpressions.discountOperator;
+                delete entity.varExpressions.discountValue;
+                delete entity.varExpressions.stackableDiscount;
+                delete entity.varExpressions.useDiscountCount;
+                delete entity.varExpressions.discountCount;
+                delete entity.varExpressions.numDiscountChoices;
+                delete entity.varExpressions.appliedDisChoices;
+            }
+        };
+        const clearLegacyChangeChoicesPerRowFunctionFields = (entity: any) => {
+            delete entity.changeWidth;
+            delete entity.changeWidthList;
+            delete entity.changeToThisWidth;
+            delete entity.defaultWidth;
+            delete entity.widthStack;
+
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.changeWidth;
+                delete entity.varExpressions.changeWidthList;
+                delete entity.varExpressions.changeToThisWidth;
+                delete entity.varExpressions.defaultWidth;
+                delete entity.varExpressions.widthStack;
+            }
+        };
+        const disableLegacyUnmigratedFunctions = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object') return;
+            if (entity.discountOther) {
+                clearLegacyDiscountFunctionFields(entity);
+            }
+            if (entity.changeWidth) {
+                clearLegacyChangeChoicesPerRowFunctionFields(entity);
+            }
+        };
+        const migrateLegacyScoreExpressions = (scores: any[] | undefined) => {
+            if (!isLegacyEditorImport || !Array.isArray(scores) || scores.length === 0) return;
+            for (let i = 0; i < scores.length; i++) {
+                const score = scores[i];
+                if (!score || typeof score !== 'object' || !score.useExpression) continue;
+
+                let legacyExpression = '';
+                if (typeof score.expValue === 'string') {
+                    legacyExpression = score.expValue;
+                } else if (typeof score.value === 'string') {
+                    legacyExpression = score.value;
+                }
+                if (legacyExpression.trim() === '') continue;
+
+                score.expValue = toLegacyPointExpression(legacyExpression);
+                score.useExpression = true;
+                if (typeof score.setValue === 'undefined') score.setValue = false;
+            }
+        };
+        const migrateLegacyWordChangeFunction = (entity: any) => {
+            if (!entity || typeof entity.idOfTheTextfieldWord !== 'string' || entity.idOfTheTextfieldWord === '') return;
+            const hasWordChangeData =
+                entity.textfieldIsOn ||
+                entity.customTextfieldIsOn ||
+                typeof entity.wordChangeSelect !== 'undefined' ||
+                typeof entity.wordChangeDeselect !== 'undefined';
+            if (!hasWordChangeData) return;
+
+            const targetVariableId = ensureWordTargetVariableId(entity.idOfTheTextfieldWord);
+            const usesLegacyPlayerInput = !!entity.customTextfieldIsOn;
+
+            // ICC Plus 2 "Allows the Player to Set Word" maps to Remix "Write Variable".
+            if (usesLegacyPlayerInput) {
+                entity.textfieldIsOn = true;
+                entity.customTextfieldIsOn = true;
+                entity.idOfTheTextfieldWord = targetVariableId;
+                if (typeof entity.wordPromptText === 'undefined') entity.wordPromptText = '';
+                if (typeof entity.wordChangeSelect === 'undefined') entity.wordChangeSelect = '';
+                return;
+            }
+
+            const baseId = typeof entity.id === 'string' && entity.id !== '' ? entity.id : 'legacy_choice';
+            const selectGroupId = createLegacyWordBatchGroup(`legacy_word_select_${baseId}`, targetVariableId, String(entity.wordChangeSelect ?? ''));
+            const deselectGroupId = createLegacyWordBatchGroup(`legacy_word_deselect_${baseId}`, targetVariableId, String(entity.wordChangeDeselect ?? ''));
+
+            entity.batchModificationIds = appendUniqueBatchId(entity.batchModificationIds, selectGroupId);
+            entity.batchModificationIdsOnDeselect = appendUniqueBatchId(entity.batchModificationIdsOnDeselect, deselectGroupId);
+
+            delete entity.textfieldIsOn;
+            delete entity.customTextfieldIsOn;
+            delete entity.idOfTheTextfieldWord;
+            delete entity.wordPromptText;
+            delete entity.wordChangeSelect;
+            delete entity.wordChangeDeselect;
+        };
+        const appendLegacyVariableSet = (entity: any, variableId: string, value: string) => {
+            if (!entity.variableModifications) entity.variableModifications = [];
+            entity.variableModifications.push({
+                variableId,
+                operation: 'set',
+                value
+            } as VariableModification);
+        };
+        const clearLegacyBackgroundFunctionFields = (entity: any) => {
+            delete entity.changeBackground;
+            delete entity.changeBgImage;
+            delete entity.changedBgColorCode;
+            delete entity.bgImage;
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.changeBackground;
+                delete entity.varExpressions.changeBgImage;
+                delete entity.varExpressions.changedBgColorCode;
+                delete entity.varExpressions.bgImage;
+            }
+        };
+        const migrateLegacyBackgroundChangeFunction = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object' || !entity.changeBackground) return;
+
+            const usesImage = !!entity.changeBgImage;
+            const baseId = typeof entity.id === 'string' && entity.id !== '' ? entity.id : 'legacy_background';
+
+            if (usesImage) {
+                const legacyImage = typeof entity.bgImage === 'string' ? entity.bgImage.trim() : '';
+                if (legacyImage !== '') {
+                    const sharedImageVariableId = ensureLegacyBackgroundImageVariable();
+                    const savedImageId = ensureLegacySavedImageId(`legacy_background_image_${baseId}`, legacyImage);
+                    appendLegacyVariableSet(entity, sharedImageVariableId, savedImageId);
+                }
+                clearLegacyBackgroundFunctionFields(entity);
+                return;
+            }
+
+            // ICC Plus 2 could not apply color-change background functions when the global background was image-based.
+            if (legacyGlobalBackgroundStartsAsImage) {
+                clearLegacyBackgroundFunctionFields(entity);
+                return;
+            }
+
+            const legacyColor = typeof entity.changedBgColorCode === 'string' ? entity.changedBgColorCode.trim() : '';
+            if (legacyColor !== '') {
+                const sharedColorVariableId = ensureLegacyBackgroundColorVariable();
+                appendLegacyVariableSet(entity, sharedColorVariableId, legacyColor);
+            }
+            clearLegacyBackgroundFunctionFields(entity);
+        };
+        const clearLegacyPointBarChangeFunctionFields = (entity: any) => {
+            delete entity.changePointBar;
+            delete entity.changeBarBgColorIsOn;
+            delete entity.changeBarTextColorIsOn;
+            delete entity.changeBarIconColorIsOn;
+            delete entity.changedBarBgColor;
+            delete entity.changedBarTextColor;
+            delete entity.changedBarIconColor;
+            if (entity.varExpressions && typeof entity.varExpressions === 'object') {
+                delete entity.varExpressions.changePointBar;
+                delete entity.varExpressions.changeBarBgColorIsOn;
+                delete entity.varExpressions.changeBarTextColorIsOn;
+                delete entity.varExpressions.changeBarIconColorIsOn;
+                delete entity.varExpressions.changedBarBgColor;
+                delete entity.varExpressions.changedBarTextColor;
+                delete entity.varExpressions.changedBarIconColor;
+            }
+        };
+        const migrateLegacyPointBarChangeFunction = (entity: any) => {
+            if (!isLegacyEditorImport || !entity || typeof entity !== 'object' || !entity.changePointBar) return;
+
+            const usesBarBgColor = !!entity.changeBarBgColorIsOn;
+            const usesBarTextColor = !!entity.changeBarTextColorIsOn;
+            const usesBarIconColor = !!entity.changeBarIconColorIsOn;
+
+            if (usesBarBgColor) {
+                const legacyBarBgColor = readLegacyColorString(entity.changedBarBgColor).trim();
+                if (legacyBarBgColor !== '') {
+                    const sharedBarBgVariableId = ensureLegacyPointBarBackgroundColorVariable();
+                    appendLegacyVariableSet(entity, sharedBarBgVariableId, legacyBarBgColor);
+                }
+            }
+            if (usesBarTextColor) {
+                const legacyBarTextColor = readLegacyColorString(entity.changedBarTextColor).trim();
+                if (legacyBarTextColor !== '') {
+                    const sharedBarTextVariableId = ensureLegacyPointBarTextColorVariable();
+                    appendLegacyVariableSet(entity, sharedBarTextVariableId, legacyBarTextColor);
+                }
+            }
+            if (usesBarIconColor) {
+                const legacyBarIconColor = readLegacyColorString(entity.changedBarIconColor).trim();
+                if (legacyBarIconColor !== '') {
+                    const sharedBarIconVariableId = ensureLegacyPointBarIconColorVariable();
+                    appendLegacyVariableSet(entity, sharedBarIconVariableId, legacyBarIconColor);
+                }
+            }
+
+            clearLegacyPointBarChangeFunctionFields(entity);
+        };
+        for (const row of app.rows) {
             for (const choice of row.objects) {
-                migrateElementRequirements(choice);
+                disableLegacyUnmigratedFunctions(choice);
+                migrateLegacyAllowChoiceFunction(choice);
+                migrateLegacyDeactivateFunction(choice);
+                migrateLegacyWordChangeFunction(choice);
+                migrateLegacyPointFunctionToBatch(choice);
+                migrateLegacyBackgroundChangeFunction(choice);
+                migrateLegacyPointBarChangeFunction(choice);
+                migrateLegacyScoreExpressions(choice?.scores);
                 for (const addon of choice.addons) {
-                    migrateElementRequirements(addon);
-                }
-                for (const score of choice.scores) {
-                    migrateElementRequirements(score);
+                    if ((addon as SelectableAddon).isSelectable) {
+                        disableLegacyUnmigratedFunctions(addon);
+                        migrateLegacyAllowChoiceFunction(addon);
+                        migrateLegacyDeactivateFunction(addon);
+                        migrateLegacyWordChangeFunction(addon);
+                        migrateLegacyPointFunctionToBatch(addon);
+                        migrateLegacyBackgroundChangeFunction(addon);
+                        migrateLegacyPointBarChangeFunction(addon);
+                        migrateLegacyScoreExpressions((addon as SelectableAddon).scores);
+                    }
                 }
             }
         }
-        if (app.globalRequirements) {
-            for (const globalReq of app.globalRequirements) {
-                migrateElementRequirements(globalReq);
+        for (const row of app.backpack) {
+            for (const choice of row.objects) {
+                disableLegacyUnmigratedFunctions(choice);
+                migrateLegacyAllowChoiceFunction(choice);
+                migrateLegacyDeactivateFunction(choice);
+                migrateLegacyWordChangeFunction(choice);
+                migrateLegacyPointFunctionToBatch(choice);
+                migrateLegacyBackgroundChangeFunction(choice);
+                migrateLegacyPointBarChangeFunction(choice);
+                migrateLegacyScoreExpressions(choice?.scores);
+                for (const addon of choice.addons) {
+                    if ((addon as SelectableAddon).isSelectable) {
+                        disableLegacyUnmigratedFunctions(addon);
+                        migrateLegacyAllowChoiceFunction(addon);
+                        migrateLegacyDeactivateFunction(addon);
+                        migrateLegacyWordChangeFunction(addon);
+                        migrateLegacyPointFunctionToBatch(addon);
+                        migrateLegacyBackgroundChangeFunction(addon);
+                        migrateLegacyPointBarChangeFunction(addon);
+                        migrateLegacyScoreExpressions((addon as SelectableAddon).scores);
+                    }
+                }
+            }
+        }
+
+        if (isLegacyEditorImport) {
+            const parseLegacyPriority = (value: unknown): number => {
+                if (typeof value === 'number' && Number.isFinite(value)) return value;
+                if (typeof value === 'string' && value.trim() !== '') {
+                    const parsed = Number(value);
+                    if (Number.isFinite(parsed)) return parsed;
+                }
+                return 0;
+            };
+            const parseScoreCost = (value: unknown): number => {
+                if (typeof value === 'number' && Number.isFinite(value)) return value;
+                if (typeof value === 'string' && value.trim() !== '') {
+                    const parsed = Number(value);
+                    if (Number.isFinite(parsed)) return parsed;
+                }
+                return 0;
+            };
+            const buildLegacyScoreRequirementSignature = (score: any): string => {
+                const requireds = Array.isArray(score?.requireds) ? score.requireds : [];
+                const singleScript = typeof score?.requirementScript?.script === 'string' ? score.requirementScript.script : '';
+                const multiScripts = Array.isArray(score?.requirementScripts)
+                    ? score.requirementScripts.map((entry: any) => typeof entry?.script === 'string' ? entry.script : '')
+                    : [];
+                return JSON.stringify({ requireds, singleScript, multiScripts });
+            };
+            const migrateLegacyScorePriorities = (scores: any[] | undefined) => {
+                if (!Array.isArray(scores) || scores.length === 0) return;
+
+                type PriorityGroup = {
+                    oldPriority: number;
+                    scores: any[];
+                    rankCost: number;
+                    firstIndex: number;
+                };
+
+                const grouped = new Map<string, PriorityGroup>();
+                for (let i = 0; i < scores.length; i++) {
+                    const score = scores[i];
+                    if (!score || typeof score !== 'object') continue;
+
+                    const oldPriority = parseLegacyPriority(score.priority);
+                    const requirementSignature = buildLegacyScoreRequirementSignature(score);
+                    const key = `${oldPriority}\u0000${requirementSignature}`;
+                    const cost = parseScoreCost(score.value);
+
+                    const existing = grouped.get(key);
+                    if (existing) {
+                        existing.scores.push(score);
+                        existing.rankCost = Math.min(existing.rankCost, cost);
+                    } else {
+                        grouped.set(key, {
+                            oldPriority,
+                            scores: [score],
+                            rankCost: cost,
+                            firstIndex: i
+                        });
+                    }
+                }
+
+                if (grouped.size === 0) return;
+
+                const groups = Array.from(grouped.values());
+                const implicitGroups = groups
+                    .filter((group) => group.oldPriority <= 0)
+                    .sort((a, b) => {
+                        if (a.rankCost !== b.rankCost) return b.rankCost - a.rankCost;
+                        return a.firstIndex - b.firstIndex;
+                    });
+                const explicitGroups = groups
+                    .filter((group) => group.oldPriority > 0)
+                    .sort((a, b) => {
+                        if (a.oldPriority !== b.oldPriority) return a.oldPriority - b.oldPriority;
+                        return a.firstIndex - b.firstIndex;
+                    });
+
+                const orderedGroups = [...implicitGroups, ...explicitGroups];
+                for (let i = 0; i < orderedGroups.length; i++) {
+                    const group = orderedGroups[i];
+                    for (let j = 0; j < group.scores.length; j++) {
+                        group.scores[j].priority = i;
+                    }
+                }
+            };
+
+            const allRowsForLegacyScorePriority = [...app.rows, ...app.backpack];
+            for (let i = 0; i < allRowsForLegacyScorePriority.length; i++) {
+                const row = allRowsForLegacyScorePriority[i];
+                if (!row || !Array.isArray(row.objects)) continue;
+                for (let j = 0; j < row.objects.length; j++) {
+                    const choice = row.objects[j];
+                    migrateLegacyScorePriorities(choice?.scores);
+                    if (!choice || !Array.isArray(choice.addons)) continue;
+                    for (let k = 0; k < choice.addons.length; k++) {
+                        const addon = choice.addons[k] as SelectableAddon;
+                        if (!addon?.isSelectable) continue;
+                        migrateLegacyScorePriorities(addon.scores);
+                    }
+                }
+            }
+
+            // Migrate requirements to scripts.
+            // Keep legacy "selection count" and "X-of-these" requirement types as legacy requireds.
+            const legacyRequirementTypesToKeep = new Set(['or', 'selFromGroups', 'selFromRows', 'selFromWhole']);
+            const legacyWordRequirementValueVars = new Map<string, string>();
+            const normalizeCategoryIdx = (value: unknown): number | undefined => {
+                if (typeof value === 'number' && Number.isFinite(value)) return value;
+                if (typeof value === 'string' && value.trim() !== '') {
+                    const parsed = Number(value);
+                    if (Number.isFinite(parsed)) return parsed;
+                }
+                return undefined;
+            };
+            const fallbackVariableCategory = app.categories.find((cat) => cat.type === 'variable')?.idx;
+            const ensureWordRequirementTextVariableId = (wordVariableId: string, rawValue: string) => {
+                const normalizedValue = String(rawValue ?? '');
+                const key = `${wordVariableId}\u0000${normalizedValue}`;
+                const existingId = legacyWordRequirementValueVars.get(key);
+                if (existingId) return existingId;
+
+                const targetVariable = variableMap.get(wordVariableId);
+                const safeWordId = wordVariableId
+                    .replace(/[^a-zA-Z0-9_-]/g, '_')
+                    .replace(/_+/g, '_')
+                    .replace(/^_+|_+$/g, '') || 'word';
+                const variableId = checkDupId(`${safeWordId}_req_text_${legacyWordRequirementValueVars.size + 1}`, variableMap);
+                const textVariable: Variable = {
+                    id: variableId,
+                    varType: 'string',
+                    stringValue: normalizedValue,
+                    migratedFromWord: true,
+                    category: normalizeCategoryIdx(targetVariable?.category) ?? fallbackVariableCategory
+                };
+                app.variables.push(textVariable);
+                variableMap.set(variableId, app.variables[app.variables.length - 1]);
+                legacyWordRequirementValueVars.set(key, variableId);
+                return variableId;
+            };
+            const toPlainText = (value: string) => {
+                const html = String(value ?? '');
+                if (typeof document === 'undefined') {
+                    return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                }
+                const div = document.createElement('div');
+                div.innerHTML = html;
+                return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+            };
+            const mapPointOperatorLabel = (operator: string) => {
+                switch (operator) {
+                    case '1': return '>';
+                    case '2': return '>=';
+                    case '3': return '==';
+                    case '4': return '<=';
+                    case '5': return '<';
+                    case '6': return '!=';
+                    default: return '>=';
+                }
+            };
+            const getLegacyRequirementBaseId = (rawReqId: unknown): string => {
+                return String(rawReqId ?? '').split('/ON#')[0].trim();
+            };
+            const isLegacyRequirementVariableId = (rawReqId: unknown): boolean => {
+                const baseId = getLegacyRequirementBaseId(rawReqId);
+                if (baseId === '') return false;
+                if (!variableMap.has(baseId)) return false;
+                // Prefer choice semantics when an ID collision exists.
+                if (choiceMap.has(baseId)) return false;
+                return true;
+            };
+            const migrateLegacyIdRequirementToScript = (idReq: Requireds): string => {
+                if (!isLegacyRequirementVariableId(idReq.reqId)) return '';
+                const variableId = getLegacyRequirementBaseId(idReq.reqId);
+                return idReq.required
+                    ? `{/${variableId}/} == 1`
+                    : `{/${variableId}/} == 0`;
+            };
+            const buildRequirementDisplayText = (req: Requireds, script: string) => {
+                if (req.customTextIsOn) {
+                    return String(req.customText ?? '');
+                }
+                const before = String(req.beforeText ?? '').trim();
+                const after = String(req.afterText ?? '').trim();
+                let body = '';
+                switch (req.type) {
+                    case 'id': {
+                        const [choiceId, multipleTimes] = String(req.reqId ?? '').split('/ON#');
+                        const cMap = choiceMap.get(choiceId);
+                        const choiceTitle = cMap ? toPlainText(String(getExpressionProxy(cMap.choice).title ?? choiceId)) : choiceId;
+                        const minTimes = Number(multipleTimes);
+                        if (Number.isFinite(minTimes) && minTimes > 0) {
+                            body = `${choiceTitle} >= ${minTimes}`;
+                        } else {
+                            body = req.required ? choiceTitle : `${choiceTitle} not selected`;
+                        }
+                        break;
+                    }
+                    case 'points': {
+                        const point = pointTypeMap.get(req.reqId);
+                        const pointName = point ? String(point.name ?? req.reqId) : String(req.reqId ?? '');
+                        body = `${pointName} ${mapPointOperatorLabel(String(req.operator ?? '2'))} ${req.reqPoints ?? 0}`;
+                        break;
+                    }
+                    case 'pointCompare': {
+                        const pointA = pointTypeMap.get(req.reqId);
+                        const pointB = pointTypeMap.get(req.reqId1);
+                        const pointNameA = pointA ? String(pointA.name ?? req.reqId) : String(req.reqId ?? '');
+                        const pointNameB = pointB ? String(pointB.name ?? req.reqId1) : String(req.reqId1 ?? '');
+                        body = `${pointNameA} ${mapPointOperatorLabel(String(req.operator ?? '2'))} ${pointNameB}`;
+                        break;
+                    }
+                    case 'gid': {
+                        const globalReq = globalReqMap.get(req.reqId);
+                        body = globalReq ? String(globalReq.name ?? req.reqId) : String(req.reqId ?? '');
+                        break;
+                    }
+                    case 'word': {
+                        const values = (req.orRequired ?? [])
+                            .map((entry) => typeof entry.req === 'string' ? entry.req : '')
+                            .filter((value, index, all) => value !== '' && all.indexOf(value) === index);
+                        if (values.length === 0 && typeof req.reqPoints !== 'undefined') {
+                            values.push(String(req.reqPoints));
+                        }
+                        body = values.join(' OR ');
+                        break;
+                    }
+                    default:
+                        body = script;
+                        break;
+                }
+                const parts = [before, body, after].map((part) => part.trim()).filter((part) => part !== '');
+                return parts.length > 0 ? parts.join(' ') : script;
+            };
+            const hasPreservedLegacyType = (req: Requireds): boolean => {
+                if (legacyRequirementTypesToKeep.has(req.type)) return true;
+                if (req.requireds?.some((subReq) => hasPreservedLegacyType(subReq))) return true;
+                if (req.orRequireds?.some((subReq) => hasPreservedLegacyType(subReq))) return true;
+                return false;
+            };
+            const appendScriptRequirement = (
+                element: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] },
+                reqScript: RequirementScript
+            ) => {
+                const scripts: RequirementScript[] = [];
+                if (element.requirementScript?.script?.trim()) scripts.push(element.requirementScript);
+                if (element.requirementScripts?.length) {
+                    for (const existingScript of element.requirementScripts) {
+                        if (existingScript?.script?.trim()) scripts.push(existingScript);
+                    }
+                }
+                scripts.push(reqScript);
+                element.requirementScript = scripts[0];
+                if (scripts.length > 1) {
+                    element.requirementScripts = scripts.slice(1);
+                } else {
+                    delete element.requirementScripts;
+                }
+            };
+
+            function migrateElementRequirements(element: { requireds?: Requireds[], requirementScript?: RequirementScript, requirementScripts?: RequirementScript[] }): RequirementScript[] {
+                if (!element.requireds || element.requireds.length === 0) return [];
+                const remainingLegacyRequireds: Requireds[] = [];
+                const migratedScripts: RequirementScript[] = [];
+
+                for (const req of element.requireds) {
+                    if (hasPreservedLegacyType(req)) {
+                        remainingLegacyRequireds.push(req);
+                        continue;
+                    }
+                    const script = migrateRequiredsToScript([req], {
+                        preserveLegacyTypes: legacyRequirementTypesToKeep,
+                        idRequirementToScript: migrateLegacyIdRequirementToScript,
+                        wordRequirementToScript: (wordReq: Requireds) => {
+                            if (!wordReq.reqId) return '';
+                            const wordVariableId = ensureWordTargetVariableId(wordReq.reqId);
+                            const values = (wordReq.orRequired ?? [])
+                                .map((entry) => typeof entry.req === 'string' ? entry.req : '')
+                                .filter((value, index, all) => all.indexOf(value) === index);
+                            if (values.length === 0) {
+                                values.push(typeof wordReq.reqPoints === 'undefined' ? '' : String(wordReq.reqPoints));
+                            }
+                            const comparisons = values.map((value) => {
+                                const valueVariableId = ensureWordRequirementTextVariableId(wordVariableId, value);
+                                return `{/${wordVariableId}/} == {/${valueVariableId}/}`;
+                            });
+                            if (comparisons.length === 0) return '';
+                            return comparisons.length === 1 ? comparisons[0] : `(${comparisons.join(' OR ')})`;
+                        }
+                    }).trim();
+                    if (!script) {
+                        remainingLegacyRequireds.push(req);
+                        continue;
+                    }
+
+                    const migratedScript: RequirementScript = {
+                        script,
+                        showRequired: !!req.showRequired,
+                        beforeText: String(req.beforeText ?? ''),
+                        afterText: String(req.afterText ?? ''),
+                        hideRequired: req.hideRequired,
+                        hideRequired2: req.hideRequired2,
+                    };
+                    if (migratedScript.showRequired) {
+                        migratedScript.customTextIsOn = true;
+                        migratedScript.customText = buildRequirementDisplayText(req, script);
+                    }
+                    migratedScripts.push(migratedScript);
+                }
+
+                if (migratedScripts.length > 0) {
+                    element.requireds = remainingLegacyRequireds;
+                    for (const migratedScript of migratedScripts) {
+                        appendScriptRequirement(element, migratedScript);
+                    }
+                }
+                return migratedScripts;
+            }
+            // Walk all rows, choices, addons, scores, global requirements
+            const allRows = [...app.rows, ...app.backpack];
+            for (const row of allRows) {
+                migrateElementRequirements(row);
+                for (const choice of row.objects) {
+                    migrateElementRequirements(choice);
+                    for (const addon of choice.addons) {
+                        migrateElementRequirements(addon);
+                    }
+                    for (const score of choice.scores) {
+                        const migratedScoreScripts = migrateElementRequirements(score);
+                        if (score.showScore && migratedScoreScripts.length > 0) {
+                            const scoreScriptClauses = migratedScoreScripts
+                                .map((requirementScript) => requirementScript.script?.trim())
+                                .filter((script): script is string => !!script)
+                                .map((script) => `(${script})`);
+                            if (scoreScriptClauses.length > 0) {
+                                if (!score.varExpressions) score.varExpressions = {};
+                                score.varExpressions.showScore = scoreScriptClauses.join(' AND ');
+                            }
+                        }
+                    }
+                }
+            }
+            if (app.globalRequirements) {
+                for (const globalReq of app.globalRequirements) {
+                    migrateElementRequirements(globalReq);
+                }
             }
         }
         app.projectVersion = '3.0.0';
     }
+    app.editor_id = 'iccremix';
     applyRandomVariableInit();
     if (typeof app.rowDesignGroups !== 'undefined') {
         for (let i = 0; i < app.rowDesignGroups.length; i++) {
@@ -13000,6 +16673,11 @@ export function initializeApp(tempApp: any) {
     }
     
     if (app.activated.length > 0) {
+        // Saved projects persist runtime values. Undo selection-driven variable effects first,
+        // then replay selection once through loadActivated.
+        unapplySerializedSelectionVariableEffects(app.activated);
+        applySerializedVariableRuntimeBaselines(serializedVariableRuntimeBaselines);
+        clearVariableModificationRuntimeState(false);
         loadActivated(app.activated.join(','));
     }
     if (typeof app.customCSS !== 'undefined') {
@@ -13026,6 +16704,7 @@ export function initializeApp(tempApp: any) {
         window.addEventListener('keydown', setShortcut);
     }
 
+    return isLegacyEditorImport;
 }
 function replaceFields(obj: any, keysToReplace: string[], imgMap: Map<string, string>) {
     for (let i = 0; i < keysToReplace.length; i++) {
@@ -13392,47 +17071,21 @@ export function applyThemeVariables(theme: string) {
 }
 export function toggleTheme() {
     const t = localStorage.getItem('theme') as string;
-    currentTheme.value = t === 'dark' ? 'light' : 'dark';
+    const nextTheme: 'dark' | 'light' = t === 'dark' ? 'light' : 'dark';
+    currentTheme.value = nextTheme;
     let themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
     let themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
-    let isSupport = isMediaSupport();
-    if (currentTheme.value === 'dark') {
-        if (isSupport) {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'screen and (prefers-color-scheme: light)';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'screen and (prefers-color-scheme: dark)';
-            }
-        } else {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'all';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'not all';
-            }
-        }
+    if (nextTheme === 'dark') {
+        if (themeDarkLink) themeDarkLink.media = 'all';
+        if (themeLightLink) themeLightLink.media = 'not all';
     } else {
-        if (isSupport) {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'screen and (prefers-color-scheme: dark)';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'screen and (prefers-color-scheme: light)';
-            }
-        } else {
-            if (themeDarkLink) {
-                themeDarkLink.media = 'not all';
-            }
-            if (themeLightLink) {
-                themeLightLink.media = 'all';
-            }
-        }
+        if (themeDarkLink) themeDarkLink.media = 'not all';
+        if (themeLightLink) themeLightLink.media = 'all';
     }
-    applyThemeVariables(currentTheme.value);
+    applyThemeVariables(nextTheme);
     // Apply editor theme overrides for the new theme
     try {
-        const overrideKey = currentTheme.value === 'dark' ? 'editor-theme-overrides-dark' : 'editor-theme-overrides-light';
+        const overrideKey = nextTheme === 'dark' ? 'editor-theme-overrides-dark' : 'editor-theme-overrides-light';
         const raw = localStorage.getItem(overrideKey);
         if (raw) {
             const overrides = JSON.parse(raw);
@@ -13441,7 +17094,7 @@ export function toggleTheme() {
             }
         }
     } catch { /* ignore */ }
-    localStorage.setItem('theme', currentTheme.value);
+    localStorage.setItem('theme', nextTheme);
 }
 export function setShortcut(e: KeyboardEvent) {
     if (e.altKey) {
@@ -13558,6 +17211,14 @@ export function hexToRgba(hex?: string) {
     const a = parseInt(hex.slice(7, 9), 16) / 255;
     return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
 }
+export function toBackgroundFillCss(value?: string) {
+    const resolved = String(hexToRgba(value) ?? '').trim();
+    if (!resolved) return '';
+    if (/gradient\s*\(/i.test(resolved)) {
+        return `background-color: transparent; background-image: ${resolved};`;
+    }
+    return `background-color: ${resolved};`;
+}
 export function rgbToHex(rgb?: string): string | null {
     if (typeof rgb === 'undefined') return null;
     if (/^#([0-9a-f]{3}){1,2}$/i.test(rgb)) {
@@ -13582,13 +17243,102 @@ export function removeAnchor() {
         menuVariables.anchor = null;
     }
 }
+const transientImageLoadingMarker = 'assets/image-search-loading.gif';
+function isTransientImageLoadingValue(value: unknown) {
+    if (typeof value !== 'string') return false;
+    const normalized = value.trim().toLowerCase();
+    if (!normalized) return false;
+    return normalized.includes(`/${transientImageLoadingMarker}`) || normalized.startsWith(transientImageLoadingMarker);
+}
+export function stripTransientImageLoadingState<T>(value: T): T {
+    const visited = new WeakSet<object>();
+    const walk = (node: any) => {
+        if (!node || typeof node !== 'object') return;
+        if (visited.has(node)) return;
+        visited.add(node);
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i += 1) {
+                const item = node[i];
+                if (isTransientImageLoadingValue(item)) {
+                    node[i] = '';
+                    continue;
+                }
+                if (item && typeof item === 'object') {
+                    walk(item);
+                }
+            }
+            return;
+        }
+        const keys = Object.keys(node);
+        for (let i = 0; i < keys.length; i += 1) {
+            const key = keys[i];
+            const item = node[key];
+            if (isTransientImageLoadingValue(item)) {
+                node[key] = '';
+                continue;
+            }
+            if (item && typeof item === 'object') {
+                walk(item);
+            }
+        }
+    };
+    walk(value as any);
+    return value;
+}
+
+export function normalizePrivateStylingFlagsForSave(tempApp: any): void {
+    stripTransientImageLoadingState(tempApp);
+
+    const normalizeEntity = (entity: any, isRow: boolean) => {
+        if (!entity || !entity.isPrivateStyling) return;
+        entity.privateFilterIsOn = !!entity.privateFilterIsOn;
+        entity.privateTextIsOn = !!entity.privateTextIsOn;
+        entity.privateObjectImageIsOn = !!entity.privateObjectImageIsOn;
+        entity.privateObjectIsOn = !!entity.privateObjectIsOn;
+        entity.privateAddonImageIsOn = !!entity.privateAddonImageIsOn;
+        entity.privateAddonIsOn = !!entity.privateAddonIsOn;
+        entity.privateBackgroundIsOn = !!entity.privateBackgroundIsOn;
+        entity.privateForegroundIsOn = !!entity.privateForegroundIsOn;
+        entity.privateMultiChoiceIsOn = !!entity.privateMultiChoiceIsOn;
+        if (isRow) {
+            entity.privateRowImageIsOn = !!entity.privateRowImageIsOn;
+            entity.privateRowIsOn = !!entity.privateRowIsOn;
+        }
+    };
+
+    const normalizeChoiceTree = (choice: any) => {
+        normalizeEntity(choice, false);
+        if (!choice?.addons || !Array.isArray(choice.addons)) return;
+        for (let i = 0; i < choice.addons.length; i++) {
+            normalizeEntity(choice.addons[i], false);
+        }
+    };
+
+    const normalizeRows = (rows: any[] | undefined) => {
+        if (!rows || !Array.isArray(rows)) return;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            normalizeEntity(row, true);
+            if (!row?.objects || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j++) {
+                normalizeChoiceTree(row.objects[j]);
+            }
+        }
+    };
+
+    normalizeRows(tempApp?.rows);
+    normalizeRows(tempApp?.backpack);
+}
+export function cloneWithoutTransientImageLoadingState<T>(value: T): T {
+    return stripTransientImageLoadingState(JSON.parse(JSON.stringify(value)));
+}
 export function pasteObject(row: Row, num: number) {
     if (typeof app.tmpChoice === 'undefined' || app.tmpChoice.length === 0) {
         snackbarVariables.labelText = 'The clipboard is empty.';
         snackbarVariables.isOpen = true;
     } else {
         const id = generateObjectId(0, app.objectIdLength);
-        const clone: Choice = JSON.parse(JSON.stringify(app.tmpChoice[0]));
+        const clone: Choice = cloneWithoutTransientImageLoadingState(app.tmpChoice[0]);
         const index = num === -1 ? row.objects.length : num + 1;
         
         clone.id = id;

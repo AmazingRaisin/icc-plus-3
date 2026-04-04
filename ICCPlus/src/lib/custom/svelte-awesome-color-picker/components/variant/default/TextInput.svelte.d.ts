@@ -20,6 +20,16 @@ import type { RgbaColor, HsvaColor } from 'colord';
  * @prop onInput: (color: { hsv?: HsvaColor; rgb?: RgbaColor; hex?: string }) =&gt; void — listener, dispatch an event when one of the color changes
  */
 declare const TextInput: import("svelte").Component<{
+    /** optional extra action rendered next to the mode button */
+    extraAction?: {
+        icon?: string;
+        label?: string;
+        title?: string;
+        ariaLabel?: string;
+        active?: boolean;
+        disabled?: boolean;
+        onClick?: () => void;
+    } | undefined;
     /** if set to false, disables the alpha channel */
     isAlpha: boolean;
     /** rgb color */

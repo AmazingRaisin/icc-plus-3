@@ -7,14 +7,14 @@
 >
     <Title class="p-0 m-0 row" tabindex={0} autofocus>
         <div class="p-0 col-12">
-            <Button onclickcapture={() => downloadAsImage(printDiv)} class="h-100">
+            <Button onclickcapture={() => downloadAsImage(printDiv)} class="h-100 backpack-download-btn">
                 <BtnIcon class="mdi mdi-file-image" />
                 <Label>Download Image</Label>
             </Button>
         </div>
     </Title>
     <Content id="backpackDialog" class="p-0">
-        <div bind:this={printDiv} bind:clientWidth={width} class="container-fluid p-0" style={background}>
+        <div bind:this={printDiv} bind:clientWidth={width} class="container-fluid p-0 icc-preview-render-root" style={background}>
             <div bind:this={mainDiv} class="row gx-0">
                 {#each app.backpack as row}
                     <div class={row.width ? 'col-6': 'col-12'}>
@@ -48,6 +48,7 @@
 
         styles.push(`overflow-wrap: break-word;`);
         styles.push(`white-space: normal;`);
+        styles.push(`color: ${hexToRgba(app.styling.objectTextColor || '#000000')};`);
 
         if (app.styling.useBackpackDesign) {
             const backpackNineSliceBg = buildNineSliceBackgroundStyle(app.styling, 'backpackBg', { scaleBase: `${Math.max(width || 0, 1)}px` });

@@ -1,0 +1,108 @@
+# What Are Jumpchains for ICC Remix?
+
+The jumpchain mechanic in ICC Remix allows players and CYOA creators to branch CYOAs together to allow user's to go on a "journey" from one CYOA to the next. It allows the player to export their selected choices and leftover points in one CYOA and then import them into another. This way, what was chosen in the previous CYOA acts as a starter for the next. These newly imported choices cannot be deselected however.
+
+---
+
+## How To Jumpchain
+
+The jumpchain feature can be accessed by using the sidepanel button, and clicking the 'Apply Jumpchain' button.
+
+![Sidepanel Button](../media/jumpc/j1.png)
+![Sidepanel](../media/jumpc/j2.png)
+
+This will bring up the following menu where you can tweak your jumpchain.
+
+![Apply Jumpchain Menu](../media/jumpc/j3.png)
+
+- **Export Jumpchain** will export your current CYOA info (selected choices and leftover points) in JSON format. The JSON will be downloaded to your device.
+
+- **Import Jumpchain** opens a file picker where you can select the JSON you made with 'Export Jumpchain' to import your choices and leftover points into the current CYOA.
+
+When you import a jumpchain JSON, the jumpchain menu will change to allow you to send the imported choices to the rows you want them to go to, and the points to be added to the point types in the current CYOA. This is called a jumpchain 'mapping' (map where you want choices and points to be assigned).
+
+For example, let's say I have this simple CYOA with 4 choices, and I select 3 of them:
+
+![Simple CYOA Example](../media/jumpc/j4.png)
+
+I then export my jumpchain, and then re-import the jumpchain JSON. This changes the jumpchain menu to the following:
+
+![Mappings View](../media/jumpc/j5.png)
+
+Now, I can set where I want my imported content to go to. This is done by writing the ID of the new row you want the content of the old row to go to. For instance, say the old CYOA had a row named 'Abilities' and the new CYOA has a row named 'Powers'. You may want to send the choices within the old 'Abilities' row into the new 'Powers' row. You simply do this by mapping the old 'Abilities' row to the new 'Powers' row ID.
+
+You can also set an override for individual choices inside old rows. So say you wanted all choices in an old row to go to one new row, except for a single choice. You would override that choice's mapping to go to the different new row instead.
+
+This logic works the same for point types. You map an old point type to go to a new point type using a point type ID.
+
+If you don't want a row or point to be included at all, you can just keep the mapping for them blank, or use a ID that does not exist.
+
+Here is a quick example of this using the above simple CYOA:
+
+![Jumpchain Import 1](../media/jumpc/j6.png)
+
+As you can see, I've mapped the choices I've selected in row 1 to be transferred to row 2 (except for 'Choice A' which is re-added to row 1). I've mapped all choices selected in row 2 to be mapped to row 1. And while I didn't click on it yet in the screenshot, point type 1 is being mapped to point type 1. When I click 'Apply Jumpchain', this is the result:
+
+![Jumpchain Import Result](../media/jumpc/j7.png)
+
+As you can see, 'Choice A' and 'Choice D' were re-added into row 1. 'Choice B' was added into row 2. Finally, 'point 1' became 4, because we added what we had left over (2) to the CYOA which became 4 (2 current + 2 leftover).
+
+---
+
+## Sharing Mappings
+
+Now, as you can see, mapping can be tedious. Maybe you want to play a jumpchain again but don't want to remap your current CYOA all over again. This is where the two buttons 'Load Mapping JSON' and 'Save Mapping JSON' come in. These allow you to export your current mapping and load them for faster jumpchain mapping. This way you could create and share a mapping for a CYOA -> CYOA jumpchain.
+
+Sometimes a creator of a CYOA will create jumpchain mappings themselves. When this occurs, upon clicking the 'Export Jumpchain' button, the following menu will appear:
+
+![Creator Mapping](../media/jumpc/j8.png)
+
+As you can see, there are two export options here. The default and a export option for 'Magic Multiverse Mayhem' (a popular CYOA). When you use the 'Magic Multiverse Mayhem' option, and then load the jumpchain inside the 'Magic Multiverse Mayhem' CYOA, it will auto-map your choices/points into the CYOA creator's desired rows/points. Basically saving you the need to map everything yourself for this specific CYOA (which in this case would be 'Magic Multiverse Mayhem').
+
+---
+
+## For CYOA Creators
+
+There are two types of configurations you can do for your own CYOA to make it more friendly for jumpchains. There is 'Export Rules' and 'Import Rules'. Export rules allow you to decide how your CYOA will map to other CYOAs when a user exports from your CYOA to another. Import rules allow you to decide how another CYOA's jumpchain JSON will import into your own CYOA.
+
+To set up either, first go to the features menu (wrench and screwdriver icon in top left), then click the 'Miscellaneous Options' button, then the 'Jumpchain Configuration' button. This will open the following jumpchain config menu:
+
+![Jumpchain Config Menu](../media/jumpc/j9.png)
+
+This menu has your CYOA ID. This is used to refer to your CYOA in all jumpchain rules (export or import). This can be found on other CYOAs by opening their sidepanel, clicking the 'Settings' button, and clicking the 'About' tab:
+
+![CYOA ID Page](../media/jumpc/j10.png)
+
+### Export Rules -
+
+As stated, export rules allow you to determine how your own CYOA jumpchain file will import into another CYOA. The logic is simple enough, you create a export rule, give it a CYOA ID to target, an optional name for the rule for user understanding, and then assign where your own content will go into the new CYOA.
+
+For example, here is a single rule I made for exporting to 'Magic Multiverse Mayhem':
+
+![Export Rule](../media/jumpc/j11.png)
+![Export Rule Menu](../media/jumpc/j12.png)
+
+As you can see, I used 'Magic Multiverse Mayhem's ID, gave the rule a name that matches, and assigned my rows/choices and points to rows and points in 'Magic Multiverse Mayhem'. When the jumpchain is imported into 'Magic Multiverse Mayhem', these rules will be followed and the mapping will be auto-applied.
+
+(PS: If you don't know the IDs for rows/points in the other CYOA, you can easily find it by going to the 'Apply Jumpchain' menu in it, importing a jumpchain JSON, and seeing what the rows/point IDs pop up as when you fill out the mapping in the other CYOA).
+
+### Import Rules -
+
+Import rules are the opposite of export rules. They let you decide how another CYOA's jumpchain JSON maps into your own CYOA. They follow the same principle as export rules. You make a import rules, give it a target ID (CYOA ID that is being imported), a rule name for understandability, and assign mappings for the transfer of content from the target CYOA to your own"
+
+![Import Rule](../media/jumpc/j13.png)
+![Import Rule Menu](../media/jumpc/j14.png)
+
+As you can see, this import rule decides how 'Magic Multiverse Mayhem' imports into my own CYOA.
+
+In the second image, I'd added three imports. When the JSON from 'Magic Multiverse Mayhem' is imported, the 'wand_of_sparking' choice will be added into my own 'row_1' row. The 'abilities_a' row (all of its choices that were selected by the user) will be added into my CYOA's 'row_2' row. Finally, the 'mana' point type (if any is left over) will be added into my CYOA's 'p1' point type. This will auto-apply upon jumpchain import from 'Magic Multiverse Mayhem'.
+
+### Jumpchain Exclusions - 
+
+Jumpchain exclusions are at the bottom of the jumpchain config menu.
+
+![Jumpchain Exclusion Menu](../media/jumpc/j15.png)
+
+They allow you exclude choices, groups, or rows from jumpchain export. For example, say you had a row that had choices used just to display lore/info. You wouldn't want this to be imported into another CYOA as it is just info for your own CYOA. You can add these lore choices/row to the jumpchain exclusions menu to prevent them from being exported. Example:
+
+![Jumpchain Exclusion Example](../media/jumpc/j16.png)

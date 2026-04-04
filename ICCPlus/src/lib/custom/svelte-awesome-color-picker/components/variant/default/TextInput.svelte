@@ -3,6 +3,16 @@
 	import type { RgbaColor, HsvaColor } from 'colord';
 
 	interface Props {
+		/** optional extra action rendered next to the mode button */
+		extraAction?: {
+			icon?: string;
+			label?: string;
+			title?: string;
+			ariaLabel?: string;
+			active?: boolean;
+			disabled?: boolean;
+			onClick?: () => void;
+		} | undefined;
 		/** if set to false, disables the alpha channel */
 		isAlpha: boolean;
 		/** rgb color */
@@ -20,6 +30,7 @@
 	}
 
 	let {
+		extraAction = undefined,
 		isAlpha,
 		rgb = $bindable(),
 		hsv = $bindable(),
@@ -103,14 +114,34 @@
 		{/if}
 	</div>
 
-	{#if textInputModes.length > 1}
-		<button type="button" onclick={() => (mode = nextMode)}>
-			<span class="disappear" aria-hidden="true">{texts.color[mode]}</span>
-			<span class="appear">{texts.changeTo} {nextMode}</span>
-		</button>
-	{:else}
-		<div class="button-like">{texts.color[mode]}</div>
-	{/if}
+	<div class="footer-row">
+		{#if textInputModes.length > 1}
+			<button type="button" class="mode-button {extraAction ? 'with-extra' : ''}" onclick={() => (mode = nextMode)}>
+				<span class="disappear" aria-hidden="true">{texts.color[mode]}</span>
+				<span class="appear">{texts.changeTo} {nextMode}</span>
+			</button>
+		{:else}
+			<div class="button-like mode-button {extraAction ? 'with-extra' : ''}">{texts.color[mode]}</div>
+		{/if}
+		{#if extraAction}
+			<button
+				type="button"
+				class="extra-action-button {extraAction.active ? 'active' : ''} {extraAction.disabled ? 'disabled' : ''}"
+				title={extraAction.title ?? extraAction.label ?? 'Action'}
+				aria-label={extraAction.ariaLabel ?? extraAction.title ?? extraAction.label ?? 'Action'}
+				disabled={!!extraAction.disabled}
+				onclick={() => {
+					if (!extraAction.disabled) extraAction.onClick?.();
+				}}
+			>
+				{#if extraAction.icon}
+					<i class={extraAction.icon}></i>
+				{:else}
+					{extraAction.label ?? '+'}
+				{/if}
+			</button>
+		{/if}
+	</div>
 </div>
 
 <!-- 
@@ -135,6 +166,11 @@ _N.A._
 <style>
 	.text-input {
 		margin: var(--text-input-margin, 5px 0 0);
+		width: calc(var(--picker-width, 200px) + 1px);
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		padding-inline: 6px;
 	}
 	.input-container {
 		display: flex;
@@ -163,12 +199,52 @@ _N.A._
 	.button-like {
 		position: relative;
 		flex: 1;
-		margin: 8px 0 0;
 		height: 30px;
 		width: 100%;
 		transition: background-color 0.2s;
 		cursor: pointer;
 		font-family: inherit;
+	}
+	.footer-row {
+		position: relative;
+		display: block;
+		margin: 8px 0 0;
+		min-height: 30px;
+	}
+	.mode-button {
+		margin: 0;
+		width: 100%;
+		max-width: 100%;
+	}
+	.mode-button.with-extra {
+		padding-right: 34px;
+	}
+	.extra-action-button {
+		position: absolute;
+		right: 0;
+		top: 0;
+		width: 30px;
+		min-width: 30px;
+		padding: 0;
+		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		line-height: 1;
+		border-top-left-radius: 0;
+		border-bottom-left-radius: 0;
+		border-left: 1px solid var(--cp-button-hover-color, #ccc);
+	}
+	.extra-action-button.active {
+		background-color: var(--cp-button-hover-color, #ccc);
+	}
+	.extra-action-button.disabled {
+		background-color: color-mix(in srgb, var(--app-input-bg, #f5f5f5) 70%, var(--app-text-secondary, rgba(0, 0, 0, 0.6)) 30%);
+		color: var(--app-text-secondary, rgba(0, 0, 0, 0.6));
+		border-left-color: color-mix(in srgb, var(--app-border, #d0d0d0) 65%, var(--app-text-secondary, rgba(0, 0, 0, 0.6)) 35%);
+		cursor: not-allowed;
+		opacity: 0.95;
 	}
 
 	.button-like {

@@ -1,123 +1,318 @@
-<div class="row-{row.id}-bg text-center{!isEnabled ? ' hidden' : ''}" style={rowBody} bind:clientWidth={width}>
+<div
+    class="row-{row.id}-bg text-center{!isEnabled && !showTopButtonWhenRowHidden ? ' hidden' : ''}"
+    style={`${rowBody}${(rowBodyForegroundLayer || rowBodyForegroundOverlay) ? ' position: relative;' : ''}`}
+    bind:this={rowBodyElement}
+    bind:clientWidth={width}
+    bind:clientHeight={rowClientHeight}
+>
+    {#if rowBodyLayer}
+        <div style={rowBodyLayer}></div>
+    {/if}
+    {#if rowBodyForegroundLayer}
+        <div class="icc-foreground-layer icc-row-body-foreground-layer" style={rowBodyForegroundLayer}></div>
+    {/if}
+    {#if rowBodyForegroundOverlay}
+        <div class="icc-foreground-overlay icc-row-body-foreground-overlay" style={rowBodyForegroundOverlay}></div>
+    {/if}
     {#if isEnabled}
-        <div class="row gx-0 row-{row.id} row-{row.id}-header" style={row.title !== '' ? rowBackground : ''}>
-            {#if row.template >= 4 || row.template === 1 || windowWidth <= 1280}
+        <div
+            class="row gx-0 row-{row.id} row-{row.id}-header"
+            bind:this={rowHeaderElement}
+            bind:clientWidth={rowHeaderClientWidth}
+            bind:clientHeight={rowHeaderClientHeight}
+            style={`${row.title !== '' ? rowBackground : ''}${(rowHeaderForegroundLayer || rowHeaderForegroundOverlay) ? ' position: relative;' : ''}`}
+        >
+            {#if row.title !== '' && rowBackgroundLayer}
+                <div style={rowBackgroundLayer}></div>
+            {/if}
+            {#if row.title !== '' && rowBackgroundOverlay}
+                <div style={rowBackgroundOverlay}></div>
+            {/if}
+            {#if row.title !== '' && rowHeaderForegroundLayer}
+                <div class="icc-foreground-layer icc-row-header-foreground-layer" style={rowHeaderForegroundLayer}></div>
+            {/if}
+            {#if row.title !== '' && rowHeaderForegroundOverlay}
+                <div class="icc-foreground-overlay icc-row-header-foreground-overlay" style={rowHeaderForegroundOverlay}></div>
+            {/if}
+            {#if row.template === 1 || row.template === 4 || row.template === 5}
                 <div class="col-12 m-0 p-0">
-                    {#if (row.template === 1 || windowWidth <= 1280)}
+                    {#if row.template === 1}
                         {#if row.isButtonRow}
                             <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
-                                <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+                                <Label>
+                                    {#key rowButtonTextKey}
+                                        <LayeredRichText
+                                            tag="span"
+                                            className="d-block"
+                                            dualLayer={rowButtonTextDualLayer}
+                                            style={rowButtonText}
+                                            fillStyle={rowButtonText}
+                                            outlineStyle={rowButtonTextOutline}
+                                            html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                                        />
+                                    {/key}
+                                </Label>
                             </Button>
                         {:else if row.image}
-                            {#if row.imageSourceTooltip}
-                                <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
+                            <div bind:this={rowImageElement} bind:clientWidth={rowImageClientWidth} bind:clientHeight={rowImageClientHeight} style={rowImageWrap}>
+                                {#if row.imageSourceTooltip}
+                                    <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {:else}
+                                    <img use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {/if}
+                                {#if rowImageOverlayStyle}
+                                    <div style={rowImageOverlayStyle}></div>
+                                {/if}
+                            </div>
                         {/if}
                     {/if}
                     {#if row.title !== ''}
-                        {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
+                        {#key rowTitleKey}
+                            <LayeredRichText
+                                tag="h2"
+                                className="mb-0"
+                                dualLayer={rowTitleDualLayer}
+                                style={rowTitle}
+                                fillStyle={rowTitle}
+                                outlineStyle={rowTitleOutline}
+                                html={DOMPurify.sanitize(rowTitleKey, sanitizeArg)}
+                            />
+                        {/key}
                     {/if}
-                    {#if row.template === 5 && windowWidth > 1280}
+                    {#if row.template === 5}
                         {#if row.isButtonRow}
                             <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
-                                <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+                                <Label>
+                                    {#key rowButtonTextKey}
+                                        <LayeredRichText
+                                            tag="span"
+                                            className="d-block"
+                                            dualLayer={rowButtonTextDualLayer}
+                                            style={rowButtonText}
+                                            fillStyle={rowButtonText}
+                                            outlineStyle={rowButtonTextOutline}
+                                            html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                                        />
+                                    {/key}
+                                </Label>
                             </Button>
                         {:else if row.image}
-                            {#if row.imageSourceTooltip}
-                                <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
+                            <div bind:this={rowImageElement} bind:clientWidth={rowImageClientWidth} bind:clientHeight={rowImageClientHeight} style={rowImageWrap}>
+                                {#if row.imageSourceTooltip}
+                                    <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {:else}
+                                    <img use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {/if}
+                                {#if rowImageOverlayStyle}
+                                    <div style={rowImageOverlayStyle}></div>
+                                {/if}
+                            </div>
                         {/if}
                     {/if}
                     {#if row.titleText !== ''}
                         {#key rowTextKey}
-                            <p class="mb-0" style={rowText}>
-                                {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                            </p>
+                            <LayeredRichText
+                                tag="p"
+                                className="mb-0"
+                                dualLayer={rowTextDualLayer}
+                                style={rowText}
+                                fillStyle={rowText}
+                                outlineStyle={rowTextOutline}
+                                html={DOMPurify.sanitize(rowTextKey, sanitizeArg)}
+                            />
                         {/key}
                     {/if}
-                    {#if row.template === 4 && windowWidth > 1280}
+                    {#if row.template === 4}
                         {#if row.isButtonRow}
                             <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
-                                <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+                                <Label>
+                                    {#key rowButtonTextKey}
+                                        <LayeredRichText
+                                            tag="span"
+                                            className="d-block"
+                                            dualLayer={rowButtonTextDualLayer}
+                                            style={rowButtonText}
+                                            fillStyle={rowButtonText}
+                                            outlineStyle={rowButtonTextOutline}
+                                            html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                                        />
+                                    {/key}
+                                </Label>
                             </Button>
                         {:else if row.image}
-                            {#if row.imageSourceTooltip}
-                                <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
+                            <div bind:this={rowImageElement} bind:clientWidth={rowImageClientWidth} bind:clientHeight={rowImageClientHeight} style={rowImageWrap}>
+                                {#if row.imageSourceTooltip}
+                                    <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {:else}
+                                    <img use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {/if}
+                                {#if rowImageOverlayStyle}
+                                    <div style={rowImageOverlayStyle}></div>
+                                {/if}
+                            </div>
                         {/if}
                     {/if}
                 </div>
             {:else}
-                {#if row.template === 2}
+                {#if row.template === 2 || row.template === 6 || row.template === 8}
                     <div class="col p-0 text-center" style="max-width: {100 - rowImageBoxWidth}%">
                         {#if row.title !== ''}
-                            {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
+                            {#key rowTitleKey}
+                                <LayeredRichText
+                                    tag="h2"
+                                    className="mb-0"
+                                    dualLayer={rowTitleDualLayer}
+                                    style={rowTitle}
+                                    fillStyle={rowTitle}
+                                    outlineStyle={rowTitleOutline}
+                                    html={DOMPurify.sanitize(rowTitleKey, sanitizeArg)}
+                                />
+                            {/key}
                         {/if}
                         {#if row.titleText !== ''}
                             {#key rowTextKey}
-                                <p class="mb-0" style={rowText}>
-                                    {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                                </p>
+                                <LayeredRichText
+                                    tag="p"
+                                    className="mb-0"
+                                    dualLayer={rowTextDualLayer}
+                                    style={rowText}
+                                    fillStyle={rowText}
+                                    outlineStyle={rowTextOutline}
+                                    html={DOMPurify.sanitize(rowTextKey, sanitizeArg)}
+                                />
                             {/key}
                         {/if}
                     </div>
-                    <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
+                    <div class="col p-0 text-center d-flex flex-column" style="max-width: {rowImageBoxWidth}%; justify-content: {row.template === 8 ? 'flex-end' : row.template === 6 ? 'center' : 'flex-start'};">
                         {#if row.isButtonRow}
                             <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
-                                <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+                                <Label>
+                                    {#key rowButtonTextKey}
+                                        <LayeredRichText
+                                            tag="span"
+                                            className="d-block"
+                                            dualLayer={rowButtonTextDualLayer}
+                                            style={rowButtonText}
+                                            fillStyle={rowButtonText}
+                                            outlineStyle={rowButtonTextOutline}
+                                            html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                                        />
+                                    {/key}
+                                </Label>
                             </Button>
                         {:else if row.image}
-                            {#if row.imageSourceTooltip}
-                                <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
+                            <div bind:this={rowImageElement} bind:clientWidth={rowImageClientWidth} bind:clientHeight={rowImageClientHeight} style={rowImageWrap}>
+                                {#if row.imageSourceTooltip}
+                                    <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {:else}
+                                    <img use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {/if}
+                                {#if rowImageOverlayStyle}
+                                    <div style={rowImageOverlayStyle}></div>
+                                {/if}
+                            </div>
                         {/if}
                     </div>
-                {:else if row.template === 3}
-                    <div class="col p-0 text-center" style="max-width: {rowImageBoxWidth}%">
+                {:else if row.template === 3 || row.template === 7 || row.template === 9}
+                    <div class="col p-0 text-center d-flex flex-column" style="max-width: {rowImageBoxWidth}%; justify-content: {row.template === 9 ? 'flex-end' : row.template === 7 ? 'center' : 'flex-start'};">
                         {#if row.isButtonRow}
                             <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised" >
-                                <Label>{@html typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click'}</Label>
+                                <Label>
+                                    {#key rowButtonTextKey}
+                                        <LayeredRichText
+                                            tag="span"
+                                            className="d-block"
+                                            dualLayer={rowButtonTextDualLayer}
+                                            style={rowButtonText}
+                                            fillStyle={rowButtonText}
+                                            outlineStyle={rowButtonTextOutline}
+                                            html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                                        />
+                                    {/key}
+                                </Label>
                             </Button>
                         {:else if row.image}
-                            {#if row.imageSourceTooltip}
-                                <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {:else}
-                                <img src={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
-                            {/if}
+                            <div bind:this={rowImageElement} bind:clientWidth={rowImageClientWidth} bind:clientHeight={rowImageClientHeight} style={rowImageWrap}>
+                                {#if row.imageSourceTooltip}
+                                    <img use:tooltip={row.imageSourceTooltip} oncontextmenu={copyTooltip} use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {:else}
+                                    <img use:stableImageSrc={row.image} style={rowImage} alt="" loading={preloadImages ? 'eager' : 'lazy'}>
+                                {/if}
+                                {#if rowImageOverlayStyle}
+                                    <div style={rowImageOverlayStyle}></div>
+                                {/if}
+                            </div>
                         {/if}
                     </div>
                     <div class="col p-0 text-center" style="max-width: {100 - rowImageBoxWidth}%">
                         {#if row.title !== ''}
-                            {#key rowTitleKey}<h2 class="mb-0" style={rowTitle}>{@html DOMPurify.sanitize(rowTitleKey, sanitizeArg)}</h2>{/key}
+                            {#key rowTitleKey}
+                                <LayeredRichText
+                                    tag="h2"
+                                    className="mb-0"
+                                    dualLayer={rowTitleDualLayer}
+                                    style={rowTitle}
+                                    fillStyle={rowTitle}
+                                    outlineStyle={rowTitleOutline}
+                                    html={DOMPurify.sanitize(rowTitleKey, sanitizeArg)}
+                                />
+                            {/key}
                         {/if}
                         {#if row.titleText !== ''}
                             {#key rowTextKey}
-                                <p class="mb-0" style={rowText}>
-                                    {@html DOMPurify.sanitize(rowTextKey, sanitizeArg)}
-                                </p>
+                                <LayeredRichText
+                                    tag="p"
+                                    className="mb-0"
+                                    dualLayer={rowTextDualLayer}
+                                    style={rowText}
+                                    fillStyle={rowText}
+                                    outlineStyle={rowTextOutline}
+                                    html={DOMPurify.sanitize(rowTextKey, sanitizeArg)}
+                                />
                             {/key}
                         {/if}
                     </div>
                 {/if}
             {/if}
         </div>
+    {:else if showTopButtonWhenRowHidden}
+        <div class="row gx-0 row-{row.id} row-{row.id}-header">
+            <div class="col-12 m-0 p-0">
+                <Button class="row-button" onclickcapture={buttonActivate} disabled={isRowButtonDisabled} style={rowButton} variant="raised">
+                    <Label>
+                        {#key rowButtonTextKey}
+                            <LayeredRichText
+                                tag="span"
+                                className="d-block"
+                                dualLayer={rowButtonTextDualLayer}
+                                style={rowButtonText}
+                                fillStyle={rowButtonText}
+                                outlineStyle={rowButtonTextOutline}
+                                html={DOMPurify.sanitize(rowButtonTextKey, sanitizeArg)}
+                            />
+                        {/key}
+                    </Label>
+                </Button>
+            </div>
+        </div>
     {/if}
     {#if isEnabled}
         {#if row.isFreeForm && row.freeFormData}
-            <FreeFormViewer data={row.freeFormData} />
+            <FreeFormViewer data={row.freeFormData} windowWidth={windowWidth} />
+        {:else if row.isChoiceFreeForm && row.freeFormChoiceData}
+            <FreeFormChoiceViewer
+                data={row.freeFormChoiceData}
+                row={row}
+                windowWidth={windowWidth}
+                preloadImages={preloadImages}
+                isBackpack={isBackpack}
+                mainDiv={mainDiv}
+            />
         {:else}
             <div class="row gx-0 m-0 p-0 {rowJustify}">
                 {#if row.isResultRow}
                     {#each resultRow as val, i}
-                        <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} preloadImages={preloadImages} />
+                        <AppObject bind:this={choiceRef} row={row} choice={val.choice as Choice} index={i} windowWidth={windowWidth} preloadImages={preloadImages} isBackpack={isBackpack} mainDiv={mainDiv} />
                     {/each}
                 {:else if row.isGroupRow}
                     {#each groupRow as val, i}
@@ -129,16 +324,41 @@
                     {/each}
                 {/if}
             </div>
+            {#if hasComplementaryButton}
+                <div class="row gx-0 p-0">
+                    <div class="col-12 p-0 text-center" style={complementaryButtonContainerStyle}>
+                        <Button class="row-button" onclickcapture={buttonActivateComplementary} disabled={isRowButtonDisabled} style={rowButton} variant="raised">
+                            <Label>
+                                {#key rowComplementaryButtonTextKey}
+                                    <LayeredRichText
+                                        tag="span"
+                                        className="d-block"
+                                        dualLayer={rowButtonTextDualLayer}
+                                        style={rowButtonText}
+                                        fillStyle={rowButtonText}
+                                        outlineStyle={rowButtonTextOutline}
+                                        html={DOMPurify.sanitize(rowComplementaryButtonTextKey, sanitizeArg)}
+                                    />
+                                {/key}
+                            </Label>
+                        </Button>
+                    </div>
+                </div>
+            {/if}
         {/if}
     {/if}
 </div>
 <script lang="ts">
+    import { stableImageSrc } from '$lib/common/stableImage';
     import AppObject from './AppObject.svelte';
     import Button, { Label } from '@smui/button';
     import DOMPurify from 'dompurify';
-    import FreeFormViewer from '$lib/viewer/FreeForm/FreeFormViewer.svelte';
+    import FreeFormViewer from '$lib/creator/FreeForm/FreeFormViewer.svelte';
+    import FreeFormChoiceViewer from './FreeFormChoiceViewer.svelte';
+    import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
-    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, variableMap, hexToRgba, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkScriptRequirement, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList } from '$lib/store/store.svelte';
+    import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
+    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, getScopedVariable, hexToRgba, toBackgroundFillCss, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkAllScriptRequirements, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from '$lib/store/store.svelte';
     import type { Choice, ChoiceOptions, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { SvelteMap } from 'svelte/reactivity';
@@ -150,15 +370,29 @@
     
     let choiceRef = $state<any>();
     let backgroundStyle = $derived(getStyling('privateBackgroundIsOn', row));
+    let foregroundOwnerStyle = $derived(getStyling('privateForegroundIsOn', row));
+    let foregroundStyle = $derived.by(() => {
+        const raw = foregroundOwnerStyle?.foreground;
+        if (!raw || typeof raw !== 'object') return null;
+        return getExpressionProxy(raw, raw);
+    });
     let rowImageStyle = $derived(getStyling('privateRowImageIsOn', row));
     let rowStyle = $derived(getStyling('privateRowIsOn', row));
     let textStyle = $derived(getStyling('privateTextIsOn', row));
     let width = $state(0);
+    let rowClientHeight = $state(0);
+    let rowImageClientWidth = $state(0);
+    let rowImageClientHeight = $state(0);
+    let rowHeaderClientWidth = $state(0);
+    let rowHeaderClientHeight = $state(0);
+    let rowBodyElement = $state<HTMLDivElement | null>(null);
+    let rowHeaderElement = $state<HTMLDivElement | null>(null);
+    let rowImageElement = $state<HTMLDivElement | null>(null);
     let rowImageBoxWidth = $derived(typeof rowImageStyle.rowImageBoxWidth !== 'undefined' ? rowImageStyle.rowImageBoxWidth : 50);
     let isEnabled = $derived.by(() => {
         let result = checkRequirements(row.requireds) && isElementVisible(row);
-        if (result && row.requirementScript && row.requirementScript.script) {
-            result = checkScriptRequirement(row.requirementScript);
+        if (result) {
+            result = checkAllScriptRequirements(row);
         }
         return result;
     });
@@ -174,8 +408,71 @@
         const justify = resolveField(row, 'rowJustify', row.rowJustify);
         return justify ? `justify-${justify}` : '';
     });
-    let rowTitleKey = $derived(replaceText(row.title));
-    let rowTextKey = $derived(replaceText(row.titleText));
+    let rowTitleKey = $derived(replaceText(row.title, rowRaw));
+    let rowTextKey = $derived(replaceText(row.titleText, rowRaw));
+    let rowButtonTextKey = $derived(replaceText(typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click', rowRaw));
+    let rowComplementaryButtonTextKey = $derived.by(() => {
+        const fallback = typeof row.buttonText !== 'undefined' ? row.buttonText : 'Click';
+        const source = typeof row.buttonComplementaryText === 'string' && row.buttonComplementaryText.trim() !== ''
+            ? row.buttonComplementaryText
+            : fallback;
+        return replaceText(source, rowRaw);
+    });
+    let showTopButtonWhenRowHidden = $derived.by(() => {
+        return !!row.isButtonRow && getOptionBool(row.buttonVisibleTop, false) && !isEnabled;
+    });
+    let hasComplementaryButton = $derived.by(() => {
+        return !!row.isButtonRow && getOptionBool(row.buttonComplementaryIsOn, false) && isEnabled;
+    });
+    let complementaryButtonContainerStyle = $derived.by(() => {
+        const templateRaw = Number(row.template ?? 1);
+        const template = Number.isFinite(templateRaw) ? templateRaw : 1;
+        const imageWidthRaw = Number(rowImageBoxWidth ?? 50);
+        const imageWidth = Math.max(0, Math.min(100, Number.isFinite(imageWidthRaw) ? imageWidthRaw : 50));
+        const marginRaw = Number(rowStyle.rowMargin ?? 0);
+        const sideMargin = row.title !== ''
+            ? Math.max(0, Math.min(49.999, Number.isFinite(marginRaw) ? marginRaw : 0))
+            : 0;
+        const contentWidth = Math.max(0, 100 - (sideMargin * 2));
+
+        let columnWidth = contentWidth;
+        let leftOffset = sideMargin;
+
+        if (template === 2 || template === 6 || template === 8) {
+            columnWidth = (contentWidth * imageWidth) / 100;
+            leftOffset = sideMargin + (contentWidth - columnWidth);
+        } else if (template === 3 || template === 7 || template === 9) {
+            columnWidth = (contentWidth * imageWidth) / 100;
+            leftOffset = sideMargin;
+        }
+
+        if (!Number.isFinite(columnWidth) || columnWidth <= 0) return '';
+        leftOffset = Math.max(0, Math.min(100 - columnWidth, leftOffset));
+        return `width: ${columnWidth}%; margin-left: ${leftOffset}%; margin-right: 0;`;
+    });
+
+    function getOptionBool(value: any, fallback = true): boolean {
+        if (typeof value === 'boolean') return value;
+        if (typeof value === 'number') return value !== 0;
+        if (typeof value === 'string') {
+            const normalized = value.trim().toLowerCase();
+            if (!normalized) return fallback;
+            if (normalized === '0' || normalized === 'false' || normalized === 'off' || normalized === 'no' || normalized === 'null' || normalized === 'undefined') {
+                return false;
+            }
+            return true;
+        }
+        return fallback;
+    }
+    function isVignetteEnabled(source: any, prefix: string): boolean {
+        if (!source || typeof source !== 'object') return false;
+        return getOptionBool(source[`${prefix}VignetteIsOn`], false);
+    }
+    function isColoredVignetteEnabled(source: any, prefix: string): boolean {
+        if (!isVignetteEnabled(source, prefix)) return false;
+        const raw = String(source?.[`${prefix}VignetteType`] ?? 'colored').trim().toLowerCase();
+        return !(raw === '1' || raw === 'transparent');
+    }
 
     let resultRow = $derived.by(() => {
         const result = [];
@@ -300,14 +597,28 @@
         return false;
     });
 
-    let rowBody = $derived.by(() => {
-        let styles: string[] = [];
+    let rowBodyStyles = $derived.by(() => {
+        const styles: string[] = [];
+        let layer = '';
 
         styles.push(`margin: ${rowStyle.rowBodyMarginTop}px ${rowStyle.rowBodyMarginSides}% ${rowStyle.rowBodyMarginBottom}px ${rowStyle.rowBodyMarginSides}%;`);
         const rowBodyBgSource = rowBodyBgImage || rowBodyBgColor;
+        const rowBodyVignette = rowBodyBgSource ? buildVignetteInsetShadow(rowBodyBgSource, 'bg', { viewportWidth: windowWidth }) : '';
+        const rowBodyMask = rowBodyBgSource
+            ? buildVignetteMaskImage(rowBodyBgSource, 'bg', {
+                viewportWidth: windowWidth,
+                elementWidth: width,
+                elementHeight: rowClientHeight
+            })
+            : '';
+        const rowBodyMaskComposite = rowBodyBgSource
+            ? getVignetteMaskComposite(rowBodyBgSource, 'bg')
+            : { webkit: 'source-in' as const, standard: 'intersect' as const };
+        const useLayerMask = !!rowBodyMask;
+        const bgStyles: string[] = [];
         const rowBodyNineSlice = rowBodyBgSource ? buildNineSliceBackgroundStyle(rowBodyBgSource, 'bg', { scaleBase: `${Math.max(windowWidth || 0, 1)}px` }) : '';
         if (rowBodyNineSlice) {
-            styles.push(rowBodyNineSlice);
+            bgStyles.push(rowBodyNineSlice);
         } else {
             if (rowBodyBgImage) {
                 let bodyBgStyle = `background-image: url('${rowBodyBgImage.backgroundImage}');`;
@@ -326,25 +637,159 @@
                 } else {
                     bodyBgStyle += ' background-size: cover;';
                 }
-                styles.push(bodyBgStyle);
+                bgStyles.push(bodyBgStyle);
             }
             if (rowBodyBgColor) {
-                styles.push(`background-color: ${hexToRgba(rowBodyBgColor.backgroundColor)};`);
+                const rowBodyFillCss = toBackgroundFillCss(rowBodyBgColor.backgroundColor);
+                if (rowBodyFillCss) {
+                    bgStyles.push(rowBodyFillCss);
+                }
             }
         }
-        return styles.join(' ');
-    });
 
-    let rowBackground = $derived.by(() => {
+        if (useLayerMask) {
+            const layerStyles: string[] = [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: -1;'
+            ];
+            layerStyles.push(...bgStyles);
+            layerStyles.push(`-webkit-mask-image: ${rowBodyMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${rowBodyMaskComposite.webkit};`);
+            layerStyles.push(`mask-image: ${rowBodyMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${rowBodyMaskComposite.standard};`);
+            layer = layerStyles.join(' ');
+            styles.push('position: relative;');
+            styles.push('z-index: 0;');
+            styles.push('isolation: isolate;');
+        } else {
+            styles.push(...bgStyles);
+        }
+
+        if (rowBodyVignette) {
+            styles.push(`box-shadow: ${rowBodyVignette};`);
+        }
+        if (rowBodyMask && !useLayerMask) {
+            styles.push(`-webkit-mask-image: ${rowBodyMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${rowBodyMaskComposite.webkit};`);
+            styles.push(`mask-image: ${rowBodyMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${rowBodyMaskComposite.standard};`);
+        }
+        return { container: styles.join(' '), layer };
+    });
+    let rowBody = $derived.by(() => rowBodyStyles.container);
+    let rowBodyLayer = $derived.by(() => rowBodyStyles.layer);
+    let rowBodyForegroundStyles = $derived.by(() => {
+        if (!foregroundStyle || !getOptionBool(row.privateForegroundIsOn, false)) return { layer: '', overlay: '' };
+        const fgColorOn = getOptionBool(foregroundStyle.bgColorIsOn, false);
+        const fgNineSliceOn = getOptionBool(foregroundStyle.bgNineSliceIsOn, false);
+        const fgVignetteOn = isVignetteEnabled(foregroundStyle, 'bg');
+        const hasForeground = !!foregroundStyle.backgroundImage
+            || fgColorOn
+            || fgNineSliceOn
+            || fgVignetteOn;
+        if (!hasForeground) return { layer: '', overlay: '' };
+
+        const styles: string[] = [
+            'position: absolute;',
+            'inset: 0;',
+            'pointer-events: none;',
+            'z-index: 40;'
+        ];
+        const fgNineSlice = fgNineSliceOn
+            ? buildNineSliceBackgroundStyle(foregroundStyle, 'bg', { scaleBase: `${Math.max(windowWidth || 0, 1)}px` })
+            : '';
+        if (fgNineSlice) {
+            styles.push(fgNineSlice);
+        } else {
+            if (foregroundStyle.backgroundImage) {
+                let fgBgStyle = `background-image: url('${foregroundStyle.backgroundImage}');`;
+                if (getOptionBool(foregroundStyle.isBackgroundRepeat, false)) {
+                    fgBgStyle += ' background-repeat: repeat;';
+                    if (foregroundStyle.bgTileSize && foregroundStyle.bgTileSize > 0) {
+                        fgBgStyle += foregroundStyle.bgTileScale
+                            ? ` background-size: calc(${foregroundStyle.bgTileSize} / 1920 * 100%);`
+                            : ` background-size: ${foregroundStyle.bgTileSize}px;`;
+                    }
+                    if (foregroundStyle.bgTileShiftX || foregroundStyle.bgTileShiftY) {
+                        fgBgStyle += ` background-position: ${foregroundStyle.bgTileShiftX ?? 0}px ${foregroundStyle.bgTileShiftY ?? 0}px;`;
+                    }
+                } else if (getOptionBool(foregroundStyle.isBackgroundFitIn, false)) {
+                    fgBgStyle += ' background-size: 100% 100%;';
+                } else {
+                    fgBgStyle += ' background-size: cover;';
+                }
+                styles.push(fgBgStyle);
+            }
+            if (fgColorOn) {
+                const foregroundFillCss = toBackgroundFillCss(foregroundStyle.backgroundColor);
+                if (foregroundFillCss) {
+                    styles.push(foregroundFillCss);
+                }
+            }
+        }
+
+        const fgOverlayCss = buildVignetteOverlayLayerCss(foregroundStyle, 'bg', {
+            viewportWidth: windowWidth,
+            elementWidth: width,
+            elementHeight: rowClientHeight,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        const fgVignette = buildVignetteInsetShadow(foregroundStyle, 'bg', { viewportWidth: windowWidth });
+        if (fgVignette && !fgOverlayCss) {
+            styles.push(`box-shadow: ${fgVignette};`);
+        }
+        const fgMask = buildVignetteMaskImage(foregroundStyle, 'bg', {
+            viewportWidth: windowWidth,
+            elementWidth: width,
+            elementHeight: rowClientHeight
+        });
+        const fgMaskComposite = getVignetteMaskComposite(foregroundStyle, 'bg');
+        if (fgMask) {
+            styles.push(`-webkit-mask-image: ${fgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${fgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${fgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${fgMaskComposite.standard};`);
+        }
+        const overlay = fgOverlayCss
+            ? [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: 41;',
+                fgOverlayCss
+            ].join(' ')
+            : '';
+        return { layer: styles.join(' '), overlay };
+    });
+    let rowBodyForegroundLayer = $derived.by(() => rowBodyForegroundStyles.layer);
+    let rowBodyForegroundOverlay = $derived.by(() => rowBodyForegroundStyles.overlay);
+
+    let rowBackgroundStyles = $derived.by(() => {
         let suffix = rowStyle.rowBorderRadiusIsPixels ? 'px' : '%';
-        let styles: string[] = [];
+        const styles: string[] = [];
+        let layer = '';
+        let overlay = '';
+        const rowBgVignette = buildVignetteInsetShadow(backgroundStyle, 'rowBg', { viewportWidth: windowWidth });
+        const rowBgOverlayCss = buildVignetteOverlayLayerCss(backgroundStyle, 'rowBg', {
+            viewportWidth: windowWidth,
+            elementWidth: rowHeaderClientWidth || width,
+            elementHeight: rowHeaderClientHeight,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        const rowBgMask = buildVignetteMaskImage(backgroundStyle, 'rowBg', {
+            viewportWidth: windowWidth,
+            elementWidth: rowHeaderClientWidth || width,
+            elementHeight: rowHeaderClientHeight
+        });
+        const rowBgMaskComposite = getVignetteMaskComposite(backgroundStyle, 'rowBg');
+        const affectsText = getOptionBool(backgroundStyle.rowBgVignetteAffectText, true);
+        const useLayerMask = !!rowBgMask && !affectsText;
+        const bgStyles: string[] = [];
 
         if (rowStyle.rowBorderImage) {
             styles.push(`border-image: url('${rowStyle.rowBorderImage}') ${rowStyle.rowBorderImageSliceTop} ${rowStyle.rowBorderImageSliceRight} ${rowStyle.rowBorderImageSliceBottom} ${rowStyle.rowBorderImageSliceLeft} / ${rowStyle.rowBorderImageWidth}px ${rowStyle.rowBorderImageRepeat}; border-style: solid; padding: ${rowStyle.rowBorderImageWidth}px;`);
         }
         const rowNineSliceBg = buildNineSliceBackgroundStyle(backgroundStyle, 'rowBg', { scaleBase: `${Math.max(windowWidth || 0, 1)}px` });
         if (rowNineSliceBg) {
-            styles.push(rowNineSliceBg);
+            bgStyles.push(rowNineSliceBg);
         } else {
             if (backgroundStyle.rowBackgroundImage) {
                 let rowBgStyle = `background-image: url('${backgroundStyle.rowBackgroundImage}');`;
@@ -363,47 +808,233 @@
                 } else {
                     rowBgStyle += ' background-size: cover;';
                 }
-                styles.push(rowBgStyle);
+                bgStyles.push(rowBgStyle);
             }
             if (backgroundStyle.rowBgColorIsOn) {
-                styles.push(`background-color: ${hexToRgba(backgroundStyle.rowBgColor)};`);
+                const rowFillCss = toBackgroundFillCss(backgroundStyle.rowBgColor);
+                if (rowFillCss) {
+                    bgStyles.push(rowFillCss);
+                }
             }
         }
-        styles.push(`margin-left: ${rowStyle.rowMargin}%; margin-right: ${rowStyle.rowMargin}%;`);        
         if (rowStyle.rowGradientIsOn) {
-            styles.push(`background-image: linear-gradient(${rowStyle.rowGradient});`);
+            const gradient = buildGradientBackground(rowStyle.rowGradientType, rowStyle.rowGradient);
+            if (gradient) bgStyles.push(`background-image: ${gradient};`);
         }
+        if (useLayerMask) {
+            const layerStyles: string[] = [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: -1;'
+            ];
+            layerStyles.push(...bgStyles);
+            layerStyles.push(`border-radius: ${rowStyle.rowBorderRadiusTopLeft}${suffix} ${rowStyle.rowBorderRadiusTopRight}${suffix} ${rowStyle.rowBorderRadiusBottomRight}${suffix} ${rowStyle.rowBorderRadiusBottomLeft}${suffix};`);
+            layerStyles.push(`-webkit-mask-image: ${rowBgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${rowBgMaskComposite.webkit};`);
+            layerStyles.push(`mask-image: ${rowBgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${rowBgMaskComposite.standard};`);
+            layer = layerStyles.join(' ');
+            styles.push('position: relative;');
+            styles.push('z-index: 0;');
+            styles.push('isolation: isolate;');
+        } else {
+            styles.push(...bgStyles);
+        }
+        styles.push(`margin-left: ${rowStyle.rowMargin}%; margin-right: ${rowStyle.rowMargin}%;`);        
         styles.push(`border-radius: ${rowStyle.rowBorderRadiusTopLeft}${suffix} ${rowStyle.rowBorderRadiusTopRight}${suffix} ${rowStyle.rowBorderRadiusBottomRight}${suffix} ${rowStyle.rowBorderRadiusBottomLeft}${suffix};`);
         if (rowStyle.rowOverflowIsOn) {
             styles.push(`overflow: hidden;`);
         }
         if (rowStyle.rowBorderIsOn) {
-            styles.push(`border: ${rowStyle.rowBorderWidth}px ${rowStyle.rowBorderStyle} ${hexToRgba(rowStyle.rowBorderColor)};`);
+            styles.push(buildBorderCss(rowStyle.rowBorderWidth, rowStyle.rowBorderStyle, rowStyle.rowBorderColor));
         }
         if (rowStyle.rowDropShadowIsOn) {
+            const shadowCssRaw = String(rowStyle.rowDropShadowCss ?? '').trim();
+            const useCssShadow = !!rowStyle.rowDropShadowUseCssIsOn && shadowCssRaw.length > 0;
             if (rowStyle.rowUseBoxShadowIsOn) {
-                styles.push(`box-shadow: ${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${rowStyle.rowDropShadowSpread}px ${hexToRgba(rowStyle.rowDropShadowColor)};`);
+                const dropShadow = useCssShadow
+                    ? shadowCssRaw
+                    : `${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${rowStyle.rowDropShadowSpread}px ${hexToRgba(rowStyle.rowDropShadowColor)}`;
+                styles.push(`box-shadow: ${rowBgVignette && !rowBgOverlayCss ? `${dropShadow}, ${rowBgVignette}` : dropShadow};`);
             } else {
-                styles.push(`filter: drop-shadow(${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${hexToRgba(rowStyle.rowDropShadowColor)});`);
+                const filterShadow = useCssShadow
+                    ? (/drop-shadow\s*\(/i.test(shadowCssRaw) ? shadowCssRaw : `drop-shadow(${shadowCssRaw})`)
+                    : `drop-shadow(${rowStyle.rowDropShadowH}px ${rowStyle.rowDropShadowV}px ${rowStyle.rowDropShadowBlur}px ${hexToRgba(rowStyle.rowDropShadowColor)})`;
+                styles.push(`filter: ${filterShadow};`);
+                if (rowBgVignette && !rowBgOverlayCss) {
+                    styles.push(`box-shadow: ${rowBgVignette};`);
+                }
+            }
+        } else if (rowBgVignette && !rowBgOverlayCss) {
+            styles.push(`box-shadow: ${rowBgVignette};`);
+        }
+        if (rowBgOverlayCss) {
+            overlay = [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: 0;',
+                `border-radius: ${rowStyle.rowBorderRadiusTopLeft}${suffix} ${rowStyle.rowBorderRadiusTopRight}${suffix} ${rowStyle.rowBorderRadiusBottomRight}${suffix} ${rowStyle.rowBorderRadiusBottomLeft}${suffix};`,
+                rowBgOverlayCss
+            ].join(' ');
+            styles.push('position: relative;');
+            styles.push('z-index: 0;');
+            styles.push('isolation: isolate;');
+        }
+        if (rowBgMask && !useLayerMask) {
+            styles.push(`-webkit-mask-image: ${rowBgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${rowBgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${rowBgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${rowBgMaskComposite.standard};`);
+        }
+
+        return { container: styles.join(' '), layer, overlay };
+    });
+    let rowBackground = $derived.by(() => rowBackgroundStyles.container);
+    let rowBackgroundLayer = $derived.by(() => rowBackgroundStyles.layer);
+    let rowBackgroundOverlay = $derived.by(() => rowBackgroundStyles.overlay);
+    let rowHeaderForegroundStyles = $derived.by(() => {
+        if (!foregroundStyle) return { layer: '', overlay: '' };
+        const fgColorOn = getOptionBool(foregroundStyle.rowBgColorIsOn, false);
+        const fgNineSliceOn = getOptionBool(foregroundStyle.rowBgNineSliceIsOn, false);
+        const fgVignetteOn = isVignetteEnabled(foregroundStyle, 'rowBg');
+        const hasForeground = !!foregroundStyle.rowBackgroundImage
+            || fgColorOn
+            || fgNineSliceOn
+            || fgVignetteOn;
+        if (!hasForeground) return { layer: '', overlay: '' };
+
+        const styles: string[] = [
+            'position: absolute;',
+            'inset: 0;',
+            'pointer-events: none;',
+            'z-index: 30;',
+            'border-radius: inherit;'
+        ];
+        const fgNineSlice = fgNineSliceOn
+            ? buildNineSliceBackgroundStyle(foregroundStyle, 'rowBg', { scaleBase: `${Math.max(windowWidth || 0, 1)}px` })
+            : '';
+        if (fgNineSlice) {
+            styles.push(fgNineSlice);
+        } else {
+            if (foregroundStyle.rowBackgroundImage) {
+                let fgBgStyle = `background-image: url('${foregroundStyle.rowBackgroundImage}');`;
+                if (getOptionBool(foregroundStyle.isRowBackgroundRepeat, false)) {
+                    fgBgStyle += ' background-repeat: repeat;';
+                    if (foregroundStyle.rowBgTileSize && foregroundStyle.rowBgTileSize > 0) {
+                        fgBgStyle += foregroundStyle.rowBgTileScale
+                            ? ` background-size: calc(${foregroundStyle.rowBgTileSize} / 1920 * 100%);`
+                            : ` background-size: ${foregroundStyle.rowBgTileSize}px;`;
+                    }
+                    if (foregroundStyle.rowBgTileShiftX || foregroundStyle.rowBgTileShiftY) {
+                        fgBgStyle += ` background-position: ${foregroundStyle.rowBgTileShiftX ?? 0}px ${foregroundStyle.rowBgTileShiftY ?? 0}px;`;
+                    }
+                } else if (getOptionBool(foregroundStyle.isRowBackgroundFitIn, false)) {
+                    fgBgStyle += ' background-size: 100% 100%;';
+                } else {
+                    fgBgStyle += ' background-size: cover;';
+                }
+                styles.push(fgBgStyle);
+            }
+            if (fgColorOn) {
+                const rowForegroundFillCss = toBackgroundFillCss(foregroundStyle.rowBgColor);
+                if (rowForegroundFillCss) {
+                    styles.push(rowForegroundFillCss);
+                }
             }
         }
 
-        return styles.join(' ');
+        const fgOverlayCss = buildVignetteOverlayLayerCss(foregroundStyle, 'rowBg', {
+            viewportWidth: windowWidth,
+            elementWidth: rowHeaderClientWidth || width,
+            elementHeight: rowHeaderClientHeight,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        const fgVignette = buildVignetteInsetShadow(foregroundStyle, 'rowBg', { viewportWidth: windowWidth });
+        if (fgVignette && !fgOverlayCss) {
+            styles.push(`box-shadow: ${fgVignette};`);
+        }
+        const fgMask = buildVignetteMaskImage(foregroundStyle, 'rowBg', {
+            viewportWidth: windowWidth,
+            elementWidth: rowHeaderClientWidth || width,
+            elementHeight: rowHeaderClientHeight
+        });
+        const fgMaskComposite = getVignetteMaskComposite(foregroundStyle, 'rowBg');
+        if (fgMask) {
+            styles.push(`-webkit-mask-image: ${fgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${fgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${fgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${fgMaskComposite.standard};`);
+        }
+        const overlay = fgOverlayCss
+            ? [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: 31;',
+                'border-radius: inherit;',
+                fgOverlayCss
+            ].join(' ')
+            : '';
+        return { layer: styles.join(' '), overlay };
     });
+    let rowHeaderForegroundLayer = $derived.by(() => rowHeaderForegroundStyles.layer);
+    let rowHeaderForegroundOverlay = $derived.by(() => rowHeaderForegroundStyles.overlay);
 
     let rowTitle = $derived.by(() => {
-        return `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: ${hexToRgba(textStyle.rowTitleColor)}`;
+        const styles = [
+            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: ${hexToRgba(textStyle.rowTitleColor)}`
+        ];
+        styles.push(...buildTextAdvancedStyles(textStyle, 'rowTitle', { forDualLayer: true }));
+        if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
+            styles.push('position: relative; z-index: 1;');
+        }
+        return styles.join('; ');
+    });
+    let rowTitleDualLayer = $derived(shouldUseDualLayerText(textStyle, 'rowTitle'));
+    let rowTitleOutline = $derived.by(() => {
+        if (!rowTitleDualLayer) return '';
+        const styles = [
+            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: transparent;`
+        ];
+        styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'rowTitle'));
+        if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
+            styles.push('position: relative; z-index: 1;');
+        }
+        return styles.join('; ');
     });
 
     let rowText = $derived.by(() => {
-        return `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: ${hexToRgba(textStyle.rowTextColor)}; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%;`;
+        const styles = [
+            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: ${hexToRgba(textStyle.rowTextColor)}; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%`
+        ];
+        styles.push(...buildTextAdvancedStyles(textStyle, 'rowText', { forDualLayer: true }));
+        if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
+            styles.push('position: relative; z-index: 1;');
+        }
+        return styles.join('; ');
+    });
+    let rowTextDualLayer = $derived(shouldUseDualLayerText(textStyle, 'rowText'));
+    let rowTextOutline = $derived.by(() => {
+        if (!rowTextDualLayer) return '';
+        const styles = [
+            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: transparent; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%`
+        ];
+        styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'rowText'));
+        if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
+            styles.push('position: relative; z-index: 1;');
+        }
+        return styles.join('; ');
     });
 
     let rowImage = $derived.by(() => {
         let suffix = rowImageStyle.rowImgBorderRadiusIsPixels ? 'px' : '%';
         let styles: string[] = [];
-        
-        styles.push(`width: ${rowImageStyle.rowImageWidth}%; margin-top: ${rowImageStyle.rowImageMarginTop}%; margin-bottom: ${rowImageStyle.rowImageMarginBottom}%;`);
+        const rowImageVignette = buildVignetteInsetShadow(rowImageStyle, 'rowImg', { viewportWidth: windowWidth });
+        const rowImageMask = buildVignetteMaskImage(rowImageStyle, 'rowImg', {
+            viewportWidth: windowWidth,
+            elementWidth: width,
+            elementHeight: rowClientHeight
+        });
+        const rowImageMaskComposite = getVignetteMaskComposite(rowImageStyle, 'rowImg');
+
+        styles.push('display: block; width: 100%; position: relative; z-index: 0;');
         if (rowImageStyle.rowImgObjectFillIsOn) {
             styles.push(`object-fit: ${rowImageStyle.rowImgObjectFillStyle};`);
             const imgHeight = rowImageStyle.rowImgObjectFillHeight;
@@ -416,15 +1047,78 @@
             styles.push(`overflow: hidden;`);
         }
         if (rowImageStyle.rowImgBorderIsOn) {
-            styles.push(`border: ${rowImageStyle.rowImgBorderWidth}px ${rowImageStyle.rowImgBorderStyle} ${hexToRgba(rowImageStyle.rowImgBorderColor)};`);
+            styles.push(buildBorderCss(rowImageStyle.rowImgBorderWidth, rowImageStyle.rowImgBorderStyle, rowImageStyle.rowImgBorderColor));
+        }
+        if (rowImageVignette) {
+            styles.push(`box-shadow: ${rowImageVignette};`);
+        }
+        if (rowImageMask) {
+            styles.push(`-webkit-mask-image: ${rowImageMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${rowImageMaskComposite.webkit};`);
+            styles.push(`mask-image: ${rowImageMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${rowImageMaskComposite.standard};`);
         }
         
+        return styles.join(' ');
+    });
+    let rowImageWrap = $derived.by(() => {
+        return `position: relative; display: block; width: ${rowImageStyle.rowImageWidth}%; margin: ${rowImageStyle.rowImageMarginTop}% auto ${rowImageStyle.rowImageMarginBottom}% auto;`;
+    });
+    let rowImageOverlayStyle = $derived.by(() => {
+        rowImageClientWidth;
+        rowImageClientHeight;
+        const rowImageOverlayCss = buildVignetteOverlayLayerCss(rowImageStyle, 'rowImg', {
+            viewportWidth: windowWidth,
+            elementWidth: rowImageClientWidth,
+            elementHeight: rowImageClientHeight,
+            size: '100% 100%',
+            position: '0 0'
+        });
+
+        let sharedOverlayCss = '';
+        if (!rowImageOverlayCss && !isColoredVignetteEnabled(rowImageStyle, 'rowImg')) {
+            let sharedWidth = rowHeaderClientWidth;
+            let sharedHeight = rowHeaderClientHeight;
+            let sharedOffsetX = 0;
+            let sharedOffsetY = 0;
+            const headerRect = rowHeaderElement?.getBoundingClientRect();
+            const imageRect = rowImageElement?.getBoundingClientRect();
+            if (headerRect && imageRect && headerRect.width > 0 && headerRect.height > 0) {
+                sharedWidth = headerRect.width;
+                sharedHeight = headerRect.height;
+                sharedOffsetX = imageRect.left - headerRect.left;
+                sharedOffsetY = imageRect.top - headerRect.top;
+            }
+
+            const hasSharedSize = sharedWidth > 0 && sharedHeight > 0;
+            sharedOverlayCss = buildVignetteOverlayLayerCss(backgroundStyle, 'rowBg', {
+                viewportWidth: windowWidth,
+                elementWidth: sharedWidth,
+                elementHeight: sharedHeight,
+                size: hasSharedSize ? `${sharedWidth}px ${sharedHeight}px` : '100% 100%',
+                position: hasSharedSize ? `${-sharedOffsetX}px ${-sharedOffsetY}px` : '0 0'
+            });
+        }
+        const overlayCss = rowImageOverlayCss || sharedOverlayCss;
+        if (!overlayCss) return '';
+
+        const suffix = rowImageStyle.rowImgBorderRadiusIsPixels ? 'px' : '%';
+        const inset = rowImageStyle.rowImgBorderIsOn ? Math.max(0, Number(rowImageStyle.rowImgBorderWidth ?? 0)) : 0;
+        const tl = rowImageStyle.rowImgBorderRadiusTopLeft ?? 0;
+        const tr = rowImageStyle.rowImgBorderRadiusTopRight ?? 0;
+        const br = rowImageStyle.rowImgBorderRadiusBottomRight ?? 0;
+        const bl = rowImageStyle.rowImgBorderRadiusBottomLeft ?? 0;
+        const styles = [
+            'position:absolute;',
+            'z-index:2;',
+            'pointer-events:none;',
+            `inset:${inset}px;`,
+            `border-radius:${tl}${suffix} ${tr}${suffix} ${br}${suffix} ${bl}${suffix};`
+        ];
+        styles.push(overlayCss);
         return styles.join(' ');
     });
 
     let rowButton = $derived.by(() => {
         const styles: string[] = [];
-        const buttonTextSize = rowStyle.rowButtonTextSize ?? 100;
         const buttonRadii = [
             rowStyle.rowButtonBorderRadiusTopLeft ?? 0,
             rowStyle.rowButtonBorderRadiusTopRight ?? 0,
@@ -436,14 +1130,8 @@
         styles.push(`padding-right: ${rowStyle.rowButtonYPadding ?? 0}px;`);
         styles.push(`padding-top: ${rowStyle.rowButtonXPadding ?? 0}px;`);
         styles.push(`padding-bottom: ${rowStyle.rowButtonXPadding ?? 0}px;`);
-        if (buttonTextSize !== 100) {
-            styles.push(`font-size: ${buttonTextSize}%;`);
-        }
-        if (rowStyle.rowButtonTextColorIsOn) {
-            styles.push(`color: ${hexToRgba(rowStyle.rowButtonTextColor ?? '#FFFFFF')};`);
-        }
         if (rowStyle.rowButtonBgColorIsOn) {
-            styles.push(`background-color: ${hexToRgba(rowStyle.rowButtonBgColor ?? '#6200EE')};`);
+            styles.push(toBackgroundFillCss(rowStyle.rowButtonBgColor ?? '#6200EE'));
         } else if (rowStyle.rowButtonBackgroundImage) {
             styles.push('background-color: transparent;');
         }
@@ -457,13 +1145,55 @@
             styles.push(backgroundStyle);
         }
         if (rowStyle.rowButtonBorderIsOn) {
-            styles.push(`border: ${rowStyle.rowButtonBorderWidth ?? 1}px ${rowStyle.rowButtonBorderStyle ?? 'solid'} ${hexToRgba(rowStyle.rowButtonBorderColor ?? '#000000')};`);
+            styles.push(buildBorderCss(rowStyle.rowButtonBorderWidth ?? 1, rowStyle.rowButtonBorderStyle ?? 'solid', rowStyle.rowButtonBorderColor ?? '#000000'));
         }
         if (buttonRadii.some((value) => value !== 0)) {
             const suffix = rowStyle.rowButtonBorderRadiusIsPixels ?? true ? 'px' : '%';
             styles.push(`border-radius: ${buttonRadii[0]}${suffix} ${buttonRadii[1]}${suffix} ${buttonRadii[2]}${suffix} ${buttonRadii[3]}${suffix};`);
         }
 
+        return styles.join(' ');
+    });
+    let rowButtonText = $derived.by(() => {
+        const styles: string[] = [];
+        const buttonTextSize = textStyle.rowButtonTextSize ?? rowStyle.rowButtonTextSize ?? 100;
+        const buttonTextColorIsOn = (textStyle.rowButtonTextColorIsOn ?? rowStyle.rowButtonTextColorIsOn) ?? false;
+        const buttonTextColor = textStyle.rowButtonTextColor ?? rowStyle.rowButtonTextColor ?? '#FFFFFF';
+        const buttonTextSource = { ...rowStyle, ...textStyle, rowButtonTextColor: buttonTextColor };
+        const isGradientCssString = (
+            typeof buttonTextColor === 'string'
+            && /^(linear-gradient|repeating-linear-gradient|radial-gradient|repeating-radial-gradient|conic-gradient|repeating-conic-gradient)\s*\(/.test(buttonTextColor.trim().toLowerCase())
+        );
+
+        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'};`);
+        if (buttonTextSize !== 100) {
+            styles.push(`font-size: ${buttonTextSize}%;`);
+        }
+        if (buttonTextColorIsOn && !isGradientCssString) {
+            styles.push(`color: ${hexToRgba(buttonTextColor)};`);
+        }
+        if (buttonTextColorIsOn || buttonTextSource.rowButtonTextAdvancedStylingIsOn) {
+            styles.push(...buildTextAdvancedStyles(buttonTextSource, 'rowButtonText', { forDualLayer: true }));
+        }
+
+        return styles.join(' ');
+    });
+    let rowButtonTextDualLayer = $derived.by(() => {
+        const buttonTextColor = textStyle.rowButtonTextColor ?? rowStyle.rowButtonTextColor ?? '#FFFFFF';
+        const buttonTextSource = { ...rowStyle, ...textStyle, rowButtonTextColor: buttonTextColor };
+        return shouldUseDualLayerText(buttonTextSource, 'rowButtonText');
+    });
+    let rowButtonTextOutline = $derived.by(() => {
+        if (!rowButtonTextDualLayer) return '';
+        const styles: string[] = [];
+        const buttonTextColor = textStyle.rowButtonTextColor ?? rowStyle.rowButtonTextColor ?? '#FFFFFF';
+        const buttonTextSource = { ...rowStyle, ...textStyle, rowButtonTextColor: buttonTextColor };
+        const buttonTextSize = textStyle.rowButtonTextSize ?? rowStyle.rowButtonTextSize ?? 100;
+        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'}; color: transparent;`);
+        if (buttonTextSize !== 100) {
+            styles.push(`font-size: ${buttonTextSize}%;`);
+        }
+        styles.push(...buildTextAdvancedOutlineStyles(buttonTextSource, 'rowButtonText'));
         return styles.join(' ');
     });
 
@@ -574,7 +1304,8 @@
                 row.buttonBatchModificationIds,
                 row.buttonBatchModificationsRandomIsOn,
                 row.buttonBatchModificationsRandomCount,
-                tmpScores
+                tmpScores,
+                row
             );
 
             if (appliedGroups > 0) {
@@ -666,16 +1397,32 @@
                 }
             }
         } else if (typeof row.buttonId !== 'undefined') {
-            const variable = variableMap.get(row.buttonId);
+            const variable = getScopedVariable(row.buttonId, rowRaw);
 
             if (typeof variable !== 'undefined') {
-                if (activatedMap.has(variable.id)) {
+                if (row.buttonType && variable.varType === 'boolean') {
+                    const nextValue = !(variable.boolValue ?? variable.isTrue ?? false);
+                    variable.boolValue = nextValue;
+                    variable.isTrue = nextValue;
+                    if (nextValue) {
+                        activatedMap.set(variable.id, {multiple: 0, isVariable: true});
+                    } else {
+                        activatedMap.delete(variable.id);
+                    }
+                    didActivate = true;
+                } else if (activatedMap.has(variable.id)) {
                     if (row.buttonType) {
+                        if (variable.varType === 'boolean') {
+                            variable.boolValue = false;
+                        }
                         variable.isTrue = false;
                         activatedMap.delete(variable.id);
                         didActivate = true;
                     }
                 } else {
+                    if (variable.varType === 'boolean') {
+                        variable.boolValue = true;
+                    }
                     variable.isTrue = true;
                     activatedMap.set(variable.id, {multiple: 0, isVariable: true});
                     didActivate = true;
@@ -686,6 +1433,21 @@
         if (didActivate && row.buttonUsePressLimit) {
             activatedMap.set(row.id, {multiple: 0, isRowButton: true, buttonPresses: currentPressCount + 1});
         }
+    }
+
+    function buttonActivateComplementary() {
+        buttonActivate();
+        const targetRowId = String(row.buttonComplementaryScrollRowId ?? '').trim();
+        if (!targetRowId) return;
+        requestAnimationFrame(() => {
+            const headerEls = document.getElementsByClassName(`row-${targetRowId}-header`) as HTMLCollectionOf<HTMLElement>;
+            const bodyEls = document.getElementsByClassName(`row-${targetRowId}-bg`) as HTMLCollectionOf<HTMLElement>;
+            const target = headerEls?.[0] ?? bodyEls?.[0];
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            const top = Math.max(0, rect.top + window.scrollY - (window.innerHeight / 2));
+            window.scrollTo({ top, behavior: 'smooth' });
+        });
     }
 
     function copyTooltip(e: Event) {

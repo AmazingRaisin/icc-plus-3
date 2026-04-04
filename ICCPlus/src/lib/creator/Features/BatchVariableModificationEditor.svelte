@@ -87,10 +87,10 @@
 
 <script lang="ts">
     import VarField from '$lib/store/VarField.svelte';
-    import { app, variableMap } from '$lib/store/store.svelte';
+    import { app, getScopedVariable, getScopedVariableIds } from '$lib/store/store.svelte';
     import type { BatchVariableModification, VariableType } from '$lib/store/types';
 
-    let { modifications = $bindable([]) }: { modifications: BatchVariableModification[] } = $props();
+    let { modifications = $bindable([]), scopeEntity }: { modifications: BatchVariableModification[]; scopeEntity?: any } = $props();
 
     const numericOperations = [
         { value: 'add', label: 'Add' },
@@ -99,15 +99,22 @@
         { value: 'divide', label: 'Divide' },
         { value: 'set', label: 'Set' }
     ] as const;
+    const stringOperations = [
+        { value: 'add', label: 'Add' },
+        { value: 'subtract', label: 'Subtract' },
+        { value: 'set', label: 'Set' }
+    ] as const;
 
-    let variableIds = $derived(Array.from(variableMap.keys()));
+    let variableIds = $derived(getScopedVariableIds(scopeEntity));
     let pointTypeIds = $derived((app.pointTypes ?? []).map((point) => point.id));
 
     $effect(() => {
         for (let i = 0; i < modifications.length; i++) {
             const mod = modifications[i];
             if (isStringVariable(mod)) {
-                mod.operation = 'set';
+                if (!(mod.operation === 'add' || mod.operation === 'subtract' || mod.operation === 'set')) {
+                    mod.operation = 'set';
+                }
                 if (!Array.isArray(mod.randomValues)) {
                     mod.randomValues = [];
                 }
@@ -126,7 +133,7 @@
     });
 
     function getVariableType(variableId: string): VariableType {
-        return variableMap.get(variableId)?.varType ?? 'int';
+        return getScopedVariable(variableId, scopeEntity)?.varType ?? 'int';
     }
 
     function isStringVariable(mod: BatchVariableModification) {
@@ -139,7 +146,7 @@
 
     function getOperationOptions(mod: BatchVariableModification) {
         if (isStringVariable(mod)) {
-            return [{ value: 'set', label: 'Set' }];
+            return stringOperations;
         }
         return numericOperations;
     }
@@ -204,12 +211,12 @@
     }
     .batch-mods__empty {
         font-size: 12px;
-        color: rgba(0, 0, 0, 0.6);
+        color: var(--app-text-secondary, rgba(0, 0, 0, 0.6));
     }
     .batch-mod-row {
         display: flex;
         gap: 6px;
-        align-items: flex-start;
+        align-items: center;
         flex-wrap: wrap;
     }
     .batch-select,
@@ -232,6 +239,8 @@
     .batch-field {
         flex: 1 1 180px;
         min-width: 180px;
+        display: flex;
+        align-items: center;
     }
     .batch-field--toggle {
         flex-basis: 220px;
@@ -251,7 +260,7 @@
         line-height: 1;
         border-radius: 4px;
         transition: background 0.15s;
-        margin-top: 8px;
+        margin-top: 0;
     }
     .batch-remove-btn:hover {
         background: rgba(211, 47, 47, 0.1);
@@ -271,5 +280,11 @@
     }
     .batch-add-btn:hover {
         opacity: 0.9;
+    }
+    .batch-field :global(.var-field) {
+        margin-bottom: 0;
+    }
+    :global(body.darkmode) .batch-mods__empty {
+        color: rgba(255, 255, 255, 0.72);
     }
 </style>

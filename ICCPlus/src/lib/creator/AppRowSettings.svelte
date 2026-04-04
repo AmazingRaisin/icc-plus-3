@@ -12,6 +12,28 @@
         <div class="container-fluid">
             <div class="row">
                 <div class="col-12 gy-2 pb-4">
+                    <div class="row gx-3">
+                        <div class="col-sm-6 col-12 pb-2">
+                            <Button onclickcapture={() => {
+                                if (!row.localVariables) row.localVariables = [];
+                                if (!row.localVariableCategories) row.localVariableCategories = [];
+                                currentDialog = 'appLocalVariableCategories';
+                            }} variant="raised">
+                                <Label>Local Variables</Label>
+                            </Button>
+                        </div>
+                        <div class="col-sm-6 col-12 pb-2">
+                            <Button onclickcapture={() => {
+                                if (!row.localBatchVariableModifications) row.localBatchVariableModifications = [];
+                                if (!row.localBatchVariableModificationCategories) row.localBatchVariableModificationCategories = [];
+                                currentDialog = 'appLocalBatchVariableCategories';
+                            }} variant="raised">
+                                <Label>Local Batch Modifications</Label>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 gy-2 pb-4">
                     <div class="col-12">Sort The Choices In The Row</div>
                     <Select bind:value={sortType} label="Sort By..." variant="filled">
                         {#each sorts as sort (sort.text)}
@@ -45,6 +67,21 @@
                         <div class="col-sm-6 col-12">
                             <Button onclickcapture={mergeRow} variant="raised">
                                 <Label>Copy and Delete</Label>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 gy-2 pb-4">
+                    <div class="col-12">Legacy Cleanup</div>
+                    <div class="row gx-3 pt-2">
+                        <div class="col-sm-6 col-12 pb-2">
+                            <Button onclickcapture={cleanRowUnknownFields} variant="raised">
+                                <Label>Clean Unknown/Legacy Fields in This Row</Label>
+                            </Button>
+                        </div>
+                        <div class="col-sm-6 col-12 pb-2">
+                            <Button onclickcapture={cleanRowChoiceUnknownFields} variant="raised">
+                                <Label>Clean Unknown/Legacy Fields in Row Choices</Label>
                             </Button>
                         </div>
                     </div>
@@ -91,6 +128,7 @@
                                 delete row.privateAddonImageIsOn;
                                 delete row.privateAddonIsOn;
                                 delete row.privateBackgroundIsOn;
+                                delete row.privateForegroundIsOn;
                                 delete row.privateMultiChoiceIsOn;
                                 delete row.styling;
                             }
@@ -140,6 +178,8 @@
     <AppRowImage open={currentDialog === 'appRowImage'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appChoiceDesign'}
     <AppChoiceDesign open={currentDialog === 'appChoiceDesign'} onclose={() => (currentDialog = 'none')} data={row} />
+{:else if currentDialog === 'appChoiceCollapseDesign'}
+    <AppChoiceCollapseDesign open={currentDialog === 'appChoiceCollapseDesign'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appChoiceImage'}
     <AppChoiceImage open={currentDialog === 'appChoiceImage'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appAddonDesign'}
@@ -150,10 +190,30 @@
     <AppFilter open={currentDialog === 'appFilter'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appBackground'}
     <AppBackground open={currentDialog === 'appBackground'} onclose={() => (currentDialog = 'none')} data={row} />
+{:else if currentDialog === 'appForeground'}
+    <AppBackground open={currentDialog === 'appForeground'} onclose={() => (currentDialog = 'none')} data={row} mode="foreground" />
 {:else if currentDialog === 'appText'}
     <AppText open={currentDialog === 'appText'} onclose={() => (currentDialog = 'none')} data={row} />
 {:else if currentDialog === 'appMultiChoice'}
     <AppMultiChoice open={currentDialog === 'appMultiChoice'} onclose={() => (currentDialog = 'none')} data={row} />
+{:else if currentDialog === 'appLocalVariableCategories'}
+    <AppLocalCategories
+        open={currentDialog === 'appLocalVariableCategories'}
+        onclose={() => (currentDialog = 'none')}
+        type="variable"
+        scopeEntity={row}
+        categoriesSource={row.localVariableCategories ?? []}
+        variablesSource={row.localVariables ?? []}
+    />
+{:else if currentDialog === 'appLocalBatchVariableCategories'}
+    <AppLocalCategories
+        open={currentDialog === 'appLocalBatchVariableCategories'}
+        onclose={() => (currentDialog = 'none')}
+        type="batchVarMod"
+        scopeEntity={row}
+        categoriesSource={row.localBatchVariableModificationCategories ?? []}
+        groupsSource={row.localBatchVariableModifications ?? []}
+    />
 {/if}
 
 <script lang="ts">
@@ -161,11 +221,13 @@
     import AppAddonImage from './Design/AppAddonImage.svelte';
     import AppBackground from './Design/AppBackground.svelte';
     import AppChoiceDesign from './Design/AppChoiceDesign.svelte';
+    import AppChoiceCollapseDesign from './Design/AppChoiceCollapseDesign.svelte';
     import AppChoiceImage from './Design/AppChoiceImage.svelte';
     import AppFilter from './Design/AppFilter.svelte';
     import AppMultiChoice from './Design/AppMultiChoice.svelte';
     import AppRowDesign from './Design/AppRowDesign.svelte';
     import AppRowImage from './Design/AppRowImage.svelte';
+    import AppLocalCategories from './Features/AppLocalCategories.svelte';
     import AppText from './Design/AppText.svelte';
     import Autocomplete from '$lib/custom/autocomplete';
     import Button, { Label } from '@smui/button';
@@ -176,7 +238,7 @@
     import Textfield from '$lib/custom/textfield';
     import VarField from '$lib/store/VarField.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, appVersion, backpackStyling, choiceMap, generateObjectId, getTimestamp, initStyling, objectWidths, pointBarStyling, rowMap, getGroups, getRows, getBackpackRows, generateScoreId, scoreSet, StylingSchema, snackbarVariables, getRowLabel, groupMap, objectDesignMap, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, appVersion, backpackStyling, choiceMap, generateObjectId, getTimestamp, initStyling, objectWidths, pointBarStyling, rowMap, getGroups, getRows, getBackpackRows, generateScoreId, scoreSet, StylingSchema, snackbarVariables, getRowLabel, groupMap, objectDesignMap, filterStyling, textStyling, objectImageStyling, rowImageStyling, addonImageStyling, backgroundStyling, objectStyling, rowStyling, addonStyling, multiChoiceStyling, deleteDiscount, cleanUnknownRowFields, cleanUnknownChoicesInRow } from '$lib/store/store.svelte';
     import type { Row, Styling } from '$lib/store/types';
     
     let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();
@@ -206,6 +268,10 @@
         name: 'Manage Choice Design',
         text: 'Here you can change the margin, padding, borders, and drop-shadow on choices.'
     }, {
+        action: () => { currentDialog = 'appChoiceCollapseDesign' },
+        name: 'Manage Choice Collapse Design',
+        text: 'Here you can set up choice addon paging and style its previous/next/page controls.'
+    }, {
         action: () => { currentDialog = 'appChoiceImage' },
         name: 'Manage Choices Image Design',
         text: 'Here you can change the margin and padding of images on objects.'
@@ -226,6 +292,10 @@
         name: 'Manage Background Design',
         text: 'Here you can change the color and place images in the background of rows, choices and the whole project.'
     }, {
+        action: () => { currentDialog = 'appForeground' },
+        name: 'Manage Foreground Design',
+        text: 'Here you can change the color and place images in the foreground of rows, choices and the whole project.'
+    }, {
         action: () => { currentDialog = 'appText' },
         name: 'Manage Text Design',
         text: 'Here you can change the size, font andcolor of the text on titles and text.'
@@ -234,7 +304,7 @@
         name: 'Manage Multi Choice Design',
         text: 'Here you can change the color, size and font of the  choices that can be selected multiple times.'
     }];
-    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appMultiChoice'>('none');
+    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceCollapseDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appForeground' | 'appText' | 'appMultiChoice' | 'appLocalVariableCategories' | 'appLocalBatchVariableCategories'>('none');
     let sortType = $state('1');
     let newRow = $state('');
     let valueTypeFiles: FileList | null = $state(null);
@@ -285,7 +355,8 @@
 
     function removeInvalidStyles(data: any) {
         const bgKeys = [
-            'bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'backgroundImage',
+            'bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'isMobileBackgroundAutoExpand', 'mobileBackgroundImage', 'isMobileBackgroundOverrideRepeat', 'isMobileBackgroundOverrideFitIn', 'isMobileBackgroundOverrideAutoExpand', 'mobileBgTileSize', 'mobileBgTileShiftX', 'mobileBgTileShiftY', 'mobileBgTileScale', 'backgroundImage',
+            'bgVignetteIsOn', 'bgVignetteType', 'bgVignetteAxis', 'bgVignetteShape', 'bgVignetteReverseIsOn', 'bgVignetteStrength', 'bgVignetteStart', 'bgVignetteEnd', 'bgVignetteColor', 'bgVignetteOpacity', 'bgVignetteScaleWithViewport', 'bgVignetteDynamicSize', 'bgVignetteAffectText',
             'bgNineSliceIsOn', 'bgNineScaleWithViewport', 'bgNineLeft', 'bgNineRight', 'bgNineTop', 'bgNineBottom', 'bgNineTileWidth', 'bgNineTileHeight', 'bgNineTileShiftX', 'bgNineTileShiftY', 'bgNineCenterUseImage', 'bgNineCenterColor', 'bgNineTopLeftImage', 'bgNineTopImage', 'bgNineTopRightImage', 'bgNineLeftImage', 'bgNineCenterImage', 'bgNineRightImage', 'bgNineBottomLeftImage', 'bgNineBottomImage', 'bgNineBottomRightImage'
         ];
 
@@ -316,6 +387,7 @@
         row.privateRowImageIsOn = Object.keys(rowImageStyling).some(key => key in data);
         row.privateAddonImageIsOn = Object.keys(addonImageStyling).some(key => key in data);
         row.privateBackgroundIsOn = Object.keys(backgroundStyling).some(key => key in data);
+        row.privateForegroundIsOn = !!(data.foreground && typeof data.foreground === 'object' && Object.keys(data.foreground).some((key) => key !== 'varExpressions'));
         row.privateObjectIsOn = Object.keys(objectStyling).some(key => key in data);
         row.privateRowIsOn = Object.keys(rowStyling).some(key => key in data);
         row.privateAddonIsOn = Object.keys(addonStyling).some(key => key in data);
@@ -378,6 +450,22 @@
         for (let i = 0; i < row.objects.length; i++) {
             row.objects[i].index = i;
         }
+    }
+
+    function cleanRowUnknownFields() {
+        const removed = cleanUnknownRowFields(row);
+        snackbarVariables.labelText = removed > 0
+            ? `Cleaned ${removed} unknown/legacy field${removed === 1 ? '' : 's'} from this row.`
+            : 'No unknown/legacy row fields were found.';
+        snackbarVariables.isOpen = true;
+    }
+
+    function cleanRowChoiceUnknownFields() {
+        const removed = cleanUnknownChoicesInRow(row);
+        snackbarVariables.labelText = removed > 0
+            ? `Cleaned ${removed} unknown/legacy field${removed === 1 ? '' : 's'} from choices in this row.`
+            : 'No unknown/legacy choice fields were found in this row.';
+        snackbarVariables.isOpen = true;
     }
 
     function mergeRow() {

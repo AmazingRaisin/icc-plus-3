@@ -66,6 +66,25 @@
                     {/snippet}
                 </FormField>
             </div>
+            <div class="col-12 pt-2">
+                Exported Site Popup Behavior
+            </div>
+            <div class="col-12">
+                <FormField>
+                    <Switch bind:checked={() => app.exportSiteHideScoresUpdated ?? true, (v) => app.exportSiteHideScoresUpdated = v} color="secondary" class="switch-scale" />
+                    {#snippet label()}
+                        Hide 'Scores Updated On' Popup in Exported Site
+                    {/snippet}
+                </FormField>
+            </div>
+            <div class="col-12">
+                <FormField>
+                    <Switch bind:checked={() => app.disableFastMobilePressDetectionMode ?? false, (v) => app.disableFastMobilePressDetectionMode = v} color="secondary" class="switch-scale" />
+                    {#snippet label()}
+                        Disable Fast Mobile Press Detection Mode
+                    {/snippet}
+                </FormField>
+            </div>
         </div>
     </Content>
     <Actions>
@@ -165,8 +184,10 @@
     $effect(() => {
         if (open && !wasOpen) {
             app.exportSiteTitle = normalizeTitle(app.exportSiteTitle);
-            if (typeof app.exportSiteShowBackpackButton !== 'boolean') app.exportSiteShowBackpackButton = false;
-            if (typeof app.exportSiteShowSideMenuButton !== 'boolean') app.exportSiteShowSideMenuButton = false;
+            if (typeof app.exportSiteShowBackpackButton !== 'boolean') app.exportSiteShowBackpackButton = true;
+            if (typeof app.exportSiteShowSideMenuButton !== 'boolean') app.exportSiteShowSideMenuButton = true;
+            if (typeof app.exportSiteHideScoresUpdated !== 'boolean') app.exportSiteHideScoresUpdated = true;
+            if (typeof app.disableFastMobilePressDetectionMode !== 'boolean') app.disableFastMobilePressDetectionMode = false;
         }
         wasOpen = open;
     });

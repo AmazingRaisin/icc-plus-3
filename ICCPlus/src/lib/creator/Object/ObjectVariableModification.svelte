@@ -26,6 +26,7 @@
                     class="val-input"
                 />
             {/if}
+            <input type="number" bind:value={mod.delayMs} min="0" step="1" placeholder="Delay ms" class="delay-input" />
             <button class="remove-btn" onclick={() => removeMod(i)} aria-label="Remove modification" title="Remove modification">
                 <span class="mdi mdi-delete-forever"></span>
             </button>
@@ -37,20 +38,20 @@
 </div>
 
 <script lang="ts">
-    import { variableMap } from '$lib/store/store.svelte';
+    import { getScopedVariable, getScopedVariableIds } from '$lib/store/store.svelte';
     import type { VariableModification, VariableType } from '$lib/store/types';
 
-    let { modifications = $bindable([]) }: { modifications: VariableModification[] } = $props();
+    let { modifications = $bindable([]), scopeEntity }: { modifications: VariableModification[]; scopeEntity?: any } = $props();
 
-    let variableIds = $derived(Array.from(variableMap.keys()));
+    let variableIds = $derived(getScopedVariableIds(scopeEntity));
 
     function getVarType(varId: string): VariableType {
-        const v = variableMap.get(varId);
+        const v = getScopedVariable(varId, scopeEntity);
         return v?.varType ?? 'int';
     }
 
     function addMod() {
-        modifications = [...modifications, { variableId: '', operation: 'add', value: 0 }];
+        modifications = [...modifications, { variableId: '', operation: 'add', value: 0, delayMs: 0 }];
     }
 
     function removeMod(index: number) {
@@ -90,6 +91,15 @@
     }
     .val-input {
         width: 80px;
+        padding: 4px 8px;
+        font-size: 12px;
+        border: 1px solid var(--var-field-border, #ccc);
+        border-radius: 4px;
+        background: var(--var-field-bg, #fff);
+        color: var(--var-field-text, inherit);
+    }
+    .delay-input {
+        width: 92px;
         padding: 4px 8px;
         font-size: 12px;
         border: 1px solid var(--var-field-border, #ccc);

@@ -115,9 +115,9 @@
     </div>
 {:else if isPointtypeActivated()}
     <div class="row m-0">
-        <div class="col-12 p-0 m-0 d-flex align-items-center justify-center" style={scoreText}>
+        <div class="col-12 p-0 m-0 d-flex align-items-center justify-center">
             {#key scoreWholeText}
-                <p class="m-0 d-flex text-prewrap align-items-center">
+                {#snippet scoreContent()}
                     {#if scoreIcon}
                         {#if iconBeforeTextL}<img src={iconImage} class="me-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
                         {@html DOMPurify.sanitize(scoreBeforeText, sanitizeArg)}{#if iconBeforeTextR}<img src={iconImage} class="mx-1" style="width: {iconWidth}px; height: {iconHeight}px;" alt="">{/if}
@@ -126,7 +126,21 @@
                     {:else}
                         {@html DOMPurify.sanitize(`${scoreBeforeText} ${scoreValueText} ${scoreAfterText}`, sanitizeArg)}
                     {/if}
-                </p>
+                {/snippet}
+                {#if scoreTextDualLayer}
+                    <div class="icc-score-layered">
+                        <p class="m-0 d-flex text-prewrap align-items-center icc-score-layered__outline" style={scoreTextOutline} aria-hidden="true">
+                            {@render scoreContent()}
+                        </p>
+                        <p class="m-0 d-flex text-prewrap align-items-center icc-score-layered__fill" style={scoreText}>
+                            {@render scoreContent()}
+                        </p>
+                    </div>
+                {:else}
+                    <p class="m-0 d-flex text-prewrap align-items-center" style={scoreText}>
+                        {@render scoreContent()}
+                    </p>
+                {/if}
             {/key}
         </div>
     </div>
@@ -143,7 +157,7 @@
     import Textfield from '$lib/custom/textfield';
     import VarField from '$lib/store/VarField.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, getPointTypes, snackbarVariables, dlgVariables, variableMap, hexToRgba, choiceMap, deleteDiscount, calcStackDiscount, evaluateExpression, getExpressionProxy } from '$lib/store/store.svelte';
+    import { app as appRaw, checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, getPointTypes, snackbarVariables, dlgVariables, variableMap, choiceMap, deleteDiscount, calcStackDiscount, evaluateExpression, getExpressionProxy, replaceText, buildTextAdvancedStyles, buildColorOrGradientTextCss, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from '$lib/store/store.svelte';
     import type { Choice, Row, Score, Addon, PointType } from '$lib/store/types';
 
     let { isEditModeOn = false, score: scoreRaw, row: rowRaw, choice: choiceRaw, addon: addonRaw, num = 0 }: { isEditModeOn?: boolean; score: Score; row?: Row; choice: Choice; addon?: Addon; num?: number } = $props();
@@ -247,7 +261,7 @@
         } else {
             text.push(`${score.afterText}`);
         }
-        return text.join(' ');
+        return replaceText(text.join(' '), data);
     });
     let scoreBeforeText = $derived.by(() => {
         let text = [];
@@ -284,7 +298,7 @@
         } else {
             text.push(`${score.beforeText}`);
         }
-        return text.join(' ');
+        return replaceText(text.join(' '), data);
     });
     let scoreValueText = $derived.by(() => {
         let value = score.value;
@@ -293,7 +307,7 @@
                 return scoreRandomValue;
             }
             if (!score.setValue && score.useExpression && score.expValue) {
-                const evaluated = evaluateExpression(score.expValue);
+                const evaluated = evaluateExpression(score.expValue, data);
                 if (!isNaN(evaluated)) {
                     value = evaluated;
                 }
@@ -362,14 +376,14 @@
         let isMinNegative = false;
         if (score.useExpression) {
             if (score.expMaxValue) {
-                const evaluated = evaluateExpression(score.expMaxValue);
+                const evaluated = evaluateExpression(score.expMaxValue, data);
                 if (!isNaN(evaluated)) {
                     maxVal = evaluated;
                     isMaxNegative = maxVal < 0;
                 }
             }
             if (score.expMinValue) {
-                const evaluated = evaluateExpression(score.expMinValue);
+                const evaluated = evaluateExpression(score.expMinValue, data);
                 if (!isNaN(evaluated)) {
                     minVal = evaluated;
                     isMinNegative = minVal < 0;
@@ -401,29 +415,72 @@
         }
         return score.value < 0;
     });
+    let pointChoiceTextStyleSource = $derived.by(() => {
+        if (!pointType?.pointColorsIsOn) return null;
+        const pointColor = checkNegative ? pointType.negativeColor : pointType.positiveColor;
+        return {
+            pointChoiceTextAdvancedStylingIsOn: true,
+            pointChoiceTextColor: pointColor ?? '#000000FF',
+            pointChoiceTextOutlineIsOn: !!pointType.pointChoiceTextOutlineIsOn,
+            pointChoiceTextOutlineWidth: pointType.pointChoiceTextOutlineWidth ?? 1,
+            pointChoiceTextOutlineColor: pointType.pointChoiceTextOutlineColor ?? '#000000FF',
+            pointChoiceTextShadowIsOn: !!pointType.pointChoiceTextShadowIsOn,
+            pointChoiceTextShadowUseCssIsOn: !!pointType.pointChoiceTextShadowUseCssIsOn,
+            pointChoiceTextShadowCss: pointType.pointChoiceTextShadowCss ?? '',
+            pointChoiceTextShadowX: pointType.pointChoiceTextShadowX ?? 1,
+            pointChoiceTextShadowY: pointType.pointChoiceTextShadowY ?? 1,
+            pointChoiceTextShadowBlur: pointType.pointChoiceTextShadowBlur ?? 2,
+            pointChoiceTextShadowColor: pointType.pointChoiceTextShadowColor ?? '#00000080'
+        } as const;
+    });
+    let scoreTextDualLayer = $derived.by(() => {
+        if (pointChoiceTextStyleSource) {
+            return shouldUseDualLayerText(pointChoiceTextStyleSource, 'pointChoiceText');
+        }
+        return shouldUseDualLayerText(textStyle, 'scoreText');
+    });
     let scoreText = $derived.by(() => {
         let style: string[] = [];
 
         style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
-        if (pointType?.pointColorsIsOn) {
-            if (checkNegative) {
-                style.push(`color: ${hexToRgba(pointType.positiveColor)};`);
-            } else {
-                style.push(`color: ${hexToRgba(pointType.negativeColor)};`);
-            }
-            style.push(buildPointChoiceTextEffects(pointType));
-        } else {
-            style.push(`color: ${hexToRgba(textStyle.scoreTextColor)};`);
+        if (pointChoiceTextStyleSource) {
+            style.push(...buildTextAdvancedStyles(pointChoiceTextStyleSource, 'pointChoiceText', { forDualLayer: true }));
+            style.push(buildColorOrGradientTextCss(pointChoiceTextStyleSource.pointChoiceTextColor));
+            const size = Number(pointType?.pointChoiceTextSize);
+            if (Number.isFinite(size) && size > 0) style.push(`font-size: ${size}%;`);
+            return style.join(' ');
         }
+
+        style.push(...buildTextAdvancedStyles(textStyle, 'scoreText', { forDualLayer: true }));
         if (!isEnabled) {
             if (filterStyle.reqScoreTextColorIsOn)  {
-                style.push(`color: ${hexToRgba(filterStyle.reqFilterSTextColor)}`);
+                style.push(buildColorOrGradientTextCss(filterStyle.reqFilterSTextColor));
+            } else {
+                style.push(buildColorOrGradientTextCss(textStyle.scoreTextColor));
             }
         } else if (data.isActive) {
             if (filterStyle.selScoreTextColorIsOn) {
-                style.push(`color: ${hexToRgba(filterStyle.selFilterSTextColor)}`);
+                style.push(buildColorOrGradientTextCss(filterStyle.selFilterSTextColor));
+            } else {
+                style.push(buildColorOrGradientTextCss(textStyle.scoreTextColor));
             }
+        } else {
+            style.push(buildColorOrGradientTextCss(textStyle.scoreTextColor));
         }
+
+        return style.join(' ');
+    });
+    let scoreTextOutline = $derived.by(() => {
+        if (!scoreTextDualLayer) return '';
+        let style: string[] = [];
+        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
+        if (pointChoiceTextStyleSource) {
+            style.push(...buildTextAdvancedOutlineStyles(pointChoiceTextStyleSource, 'pointChoiceText'));
+            const size = Number(pointType?.pointChoiceTextSize);
+            if (Number.isFinite(size) && size > 0) style.push(`font-size: ${size}%;`);
+            return style.join(' ');
+        }
+        style.push(...buildTextAdvancedOutlineStyles(textStyle, 'scoreText'));
 
         return style.join(' ');
     });
@@ -478,28 +535,6 @@
     let iconAfterTextR = $derived(imageSidePlacement && imageOnSide);
     let scoreWholeText = $derived(`${scoreBeforeText} ${scoreValueText} ${scoreAfterText}`);
 
-    function buildPointChoiceTextEffects(point: PointType) {
-        let s = '';
-        const size = Number(point.pointChoiceTextSize);
-        if (Number.isFinite(size) && size > 0) s += `font-size: ${size}%;`;
-
-        if (point.pointChoiceTextOutlineIsOn) {
-            const width = Number(point.pointChoiceTextOutlineWidth ?? 1);
-            if (Number.isFinite(width) && width > 0) {
-                s += ` -webkit-text-stroke: ${width}px ${hexToRgba(point.pointChoiceTextOutlineColor || '#000000FF')}; paint-order: stroke fill;`;
-            }
-        }
-
-        if (point.pointChoiceTextShadowIsOn) {
-            const x = Number(point.pointChoiceTextShadowX ?? 1);
-            const y = Number(point.pointChoiceTextShadowY ?? 1);
-            const blur = Number(point.pointChoiceTextShadowBlur ?? 2);
-            s += ` text-shadow: ${Number.isFinite(x) ? x : 0}px ${Number.isFinite(y) ? y : 0}px ${Number.isFinite(blur) ? Math.max(0, blur) : 0}px ${hexToRgba(point.pointChoiceTextShadowColor || '#00000080')};`;
-        }
-
-        return s;
-    }
-
     function moveScoreDown() {
         if (data.scores && num < data.scores!.length - 1) {
             data.scores.splice(num, 2, data.scores[num + 1], data.scores[num]);
@@ -533,6 +568,10 @@
 
     function isPointtypeActivated() {
         if (score.showScore) {
+            // Legacy compatibility: scores with legacy requireds should stay hidden when those requireds fail.
+            if (Array.isArray(score.requireds) && score.requireds.length > 0 && !checkRequirements(score.requireds)) {
+                return false;
+            }
             if (typeof pointType !== 'undefined') {
                 if (pointType.isNotShownObjects) {
                     if (typeof pointType.activatedId !== 'undefined' && pointType.activatedId !== '') {
@@ -554,3 +593,28 @@
         return false;
     }
 </script>
+
+<style>
+    .icc-score-layered {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icc-score-layered__outline {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .icc-score-layered__outline :global(img) {
+        visibility: hidden;
+    }
+
+    .icc-score-layered__fill {
+        position: relative;
+        z-index: 2;
+    }
+</style>

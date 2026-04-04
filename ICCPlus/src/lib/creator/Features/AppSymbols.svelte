@@ -66,6 +66,7 @@
             delete row.privateAddonImageIsOn;
             delete row.privateAddonIsOn;
             delete row.privateBackgroundIsOn;
+            delete row.privateForegroundIsOn;
             delete row.privateFilterIsOn;
             delete row.privateMultiChoiceIsOn;
             delete row.privateObjectImageIsOn;
@@ -82,6 +83,7 @@
                 delete choice.privateAddonImageIsOn;
                 delete choice.privateAddonIsOn;
                 delete choice.privateBackgroundIsOn;
+                delete choice.privateForegroundIsOn;
                 delete choice.privateFilterIsOn;
                 delete choice.privateMultiChoiceIsOn;
                 delete choice.privateObjectImageIsOn;
@@ -98,6 +100,7 @@
             delete row.privateAddonImageIsOn;
             delete row.privateAddonIsOn;
             delete row.privateBackgroundIsOn;
+            delete row.privateForegroundIsOn;
             delete row.privateFilterIsOn;
             delete row.privateMultiChoiceIsOn;
             delete row.privateObjectImageIsOn;
@@ -114,6 +117,7 @@
                 delete choice.privateAddonImageIsOn;
                 delete choice.privateAddonIsOn;
                 delete choice.privateBackgroundIsOn;
+                delete choice.privateForegroundIsOn;
                 delete choice.privateFilterIsOn;
                 delete choice.privateMultiChoiceIsOn;
                 delete choice.privateObjectImageIsOn;

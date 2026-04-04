@@ -1,4 +1,7 @@
 <div bind:clientWidth={width} class="ab-0" style={rootBackground}>
+    {#if globalBackgroundOverlay}
+        <div style={globalBackgroundOverlay}></div>
+    {/if}
     <div class="fadeOverlay" style={fadeStyle}></div>
     <div class="s-main" style="{app.showMusicPlayer ? 'padding-top: 32px;' : ''} display: flex; min-height: 100vh;">
         {#if bCreatorMode}
@@ -9,23 +12,45 @@
                 showBackpack={app.backpack.length > 0 && ((typeof app.hideBackpackBtn === "undefined" || app.hideBackpackBtn === 0) || (app.hideBackpackBtn > 0 && app.hideBackpackBtn === app.btnBackpackIsOn))}
                 onopenbackpack={() => currentDialog = 'dlgBackpack'}
             />
-            {#if listMenuOpen}
+            {#if listMenuOpen || searchMenuOpen}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div class="list-menu-overlay" onclick={() => listMenuOpen = false} onkeydown={(e) => { if (e.key === 'Escape') listMenuOpen = false; }}></div>
-                <div class="list-menu-dropdown">
-                    <button class="list-menu-item" onclick={() => { currentDialog = 'appRowList'; listMenuOpen = false; }}>
-                        <i class="mdi mdi-format-list-bulleted"></i>
-                        <span>Open Row List</span>
-                    </button>
-                    <button class="list-menu-item" onclick={() => { currentDialog = 'appIdSearch'; listMenuOpen = false; }}>
-                        <i class="mdi mdi-clipboard-list"></i>
-                        <span>ID/Title List</span>
-                    </button>
-                    <button class="list-menu-item" onclick={() => { isViewerMode = !isViewerMode; listMenuOpen = false; }}>
-                        <i class={isViewerMode ? 'mdi mdi-eye-off' : 'mdi mdi-eye'}></i>
-                        <span>Viewer Mode: {isViewerMode ? 'On' : 'Off'}</span>
-                    </button>
-                </div>
+                <div class="list-menu-overlay" onclick={() => { listMenuOpen = false; searchMenuOpen = false; }} onkeydown={(e) => { if (e.key === 'Escape') { listMenuOpen = false; searchMenuOpen = false; } }}></div>
+                {#if listMenuOpen}
+                    <div class="list-menu-dropdown">
+                        <button class="list-menu-item" onclick={() => { currentDialog = 'appRowList'; listMenuOpen = false; }}>
+                            <i class="mdi mdi-format-list-bulleted"></i>
+                            <span>Open Row List</span>
+                        </button>
+                        <button class="list-menu-item" onclick={() => { currentDialog = 'appIdSearch'; listMenuOpen = false; }}>
+                            <i class="mdi mdi-clipboard-list"></i>
+                            <span>ID/Title List</span>
+                        </button>
+                        <button class="list-menu-item" onclick={() => { isViewerMode = !isViewerMode; listMenuOpen = false; }}>
+                            <i class={isViewerMode ? 'mdi mdi-eye-off' : 'mdi mdi-eye'}></i>
+                            <span>Viewer Mode: {isViewerMode ? 'On' : 'Off'}</span>
+                        </button>
+                        <button class="list-menu-item" onclick={() => { toggleSpriteVisuals(); listMenuOpen = false; }}>
+                            <i class={spriteVisualsOn ? 'mdi mdi-sticker-check-outline' : 'mdi mdi-sticker-remove-outline'}></i>
+                            <span>Sprite Visuals: {spriteVisualsOn ? 'On' : 'Off'}</span>
+                        </button>
+                        <button class="list-menu-item" onclick={() => { toggleSpriteEditView(); listMenuOpen = false; }}>
+                            <i class={spriteActiveMode === 'edit' ? 'mdi mdi-cursor-move' : 'mdi mdi-eye'}></i>
+                            <span>Sprite Mode: {spriteActiveMode === 'edit' ? 'Edit' : 'View'}</span>
+                        </button>
+                    </div>
+                {/if}
+                {#if searchMenuOpen}
+                    <div class="list-menu-dropdown search-menu-dropdown">
+                        <button class="list-menu-item" onclick={() => { currentDialog = 'appSearchForm'; searchMenuOpen = false; }}>
+                            <i class="mdi mdi-text-search"></i>
+                            <span>Search Choice</span>
+                        </button>
+                        <button class="list-menu-item" onclick={() => { currentDialog = 'appSearchIdForm'; searchMenuOpen = false; }}>
+                            <i class="mdi mdi-identifier"></i>
+                            <span>Search ID</span>
+                        </button>
+                    </div>
+                {/if}
             {/if}
         {/if}
         {#if bCreatorMode && isViewerMode}
@@ -72,7 +97,16 @@
             </Drawer>
             <Scrim class="creator-viewer-scrim" />
         {/if}
-        <div class="creator-content-area" style="max-width: {contentAreaWidth}px; min-width: 320px; {bCreatorMode ? `margin-left: ${CREATOR_SIDEBAR_WIDTH}px;` : 'margin: 0 auto;'} flex: 1; overflow-x: hidden; {creatorContentAreaBackground}" ondrop={handleContentDrop} ondragover={handleContentDragOver} role="region">
+        <div class="creator-content-area" style={creatorContentAreaStyle} ondrop={handleContentDrop} ondragover={handleContentDragOver} role="region">
+        {#if creatorContentAreaBackgroundOverlay}
+            <div style={creatorContentAreaBackgroundOverlay}></div>
+        {/if}
+        {#if globalForegroundLayer}
+            <div style={globalForegroundLayer}></div>
+        {/if}
+        {#if globalForegroundOverlay}
+            <div style={globalForegroundOverlay}></div>
+        {/if}
         {#if app.showMusicPlayer}
             <TopAppBar class="music-player" style={bgmBar} variant="fixed" >
                 <AppBarRow class="music-player--row">
@@ -111,7 +145,7 @@
                     <div class={row.width ? 'col-6': 'col-12'}>
                         {#if bCreatorMode}
                             <div class="p-2 col-12">
-                                <Card>
+                                <Card style="position: relative; z-index: 62;">
                                     <CardContent class="toolbar toolbar--row justify-space-between px-3 py-2">
                                         <div class="toolbar__title">{@html (typeof row.debugTitle !== 'undefined' ? row.debugTitle : '') + (row.title !== '' ? ' ' + row.title : '')}</div>
                                         <div class="d-row">
@@ -147,7 +181,7 @@
         </div>
         </div>
         {#if pointBarIsOn}
-            <div class="pointbar-bottom" style="position: fixed; bottom: 0; {bCreatorMode ? `left: ${CREATOR_SIDEBAR_WIDTH}px; width: ${contentAreaWidth}px;` : 'left: 0; width: 100%;'} z-index: 50; display: flex; align-items: center; justify-content: center; min-height: 48px; {pointBar}">
+            <div class="pointbar-bottom" style="position: fixed; bottom: 0; {bCreatorMode ? `left: ${CREATOR_SIDEBAR_WIDTH}px; width: ${contentAreaWidth}px;` : 'left: 0; width: 100%;'} z-index: 90; display: flex; align-items: center; justify-content: center; min-height: 48px; {pointBar}">
                 <div style="display: flex; align-items: center; width: 100%; height: 100%;">
                     {#if isViewerMode}
                         <div class="py-0 justify-center pointbar-side-slot d-flex align-items-center">
@@ -189,6 +223,18 @@
                 </div>
             </div>
         {/if}
+        {#if (app.globalSprites?.length ?? 0) > 0 || spriteLayerMode === 'edit'}
+            <GlobalSpriteLayer
+                sprites={app.globalSprites ?? []}
+                mode={spriteLayerMode}
+                zIndex={120}
+                boundsLeft={spriteBoundsLeft}
+                boundsTop={spriteBoundsTop}
+                boundsWidth={spriteBoundsWidth}
+                boundsHeight={spriteBoundsHeight}
+                boundsScale={spriteBoundsScale}
+            />
+        {/if}
         </div>
     </div>
 </div>
@@ -215,7 +261,9 @@
 {:else if currentDialog === 'appGlobalSettings'}
     <AppGlobalSettings open={currentDialog === 'appGlobalSettings'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appSearchForm'}
-    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')} />
+    <AppSearchForm open={currentDialog === 'appSearchForm'} onclose={() => (currentDialog = 'none')} mainDiv={mainDiv} />
+{:else if currentDialog === 'appSearchIdForm'}
+    <AppSearchForm open={currentDialog === 'appSearchIdForm'} onclose={() => (currentDialog = 'none')} searchById={true} mainDiv={mainDiv} />
 {/if}
 {#if wordDialog.currentDialog === 'dlgCommon' && typeof wordDialog.cFunc !== 'undefined' && typeof wordDialog.context !== 'undefined'}
     <DlgCommon open={wordDialog.currentDialog === 'dlgCommon'} onclose={() => (wordDialog.currentDialog = 'none')} closeHandler={wordDialog.cFunc} title={wordDialog.title} context={wordDialog.context} isWord={wordDialog.isWord} prevText={wordDialog.prevText} isDeselect={wordDialog.isDeselect} isForced={wordDialog.isForced} />
@@ -276,9 +324,11 @@
     import Slider from '@smui/slider';
     import Tooltip, { Wrapper } from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy, getResolvedStyling } from '$lib/store/store.svelte';
+    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, toBackgroundFillCss, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy, cloneWithoutTransientImageLoadingState } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
-    import type { Row, SelectableAddon } from '$lib/store/types';
+    import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
+    import type { GlobalSprite, Row, SelectableAddon } from '$lib/store/types';
+    import GlobalSpriteLayer from '$lib/common/GlobalSpriteLayer.svelte';
     import AppBuildForm from './AppBuildForm.svelte';
     import AppDesign from './AppDesign.svelte';
 	import AppFeature from './AppFeature.svelte';
@@ -370,14 +420,22 @@
         icon: 'mdi mdi-clipboard-list'
     }]);
     
-    let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm'>('none');
+    let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm' | 'appSearchIdForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     let pointBarPosition = $state('bottom:0');
     let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
+    let viewportHeight = $state(typeof window !== 'undefined' ? Math.max(window.innerHeight || 0, 1) : 1080);
     let dynamicBgImageSize = $state<{ width: number; height: number } | null>(null);
+    let dynamicFgImageSize = $state<{ width: number; height: number } | null>(null);
     let dynamicBgOffsetY = $state(0);
+    let dynamicFgOffsetY = $state(0);
     let dynamicBgCanLock = $state(false);
+    let dynamicFgCanLock = $state(false);
+    let dynamicBgRafHandle = 0;
+    let dynamicBgUpdateQueued = false;
+    let dynamicFgRafHandle = 0;
+    let dynamicFgUpdateQueued = false;
     let mainDiv = $state<HTMLDivElement>();
     let menu: Menu;
     let valueTypeFiles: FileList | null = $state(null);
@@ -388,7 +446,14 @@
     const RESPONSIVE_SLIDER_MIN = PREVIEW_CONTENT_MIN + PREVIEW_SLIDER_GUTTER;
     let responsiveWidth = $state(typeof window !== 'undefined' ? Math.max(RESPONSIVE_SLIDER_MIN, window.innerWidth - 260) : 1200);
     let listMenuOpen = $state(false);
+    let searchMenuOpen = $state(false);
     let isViewerMode = $state(false);
+    type SpriteLayerMode = 'view' | 'edit' | 'hide';
+    let spriteVisualsOn = $state(true);
+    let spriteActiveMode = $state<'view' | 'edit'>('view');
+    let spriteLayerMode = $derived<SpriteLayerMode>(spriteVisualsOn ? spriteActiveMode : 'hide');
+    let spriteLayerModeLabel = $derived(spriteLayerMode === 'view' ? 'View' : spriteLayerMode === 'edit' ? 'Edit' : 'Off');
+    let lastRowsRef = $state<Row[] | undefined>(undefined);
     let viewerMenuOpen = $state(false);
     let isFullPreview = $state(false);
     let showViewerBackpackButton = $derived(Boolean(app.exportSiteShowBackpackButton));
@@ -413,6 +478,27 @@
         return requiredCount === 0 || requiredCount === activeCount;
     });
     let contentAreaWidth = $derived(bCreatorMode ? Math.max(PREVIEW_CONTENT_MIN, responsiveWidth - PREVIEW_SLIDER_GUTTER) : responsiveWidth);
+    let spriteBoundsLeft = $derived(bCreatorMode ? CREATOR_SIDEBAR_WIDTH : 0);
+    let spriteBoundsTop = $derived(0);
+    let spriteFullPreviewEmulatedWidth = $derived.by(() => {
+        if (!bCreatorMode) return Math.max(width || PREVIEW_CONTENT_MIN, 1);
+        if (!isFullPreview) return Math.max(contentAreaWidth || PREVIEW_CONTENT_MIN, 1);
+        return Math.max(contentAreaWidth || PREVIEW_CONTENT_MIN, responsiveWidth + CREATOR_SIDEBAR_WIDTH);
+    });
+    let spritePreviewScale = $derived.by(() => {
+        if (!bCreatorMode || !isFullPreview) return 1;
+        return Math.max(contentAreaWidth || 1, 1) / Math.max(spriteFullPreviewEmulatedWidth || 1, 1);
+    });
+    let spriteBoundsWidth = $derived.by(() => {
+        if (!bCreatorMode) return Math.max(width || PREVIEW_CONTENT_MIN, 1);
+        if (!isFullPreview) return Math.max(contentAreaWidth || PREVIEW_CONTENT_MIN, 1);
+        return Math.max(spriteFullPreviewEmulatedWidth || PREVIEW_CONTENT_MIN, 1);
+    });
+    let spriteBoundsHeight = $derived.by(() => {
+        const viewHeight = Math.max(viewportHeight || 0, 1);
+        if (!bCreatorMode || !isFullPreview) return viewHeight;
+        return Math.max(viewHeight / Math.max(spritePreviewScale || 1, 0.0001), 1);
+    });
     let fullPreviewEmulatedWidth = $derived.by(() => {
         if (!bCreatorMode) return width || 0;
         if (!isFullPreview) return contentAreaWidth;
@@ -423,6 +509,17 @@
         if (isFullPreview && bCreatorMode) return fullPreviewEmulatedWidth;
         return bCreatorMode ? contentAreaWidth : width;
     });
+    let creatorPreviewScale = $derived.by(() => {
+        if (!bCreatorMode || !isFullPreview) return 1;
+        const emulatedWidth = Math.max(previewWindowWidth || 1, 1);
+        return Math.max(contentAreaWidth || 1, 1) / emulatedWidth;
+    });
+    let spriteBoundsScale = $derived(Math.max(spritePreviewScale || 1, 0.0001));
+    let creatorBackgroundRenderWidth = $derived(Math.max((bCreatorMode ? previewWindowWidth : width) || PREVIEW_CONTENT_MIN, PREVIEW_CONTENT_MIN));
+    let creatorBackgroundDisplayWidth = $derived(Math.max(creatorBackgroundRenderWidth * creatorPreviewScale, 1));
+    let creatorBackgroundDisplayHeight = $derived(Math.max(viewportHeight * creatorPreviewScale, 1));
+    let creatorBackgroundViewportLeft = $derived(Math.max(Math.round(CREATOR_SIDEBAR_WIDTH), 0));
+    let creatorBackgroundViewportCenterX = $derived(Math.max(Math.round(creatorBackgroundViewportLeft + (creatorBackgroundDisplayWidth / 2)), 0));
     let fullPreviewContentStyle = $derived.by(() => {
         if (!isFullPreview) return '';
         const frameWidth = Math.max(1, contentAreaWidth);
@@ -448,7 +545,27 @@
         }
     });
     $effect(() => {
+        if (typeof window === 'undefined') return;
+        const handleResize = () => {
+            viewportHeight = Math.max(window.innerHeight || 0, 1);
+        };
+        handleResize();
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    });
+    $effect(() => {
         if (!isViewerMode) viewerMenuOpen = false;
+    });
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        (window as any).__iccSmoothImageSwap = app.enableSmoothImageSwap !== false;
+    });
+    $effect(() => {
+        const rowsRef = app.rows;
+        if (rowsRef !== lastRowsRef) {
+            lastRowsRef = rowsRef;
+            isViewerMode = !!app.viewerModeDefaultOn;
+        }
     });
 
     let paletteToolbarItems = $derived([{
@@ -456,11 +573,17 @@
         tooltip: 'Return To Menu',
         icon: 'chevron-left'
     }, {
-        action: () => currentDialog = 'appSearchForm',
-        tooltip: 'Search Choice',
+        action: () => {
+            searchMenuOpen = !searchMenuOpen;
+            if (searchMenuOpen) listMenuOpen = false;
+        },
+        tooltip: 'Search',
         icon: 'magnify'
     }, {
-        action: () => { listMenuOpen = !listMenuOpen; },
+        action: () => {
+            listMenuOpen = !listMenuOpen;
+            if (listMenuOpen) searchMenuOpen = false;
+        },
         tooltip: 'Lists',
         icon: 'format-list-bulleted'
     }, {
@@ -496,7 +619,59 @@
         icon: 'select-off'
     }]);
 
-    function handlePaletteDrop(type: string, targetRowIndex?: number, targetRowInsertIndex?: number) {
+    function toggleSpriteVisuals() {
+        spriteVisualsOn = !spriteVisualsOn;
+    }
+
+    function toggleSpriteEditView() {
+        spriteActiveMode = spriteActiveMode === 'view' ? 'edit' : 'view';
+    }
+
+    function ensureGlobalSpritesArray(): GlobalSprite[] {
+        if (!Array.isArray(app.globalSprites)) {
+            app.globalSprites = [];
+        }
+        return app.globalSprites as GlobalSprite[];
+    }
+
+    function addGlobalSpriteAtClientPoint(clientX?: number, clientY?: number) {
+        const spriteList = ensureGlobalSpritesArray();
+        const boundsLeft = Math.max(Number(spriteBoundsLeft) || 0, 0);
+        const boundsTop = Math.max(Number(spriteBoundsTop) || 0, 0);
+        const boundsWidth = Math.max(Number(spriteBoundsWidth) || 1, 1);
+        const boundsHeight = Math.max(Number(spriteBoundsHeight) || 1, 1);
+        const boundsScale = Math.max(Number(spriteBoundsScale) || 1, 0.0001);
+        const displayedWidth = Math.max(boundsWidth * boundsScale, 1);
+        const displayedHeight = Math.max(boundsHeight * boundsScale, 1);
+        const xPxRaw = typeof clientX === 'number' ? clientX : boundsLeft + (displayedWidth * 0.5);
+        const yPxRaw = typeof clientY === 'number' ? clientY : boundsTop + (displayedHeight * 0.5);
+        const xPx = Math.max(boundsLeft, Math.min(boundsLeft + displayedWidth, xPxRaw));
+        const yPx = Math.max(boundsTop, Math.min(boundsTop + displayedHeight, yPxRaw));
+        const id = `spr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const sprite: GlobalSprite = {
+            id,
+            image: '',
+            x: Math.max(0, Math.min(100, ((xPx - boundsLeft) / displayedWidth) * 100)),
+            y: Math.max(0, Math.min(100, ((yPx - boundsTop) / displayedHeight) * 100)),
+            width: 16,
+            height: 16,
+            zIndex: spriteList.length + 1,
+            opacity: 100,
+            hidden: false,
+            ignoreInteractions: false,
+            positionMode: 'default',
+            scaleMode: 'default',
+            scaleBy: 'top-left',
+            hideWhenPxLess: -1,
+            hideWhenPxGreater: -1,
+            varExpressions: {}
+        };
+        app.globalSprites = [...spriteList, sprite];
+        spriteVisualsOn = true;
+        spriteActiveMode = 'edit';
+    }
+
+    function handlePaletteDrop(type: string, targetRowIndex?: number, targetRowInsertIndex?: number, dropClientX?: number, dropClientY?: number) {
         const insertIndex = typeof targetRowInsertIndex === 'number'
             ? targetRowInsertIndex
             : (targetRowIndex !== undefined ? targetRowIndex : -1);
@@ -510,6 +685,9 @@
             case 'freeform-row':
                 createNewFreeFormRow(insertIndex);
                 break;
+            case 'freeform-choice-row':
+                createNewFreeFormChoiceRow(insertIndex);
+                break;
             case 'freeform-choice':
                 addChoiceToRow(true, targetRowIndex);
                 break;
@@ -518,6 +696,9 @@
                 break;
             case 'image-block':
                 createNewImageBlockRow(insertIndex);
+                break;
+            case 'global-sprite':
+                addGlobalSpriteAtClientPoint(dropClientX, dropClientY);
                 break;
         }
     }
@@ -532,6 +713,8 @@
         if (targetRow.isInfoRow || targetRow.isFreeForm) {
             return;
         }
+        const isChoiceFreeFormRow = !!targetRow.isChoiceFreeForm;
+        const useFreeFormChoice = isFreeForm && !isChoiceFreeFormRow;
         const id = generateObjectId(0, app.objectIdLength);
         const idx = targetRow.objects.length;
         const choice: any = {
@@ -542,7 +725,7 @@
             debugTitle: '',
             image: '',
             template: app.defaultChoiceTemplate,
-            objectWidth: app.defaultChoiceWidth,
+            objectWidth: targetRow.isChoiceFreeForm ? 'col-md-3' : app.defaultChoiceWidth,
             isActive: false,
             multipleUseVariable: 0,
             initMultipleTimesMinus: 0,
@@ -553,12 +736,25 @@
             groups: [],
             objectDesignGroups: []
         };
-        if (isFreeForm) {
+        if (useFreeFormChoice) {
             choice.isFreeFormChoice = true;
-            choice.freeFormData = { id: id + '_ff', images: [], containerHeight: 300 };
+            const defaultLayoutWidth = getDefaultCanvasLayoutWidth();
+            choice.freeFormData = {
+                id: id + '_ff',
+                activeLayoutIndex: 0,
+                layouts: [{
+                    id: `${id}_ff_layout_default`,
+                    images: [],
+                    containerHeight: 300,
+                    containerWidth: defaultLayoutWidth
+                }],
+                snapIsOn: true,
+                snapThreshold: 8
+            };
         }
         targetRow.objects.push(choice);
         choiceMap.set(id, { choice: targetRow.objects[idx], row: targetRow });
+
     }
 
     function insertCreatedRow(newRow: Row, insertIndex: number = -1) {
@@ -579,18 +775,66 @@
 
     function createNewFreeFormRow(insertIndex: number = -1) {
         const id = generateRowId(0, app.rowIdLength);
+        const defaultLayoutWidth = getDefaultCanvasLayoutWidth();
         const newRow: Row = {
             index: -1, id, title: '', titleText: '', debugTitle: 'Free Form',
             objectWidth: app.defaultRowWidth, image: '', template: 0,
             isButtonRow: false, isResultRow: false, resultGroupId: '', isInfoRow: false,
             defaultAspectWidth: 1, defaultAspectHeight: 1,
             allowedChoices: -1, currentChoices: 0, rowJustify: '',
-            requireds: [], isEditModeOn: true, isRequirementOpen: false,
+            requireds: [], isEditModeOn: false, isRequirementOpen: false,
             objects: [], rowDesignGroups: [],
             isFreeForm: true,
-            freeFormData: { id: id + '_ff', images: [], containerHeight: 400 }
+            freeFormData: {
+                id: id + '_ff',
+                activeLayoutIndex: 0,
+                layouts: [{
+                    id: `${id}_ff_layout_default`,
+                    images: [],
+                    containerHeight: 400,
+                    containerWidth: defaultLayoutWidth
+                }],
+                snapIsOn: true,
+                snapThreshold: 8
+            }
         };
         insertCreatedRow(newRow, insertIndex);
+    }
+
+    function createNewFreeFormChoiceRow(insertIndex: number = -1) {
+        const id = generateRowId(0, app.rowIdLength);
+        const defaultLayoutWidth = getDefaultCanvasLayoutWidth();
+        const newRow: Row = {
+            index: -1, id, title: app.defaultRowTitle, titleText: app.defaultRowText, debugTitle: 'Free Form Choices',
+            objectWidth: app.defaultRowWidth, image: '', template: app.defaultRowTemplate,
+            isButtonRow: false, isResultRow: false, resultGroupId: '', isInfoRow: false,
+            defaultAspectWidth: 1, defaultAspectHeight: 1,
+            allowedChoices: app.defaultRowAllowedChoices, currentChoices: 0, rowJustify: app.defaultRowJustify,
+            requireds: [], isEditModeOn: false, isRequirementOpen: false,
+            objects: [], rowDesignGroups: [],
+            isChoiceFreeForm: true,
+            freeFormChoiceData: {
+                id: id + '_ffc',
+                activeLayoutIndex: 0,
+                layouts: [{
+                    id: `${id}_ffc_layout_default`,
+                    choices: [],
+                    containerHeight: 400,
+                    containerWidth: defaultLayoutWidth
+                }],
+                snapIsOn: true,
+                snapThreshold: 8
+            }
+        };
+        insertCreatedRow(newRow, insertIndex);
+    }
+
+    function getDefaultCanvasLayoutWidth() {
+        if (!bCreatorMode) return 1200;
+        const rootWidth = Math.max(Number(width) || 0, PREVIEW_CONTENT_MIN + CREATOR_SIDEBAR_WIDTH + PREVIEW_SLIDER_GUTTER);
+        const maxResponsiveWidth = Math.max(RESPONSIVE_SLIDER_MIN, rootWidth - CREATOR_SIDEBAR_WIDTH);
+        const maxContentWidth = Math.max(PREVIEW_CONTENT_MIN, maxResponsiveWidth - PREVIEW_SLIDER_GUTTER);
+        return Math.round(maxContentWidth);
     }
 
     function createNewTextBlockRow(insertIndex: number = -1) {
@@ -671,7 +915,7 @@
                 const rect = preferredRowEl.getBoundingClientRect();
                 targetRowInsertIndex = targetRowIndex + (e.clientY >= rect.top + rect.height / 2 ? 1 : 0);
             }
-            handlePaletteDrop(type, targetRowIndex, targetRowInsertIndex);
+            handlePaletteDrop(type, targetRowIndex, targetRowInsertIndex, e.clientX, e.clientY);
         }
     }
 
@@ -716,7 +960,10 @@
         styles.push(`min-height:${pointBarRenderHeight}px;`);
         
         if (!pointBarNineSliceBg && typeof app.styling.barBackgroundColor !== 'undefined') {
-            styles.push(`background-color: ${hexToRgba(app.styling.barBackgroundColor)};`);
+            const barBackgroundFillCss = toBackgroundFillCss(app.styling.barBackgroundColor);
+            if (barBackgroundFillCss) {
+                styles.push(barBackgroundFillCss);
+            }
         }
 
         if (typeof app.styling.barMargin !== 'undefined') {
@@ -758,7 +1005,7 @@
         return styles.join(' ');
     });
     let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px`);
-    let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)};`);
+    let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)} !important;`);
     let pointBarCenterStyle = $derived.by(() => {
         const raw = String(app.styling.barPointBoxJustify ?? 'space-around');
         const justify = raw === 'start' ? 'flex-start' : raw === 'end' ? 'flex-end' : raw;
@@ -794,7 +1041,12 @@
         }
         return styles.join(' ');
     });
-    let globalBackgroundStyle = $derived(getResolvedStyling(app, app.styling));
+    let globalBackgroundStyle = $derived(getExpressionProxy(app.styling, app));
+    let globalForegroundStyle = $derived.by(() => {
+        const raw = app.styling.foreground;
+        if (!raw || typeof raw !== 'object') return null;
+        return getExpressionProxy(raw, raw);
+    });
     let creatorBgNineSlice = $derived(bCreatorMode ? buildNineSliceBackgroundStyle(globalBackgroundStyle, 'bg', { scaleBase: `${Math.max((isFullPreview ? fullPreviewEmulatedWidth : contentAreaWidth) || 0, 1)}px` }) : '');
     let creatorUsesScopedNineSliceBg = $derived(!!(bCreatorMode && creatorBgNineSlice));
     let canUseDynamicBackgroundFollow = $derived.by(() => {
@@ -806,6 +1058,42 @@
         );
     });
     let canUseDynamicBackgroundLock = $derived(canUseDynamicBackgroundFollow && !globalBackgroundStyle.isBackgroundRepeat);
+    let canUseDynamicForegroundFollow = $derived.by(() => {
+        return !!(
+            globalForegroundStyle &&
+            getOptionBool(globalForegroundStyle.isBackgroundDynamicFollow, false) &&
+            globalForegroundStyle.backgroundImage &&
+            !getOptionBool(globalForegroundStyle.isBackgroundFitIn, false) &&
+            !getOptionBool(globalForegroundStyle.bgNineSliceIsOn, false)
+        );
+    });
+    let canUseDynamicForegroundLock = $derived.by(() => {
+        return !!(canUseDynamicForegroundFollow && globalForegroundStyle && !getOptionBool(globalForegroundStyle.isBackgroundRepeat, false));
+    });
+    function scheduleDynamicBackgroundPositionUpdate() {
+        if (typeof window === 'undefined') {
+            updateDynamicBackgroundPosition();
+            return;
+        }
+        if (dynamicBgUpdateQueued) return;
+        dynamicBgUpdateQueued = true;
+        dynamicBgRafHandle = window.requestAnimationFrame(() => {
+            dynamicBgUpdateQueued = false;
+            updateDynamicBackgroundPosition();
+        });
+    }
+    function scheduleDynamicForegroundPositionUpdate() {
+        if (typeof window === 'undefined') {
+            updateDynamicForegroundPosition();
+            return;
+        }
+        if (dynamicFgUpdateQueued) return;
+        dynamicFgUpdateQueued = true;
+        dynamicFgRafHandle = window.requestAnimationFrame(() => {
+            dynamicFgUpdateQueued = false;
+            updateDynamicForegroundPosition();
+        });
+    }
     function updateDynamicBackgroundPosition() {
         if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !dynamicBgImageSize || dynamicBgImageSize.width <= 0 || dynamicBgImageSize.height <= 0) {
             dynamicBgOffsetY = 0;
@@ -813,22 +1101,49 @@
             return;
         }
 
-        const renderWidth = Math.max((bCreatorMode ? previewWindowWidth : width) || window.innerWidth || 0, 1);
-        const viewportHeight = Math.max(window.innerHeight || 0, 1);
+        const renderWidth = Math.max((bCreatorMode ? creatorBackgroundDisplayWidth : width) || window.innerWidth || 0, 1);
+        const viewHeight = Math.max(bCreatorMode ? creatorBackgroundDisplayHeight : viewportHeight, 1);
         const scaledHeight = dynamicBgImageSize.height * (renderWidth / dynamicBgImageSize.width);
-        if (!Number.isFinite(scaledHeight) || scaledHeight <= viewportHeight) {
+        if (!Number.isFinite(scaledHeight) || scaledHeight <= viewHeight) {
             dynamicBgOffsetY = 0;
             dynamicBgCanLock = false;
             return;
         }
 
         dynamicBgCanLock = true;
-        const maxShift = scaledHeight - viewportHeight;
+        const maxShift = scaledHeight - viewHeight;
         const scrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
-        dynamicBgOffsetY = -Math.min(scrollY, maxShift);
+        const nextOffset = -Math.min(scrollY, maxShift);
+        if (nextOffset !== dynamicBgOffsetY) {
+            dynamicBgOffsetY = nextOffset;
+        }
+    }
+    function updateDynamicForegroundPosition() {
+        if (typeof window === 'undefined' || !canUseDynamicForegroundLock || !dynamicFgImageSize || dynamicFgImageSize.width <= 0 || dynamicFgImageSize.height <= 0) {
+            dynamicFgOffsetY = 0;
+            dynamicFgCanLock = false;
+            return;
+        }
+
+        const renderWidth = Math.max((bCreatorMode ? creatorBackgroundDisplayWidth : width) || window.innerWidth || 0, 1);
+        const viewHeight = Math.max(bCreatorMode ? creatorBackgroundDisplayHeight : viewportHeight, 1);
+        const scaledHeight = dynamicFgImageSize.height * (renderWidth / dynamicFgImageSize.width);
+        if (!Number.isFinite(scaledHeight) || scaledHeight <= viewHeight) {
+            dynamicFgOffsetY = 0;
+            dynamicFgCanLock = false;
+            return;
+        }
+
+        dynamicFgCanLock = true;
+        const maxShift = scaledHeight - viewHeight;
+        const scrollY = Math.max(window.scrollY || document.documentElement.scrollTop || 0, 0);
+        const nextOffset = -Math.min(scrollY, maxShift);
+        if (nextOffset !== dynamicFgOffsetY) {
+            dynamicFgOffsetY = nextOffset;
+        }
     }
     $effect(() => {
-        if (typeof window === 'undefined' || !canUseDynamicBackgroundLock || !globalBackgroundStyle.backgroundImage) {
+        if (typeof window === 'undefined' || !globalBackgroundStyle.backgroundImage || creatorUsesScopedNineSliceBg) {
             dynamicBgImageSize = null;
             dynamicBgOffsetY = 0;
             dynamicBgCanLock = false;
@@ -843,7 +1158,7 @@
                 width: Math.max(img.naturalWidth || 1, 1),
                 height: Math.max(img.naturalHeight || 1, 1)
             };
-            updateDynamicBackgroundPosition();
+            scheduleDynamicBackgroundPositionUpdate();
         };
         img.onerror = () => {
             if (cancelled) return;
@@ -854,37 +1169,247 @@
         img.src = globalBackgroundStyle.backgroundImage;
         return () => {
             cancelled = true;
+            if (typeof window !== 'undefined' && dynamicBgRafHandle !== 0) {
+                window.cancelAnimationFrame(dynamicBgRafHandle);
+                dynamicBgRafHandle = 0;
+                dynamicBgUpdateQueued = false;
+            }
+        };
+    });
+    $effect(() => {
+        if (typeof window === 'undefined' || !globalForegroundStyle?.backgroundImage || getOptionBool(globalForegroundStyle.bgNineSliceIsOn, false)) {
+            dynamicFgImageSize = null;
+            dynamicFgOffsetY = 0;
+            dynamicFgCanLock = false;
+            return;
+        }
+
+        let cancelled = false;
+        const img = new Image();
+        img.onload = () => {
+            if (cancelled) return;
+            dynamicFgImageSize = {
+                width: Math.max(img.naturalWidth || 1, 1),
+                height: Math.max(img.naturalHeight || 1, 1)
+            };
+            scheduleDynamicForegroundPositionUpdate();
+        };
+        img.onerror = () => {
+            if (cancelled) return;
+            dynamicFgImageSize = null;
+            dynamicFgOffsetY = 0;
+            dynamicFgCanLock = false;
+        };
+        img.src = globalForegroundStyle.backgroundImage;
+        return () => {
+            cancelled = true;
+            if (typeof window !== 'undefined' && dynamicFgRafHandle !== 0) {
+                window.cancelAnimationFrame(dynamicFgRafHandle);
+                dynamicFgRafHandle = 0;
+                dynamicFgUpdateQueued = false;
+            }
         };
     });
     $effect(() => {
         if (typeof window === 'undefined' || !canUseDynamicBackgroundLock) {
             return;
         }
-        const update = () => updateDynamicBackgroundPosition();
+        const update = () => scheduleDynamicBackgroundPositionUpdate();
         update();
         window.addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update);
         return () => {
             window.removeEventListener('scroll', update);
             window.removeEventListener('resize', update);
+            if (dynamicBgRafHandle !== 0) {
+                window.cancelAnimationFrame(dynamicBgRafHandle);
+                dynamicBgRafHandle = 0;
+                dynamicBgUpdateQueued = false;
+            }
+        };
+    });
+    $effect(() => {
+        if (typeof window === 'undefined' || !canUseDynamicForegroundLock) {
+            return;
+        }
+        const update = () => scheduleDynamicForegroundPositionUpdate();
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        return () => {
+            window.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+            if (dynamicFgRafHandle !== 0) {
+                window.cancelAnimationFrame(dynamicFgRafHandle);
+                dynamicFgRafHandle = 0;
+                dynamicFgUpdateQueued = false;
+            }
         };
     });
     $effect(() => {
         width;
         previewWindowWidth;
+        creatorPreviewScale;
+        contentAreaWidth;
+        viewportHeight;
         bCreatorMode;
         dynamicBgImageSize;
         canUseDynamicBackgroundLock;
-        updateDynamicBackgroundPosition();
+        scheduleDynamicBackgroundPositionUpdate();
     });
+    $effect(() => {
+        width;
+        previewWindowWidth;
+        creatorPreviewScale;
+        contentAreaWidth;
+        viewportHeight;
+        bCreatorMode;
+        dynamicFgImageSize;
+        canUseDynamicForegroundLock;
+        scheduleDynamicForegroundPositionUpdate();
+    });
+
+    function getOptionBool(value: any, fallback = true): boolean {
+        if (typeof value === 'boolean') return value;
+        if (typeof value === 'number') return value !== 0;
+        if (typeof value === 'string') {
+            const normalized = value.trim().toLowerCase();
+            if (!normalized) return fallback;
+            if (normalized === '0' || normalized === 'false' || normalized === 'off' || normalized === 'no' || normalized === 'null' || normalized === 'undefined') {
+                return false;
+            }
+            return true;
+        }
+        return fallback;
+    }
+
     let creatorContentAreaBackground = $derived.by(() => {
-        if (!creatorUsesScopedNineSliceBg) return '';
-        const styles: string[] = [creatorBgNineSlice];
-        if (pointBarIsOn) styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
+        if (!bCreatorMode) return '';
+        const styles: string[] = [];
+        const bgVignette = buildVignetteInsetShadow(globalBackgroundStyle, 'bg', { viewportWidth: creatorBackgroundRenderWidth });
+        const bgMask = getOptionBool(globalBackgroundStyle.bgVignetteAffectText, true) ? buildVignetteMaskImage(globalBackgroundStyle, 'bg', { viewportWidth: creatorBackgroundRenderWidth }) : '';
+        const bgMaskComposite = getVignetteMaskComposite(globalBackgroundStyle, 'bg');
+        const bgOverlayCss = buildVignetteOverlayLayerCss(globalBackgroundStyle, 'bg', {
+            viewportWidth: creatorBackgroundRenderWidth,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        if (creatorUsesScopedNineSliceBg) {
+            styles.push(creatorBgNineSlice);
+        } else {
+            if (globalBackgroundStyle.backgroundImage) {
+                styles.push(`background-image: url('${globalBackgroundStyle.backgroundImage}');`);
+            }
+            const globalBackgroundFillCss = toBackgroundFillCss(globalBackgroundStyle.backgroundColor);
+            if (globalBackgroundFillCss) {
+                styles.push(globalBackgroundFillCss);
+            }
+            if (globalBackgroundStyle.isBackgroundRepeat) {
+                styles.push('background-repeat: repeat;');
+                if (globalBackgroundStyle.bgTileSize && globalBackgroundStyle.bgTileSize > 0) {
+                    const tileSize = Number(globalBackgroundStyle.bgTileSize);
+                    if (globalBackgroundStyle.bgTileScale) {
+                        const previewScaleWidth = Math.max(creatorBackgroundRenderWidth || width || 1, 1);
+                        styles.push(`background-size: ${(tileSize * previewScaleWidth) / 1920}px;`);
+                    } else {
+                        styles.push(`background-size: ${tileSize}px;`);
+                    }
+                }
+                const tileShiftX = Number(globalBackgroundStyle.bgTileShiftX ?? 0);
+                const tileShiftY = Number(globalBackgroundStyle.bgTileShiftY ?? 0);
+                styles.push(`background-position: ${creatorBackgroundViewportLeft + tileShiftX}px ${tileShiftY}px;`);
+                if (globalBackgroundStyle.isBackgroundDynamicFollow) {
+                    styles.push('background-attachment: scroll;');
+                } else {
+                    styles.push('background-attachment: fixed;');
+                }
+            } else if (globalBackgroundStyle.isBackgroundFitIn) {
+                styles.push('background-repeat: no-repeat;');
+                styles.push(`background-size: ${creatorBackgroundDisplayWidth}px ${creatorBackgroundDisplayHeight}px;`);
+                styles.push('background-attachment: fixed;');
+                styles.push(`background-position: ${creatorBackgroundViewportLeft}px 0px;`);
+            } else if (canUseDynamicBackgroundLock && dynamicBgCanLock) {
+                styles.push('background-repeat: no-repeat;');
+                styles.push(`background-size: ${creatorBackgroundDisplayWidth}px auto;`);
+                styles.push('background-attachment: fixed;');
+                styles.push(`background-position: ${creatorBackgroundViewportLeft}px ${dynamicBgOffsetY}px;`);
+                styles.push('will-change: background-position;');
+            } else {
+                styles.push('background-repeat: no-repeat;');
+                if (dynamicBgImageSize?.width && dynamicBgImageSize?.height) {
+                    const scale = Math.max(
+                        creatorBackgroundDisplayWidth / dynamicBgImageSize.width,
+                        creatorBackgroundDisplayHeight / dynamicBgImageSize.height
+                    );
+                    const renderW = Math.max(dynamicBgImageSize.width * scale, 1);
+                    const renderH = Math.max(dynamicBgImageSize.height * scale, 1);
+                    styles.push(`background-size: ${renderW}px ${renderH}px;`);
+                    const centeredLeft = creatorBackgroundViewportCenterX - (renderW / 2);
+                    styles.push(`background-position: ${centeredLeft}px 0px;`);
+                } else {
+                    styles.push(`background-size: ${creatorBackgroundDisplayWidth}px auto;`);
+                    styles.push(`background-position: ${creatorBackgroundViewportLeft}px 0px;`);
+                }
+                styles.push('background-attachment: fixed;');
+            }
+        }
+        if (bgVignette && !bgOverlayCss) {
+            styles.push(`box-shadow: ${bgVignette};`);
+        }
+        if (bgMask) {
+            styles.push(`-webkit-mask-image: ${bgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${bgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${bgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${bgMaskComposite.standard};`);
+        }
+        if (pointBarIsOn) {
+            styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
+        }
+        if (app.useVW) {
+            styles.push('font-size: 0.835vw;');
+        }
+        return styles.join(' ');
+    });
+    let creatorContentAreaBackgroundOverlay = $derived.by(() => {
+        if (!bCreatorMode) return '';
+        const overlayCss = buildVignetteOverlayLayerCss(globalBackgroundStyle, 'bg', {
+            viewportWidth: creatorBackgroundRenderWidth,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        if (!overlayCss) return '';
+        return [
+            'position: absolute;',
+            'inset: 0;',
+            'pointer-events: none;',
+            'z-index: 0;',
+            overlayCss
+        ].join(' ');
+    });
+    let creatorContentAreaStyle = $derived.by(() => {
+        const styles: string[] = [
+            `width: ${contentAreaWidth}px;`,
+            `max-width: ${contentAreaWidth}px;`,
+            'min-width: 320px;',
+            bCreatorMode ? `margin-left: ${CREATOR_SIDEBAR_WIDTH}px;` : 'margin: 0 auto;',
+            'flex: 0 0 auto;',
+            'overflow-x: hidden;',
+            'position: relative;',
+            'isolation: isolate;'
+        ];
+        if (bCreatorMode) styles.push('margin-right: auto;');
+        if (creatorContentAreaBackground) styles.push(creatorContentAreaBackground);
         return styles.join(' ');
     });
     let background = $derived.by(() => {
         let styles: string[] = [];;
+        const bgVignette = buildVignetteInsetShadow(globalBackgroundStyle, 'bg', { viewportWidth: bCreatorMode ? previewWindowWidth : width });
+        const bgMask = getOptionBool(globalBackgroundStyle.bgVignetteAffectText, true) ? buildVignetteMaskImage(globalBackgroundStyle, 'bg', { viewportWidth: bCreatorMode ? previewWindowWidth : width }) : '';
+        const bgMaskComposite = getVignetteMaskComposite(globalBackgroundStyle, 'bg');
+        const bgOverlayCss = buildVignetteOverlayLayerCss(globalBackgroundStyle, 'bg', {
+            viewportWidth: bCreatorMode ? previewWindowWidth : width,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        styles.push('isolation: isolate;');
 
         const nineSliceBg = buildNineSliceBackgroundStyle(globalBackgroundStyle, 'bg', { scaleBase: `${Math.max(width || 0, 1)}px` });
         if (creatorUsesScopedNineSliceBg) {
@@ -895,7 +1420,10 @@
             if (globalBackgroundStyle.backgroundImage) {
                 styles.push(`background-image: url('${globalBackgroundStyle.backgroundImage}');`);
             }
-            styles.push(`background-color: ${hexToRgba(globalBackgroundStyle.backgroundColor)};`);
+            const globalBackgroundFillCss = toBackgroundFillCss(globalBackgroundStyle.backgroundColor);
+            if (globalBackgroundFillCss) {
+                styles.push(globalBackgroundFillCss);
+            }
             if (globalBackgroundStyle.isBackgroundRepeat) {
                 styles.push(`background-repeat: repeat;`);
                 if (globalBackgroundStyle.bgTileSize && globalBackgroundStyle.bgTileSize > 0) {
@@ -924,6 +1452,13 @@
                 styles.push(`background-size: cover;`);
             }
         }
+        if (!creatorUsesScopedNineSliceBg && bgVignette && !bgOverlayCss) {
+            styles.push(`box-shadow: ${bgVignette};`);
+        }
+        if (!creatorUsesScopedNineSliceBg && bgMask) {
+            styles.push(`-webkit-mask-image: ${bgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${bgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${bgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${bgMaskComposite.standard};`);
+        }
         if (pointBarIsOn && !creatorUsesScopedNineSliceBg) {
             styles.push(`padding-bottom: ${pointBarReservedSpacePx}px;`);
         }
@@ -934,7 +1469,163 @@
         
         return styles.join(' '); 
     });
-    let rootBackground = $derived(background);
+    let globalForegroundStyles = $derived.by(() => {
+        if (!globalForegroundStyle) return { layer: '', overlay: '' };
+        const fgColorRaw = String(globalForegroundStyle.backgroundColor ?? '').trim().toLowerCase();
+        const fgColorFallbackOn = !!fgColorRaw && fgColorRaw !== '#ffffffff';
+        const fgColorOn = typeof globalForegroundStyle.bgColorIsOn === 'undefined'
+            ? fgColorFallbackOn
+            : getOptionBool(globalForegroundStyle.bgColorIsOn, false);
+        const fgNineSliceOn = getOptionBool(globalForegroundStyle.bgNineSliceIsOn, false);
+        const fgVignetteOn = getOptionBool(globalForegroundStyle.bgVignetteIsOn, false);
+        const hasForeground = !!globalForegroundStyle.backgroundImage
+            || fgColorOn
+            || fgNineSliceOn
+            || fgVignetteOn;
+        if (!hasForeground) return { layer: '', overlay: '' };
+
+        const fgViewportWidth = Math.max((bCreatorMode ? previewWindowWidth : width) || 1, 1);
+        const styles: string[] = [
+            'position: absolute;',
+            'inset: 0;',
+            'pointer-events: none;',
+            'z-index: 60;'
+        ];
+        const fgNineSlice = fgNineSliceOn
+            ? buildNineSliceBackgroundStyle(globalForegroundStyle, 'bg', { scaleBase: `${Math.max((bCreatorMode ? previewWindowWidth : width) || 0, 1)}px` })
+            : '';
+        if (fgNineSlice) {
+            styles.push(fgNineSlice);
+        } else {
+            if (globalForegroundStyle.backgroundImage) {
+                styles.push(`background-image: url('${globalForegroundStyle.backgroundImage}');`);
+            }
+            if (fgColorOn) {
+                const globalForegroundFillCss = toBackgroundFillCss(globalForegroundStyle.backgroundColor);
+                if (globalForegroundFillCss) {
+                    styles.push(globalForegroundFillCss);
+                }
+            }
+            if (getOptionBool(globalForegroundStyle.isBackgroundRepeat, false)) {
+                styles.push('background-repeat: repeat;');
+                if (globalForegroundStyle.bgTileSize && globalForegroundStyle.bgTileSize > 0) {
+                    const tileSize = Number(globalForegroundStyle.bgTileSize);
+                    if (getOptionBool(globalForegroundStyle.bgTileScale, false)) {
+                        const scaleWidth = bCreatorMode
+                            ? Math.max(creatorBackgroundRenderWidth || width || 1, 1)
+                            : fgViewportWidth;
+                        styles.push(`background-size: ${(tileSize * scaleWidth) / 1920}px;`);
+                    } else {
+                        styles.push(`background-size: ${tileSize}px;`);
+                    }
+                }
+                const tileShiftX = Number(globalForegroundStyle.bgTileShiftX ?? 0);
+                const tileShiftY = Number(globalForegroundStyle.bgTileShiftY ?? 0);
+                if (bCreatorMode) {
+                    styles.push(`background-position: ${creatorBackgroundViewportLeft + tileShiftX}px ${tileShiftY}px;`);
+                } else if (tileShiftX || tileShiftY) {
+                    styles.push(`background-position: ${tileShiftX}px ${tileShiftY}px;`);
+                }
+                if (getOptionBool(globalForegroundStyle.isBackgroundDynamicFollow, false)) {
+                    styles.push('background-attachment: scroll;');
+                } else if (bCreatorMode) {
+                    styles.push('background-attachment: fixed;');
+                }
+            } else if (getOptionBool(globalForegroundStyle.isBackgroundFitIn, false)) {
+                styles.push('background-repeat: no-repeat;');
+                if (bCreatorMode) {
+                    styles.push(`background-size: ${creatorBackgroundDisplayWidth}px ${creatorBackgroundDisplayHeight}px;`);
+                    styles.push('background-attachment: fixed;');
+                    styles.push(`background-position: ${creatorBackgroundViewportLeft}px 0px;`);
+                } else {
+                    styles.push('background-size: 100% 100%;');
+                    styles.push('background-position: center top;');
+                }
+            } else if (canUseDynamicForegroundLock && dynamicFgCanLock && getOptionBool(globalForegroundStyle.isBackgroundDynamicFollow, false)) {
+                styles.push('background-repeat: no-repeat;');
+                if (bCreatorMode) {
+                    styles.push(`background-size: ${creatorBackgroundDisplayWidth}px auto;`);
+                    styles.push('background-attachment: fixed;');
+                    styles.push(`background-position: ${creatorBackgroundViewportLeft}px ${dynamicFgOffsetY}px;`);
+                    styles.push('will-change: background-position;');
+                } else {
+                    styles.push('background-size: 100% auto;');
+                    styles.push('background-attachment: fixed;');
+                    styles.push(`background-position: center ${dynamicFgOffsetY}px;`);
+                }
+            } else {
+                styles.push('background-repeat: no-repeat;');
+                if (bCreatorMode) {
+                    if (dynamicFgImageSize?.width && dynamicFgImageSize?.height) {
+                        const scale = Math.max(
+                            creatorBackgroundDisplayWidth / dynamicFgImageSize.width,
+                            creatorBackgroundDisplayHeight / dynamicFgImageSize.height
+                        );
+                        const renderW = Math.max(dynamicFgImageSize.width * scale, 1);
+                        const renderH = Math.max(dynamicFgImageSize.height * scale, 1);
+                        styles.push(`background-size: ${renderW}px ${renderH}px;`);
+                        const centeredLeft = creatorBackgroundViewportCenterX - (renderW / 2);
+                        styles.push(`background-position: ${centeredLeft}px 0px;`);
+                    } else {
+                        styles.push(`background-size: ${creatorBackgroundDisplayWidth}px auto;`);
+                        styles.push(`background-position: ${creatorBackgroundViewportLeft}px 0px;`);
+                    }
+                    styles.push('background-attachment: fixed;');
+                } else {
+                    styles.push('background-size: cover;');
+                    // Match base/global background default behavior.
+                    styles.push('background-attachment: fixed;');
+                    styles.push('background-position: center top;');
+                }
+            }
+        }
+        const fgVignette = buildVignetteInsetShadow(globalForegroundStyle, 'bg', { viewportWidth: fgViewportWidth });
+        const fgMask = getOptionBool(globalForegroundStyle.bgVignetteAffectText, true)
+            ? buildVignetteMaskImage(globalForegroundStyle, 'bg', { viewportWidth: fgViewportWidth })
+            : '';
+        const fgMaskComposite = getVignetteMaskComposite(globalForegroundStyle, 'bg');
+        const fgOverlayCss = buildVignetteOverlayLayerCss(globalForegroundStyle, 'bg', {
+            viewportWidth: fgViewportWidth,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        if (fgVignette && !fgOverlayCss) {
+            styles.push(`box-shadow: ${fgVignette};`);
+        }
+        if (fgMask) {
+            styles.push(`-webkit-mask-image: ${fgMask}; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-origin: padding-box; -webkit-mask-clip: padding-box; -webkit-mask-composite: ${fgMaskComposite.webkit};`);
+            styles.push(`mask-image: ${fgMask}; mask-repeat: no-repeat; mask-size: 100% 100%; mask-origin: padding-box; mask-clip: padding-box; mask-composite: ${fgMaskComposite.standard};`);
+        }
+        const overlay = fgOverlayCss
+            ? [
+                'position: absolute;',
+                'inset: 0;',
+                'pointer-events: none;',
+                'z-index: 61;',
+                fgOverlayCss
+            ].join(' ')
+            : '';
+        return { layer: styles.join(' '), overlay };
+    });
+    let globalForegroundLayer = $derived.by(() => globalForegroundStyles.layer);
+    let globalForegroundOverlay = $derived.by(() => globalForegroundStyles.overlay);
+    let globalBackgroundOverlay = $derived.by(() => {
+        if (bCreatorMode) return '';
+        const overlayCss = buildVignetteOverlayLayerCss(globalBackgroundStyle, 'bg', {
+            viewportWidth: width,
+            size: '100% 100%',
+            position: '0 0'
+        });
+        if (!overlayCss) return '';
+        return [
+            'position: absolute;',
+            'inset: 0;',
+            'pointer-events: none;',
+            'z-index: 0;',
+            overlayCss
+        ].join(' ');
+    });
+    let rootBackground = $derived(bCreatorMode ? 'background: none;' : background);
     let mainStyle = $derived.by(() => {
         let styles: string[] = [];
 
@@ -977,7 +1668,7 @@
                 yPosText = `top: ${yPos - 300}px; bottom: auto;`;
             }
             
-            return `${xPosText} ${yPosText} height: 290px;`;
+            return `${xPosText} ${yPosText} height: 290px; z-index: 89;`;
         }
         return '';
     });
@@ -1038,7 +1729,8 @@
 
     function cloneRow(row: Row, num: number) {
         let id = generateRowId(0, app.rowIdLength);
-        let clone: Row = JSON.parse(JSON.stringify(row));
+        let clone: Row = cloneWithoutTransientImageLoadingState(row);
+        const choiceIdRemap = new Map<string, string>();
 
         clone.id = id;
         clone.index = num + 1;
@@ -1047,8 +1739,10 @@
 
         for (let i = 0; i < app.rows[num + 1].objects.length; i++) {
             const cChoice = app.rows[num + 1].objects[i];
+            const oldChoiceId = cChoice.id;
 
             cChoice.id = generateObjectId(0, app.objectIdLength);
+            choiceIdRemap.set(oldChoiceId, cChoice.id);
             cChoice.index = i;
             cChoice.isActive = false;
             delete cChoice.forcedActivated;
@@ -1129,6 +1823,27 @@
                     if (addon.isSelectable) {
                         choiceMap.set(addon.id, {choice: app.rows[num + 1].objects[i].addons[j] as SelectableAddon, row: app.rows[num + 1]});
                     }
+                }
+            }
+        }
+
+        if (clone.isChoiceFreeForm && clone.freeFormChoiceData) {
+            const freeFormChoiceData = clone.freeFormChoiceData;
+
+            if (Array.isArray(freeFormChoiceData.layouts)) {
+                for (const layout of freeFormChoiceData.layouts) {
+                    if (!Array.isArray(layout?.choices)) continue;
+                    for (const placement of layout.choices) {
+                        const nextId = choiceIdRemap.get(placement.choiceId);
+                        if (nextId) placement.choiceId = nextId;
+                    }
+                }
+            }
+
+            if (Array.isArray(freeFormChoiceData.choices)) {
+                for (const placement of freeFormChoiceData.choices) {
+                    const nextId = choiceIdRemap.get(placement.choiceId);
+                    if (nextId) placement.choiceId = nextId;
                 }
             }
         }
@@ -1227,7 +1942,7 @@
     function copyRow(row: Row) {
         if (typeof app.tmpRow === 'undefined') app.tmpRow = [];
         app.tmpRow.length = 0;
-        app.tmpRow.push(JSON.parse(JSON.stringify(row)));
+        app.tmpRow.push(cloneWithoutTransientImageLoadingState(row));
         snackbarVariables.labelText = 'Copied to clipboard.';
         snackbarVariables.isOpen = true;
     }
@@ -1244,7 +1959,7 @@
             snackbarVariables.isOpen = true;
         } else {
             let id = generateRowId(0, app.rowIdLength);
-            let clone: Row = JSON.parse(JSON.stringify(app.tmpRow[0]));
+            let clone: Row = cloneWithoutTransientImageLoadingState(app.tmpRow[0]);
             let index = app.rows.length;
 
             clone.id = id;
@@ -1607,6 +2322,9 @@
         min-width: 160px;
         overflow: hidden;
     }
+    .search-menu-dropdown {
+        left: 38px;
+    }
     .list-menu-item {
         display: flex;
         align-items: center;
@@ -1633,6 +2351,7 @@
         height: 100vh;
         background: var(--mdc-theme-surface, #f5f5f5);
         z-index: 99;
+        pointer-events: none;
     }
     :global(.creator-viewer-drawer.mdc-drawer--modal) {
         left: 220px !important;

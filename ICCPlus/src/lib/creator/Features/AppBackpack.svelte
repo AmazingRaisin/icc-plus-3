@@ -83,7 +83,7 @@
     import Dialog, { Content, Actions } from '@smui/dialog';
     import IconButton from '@smui/icon-button';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app, generateRowId, rowMap, choiceMap, dlgVariables, activatedMap, tmpActivatedMap, generateObjectId, generateScoreId, scoreSet, groupMap, objectDesignMap, rowDesignMap, deleteDiscount } from '$lib/store/store.svelte';
+    import { app, generateRowId, rowMap, choiceMap, dlgVariables, activatedMap, tmpActivatedMap, generateObjectId, generateScoreId, scoreSet, groupMap, objectDesignMap, rowDesignMap, deleteDiscount, cloneWithoutTransientImageLoadingState } from '$lib/store/store.svelte';
     import type { Row } from '$lib/store/types';
     import AppRow from '../AppRow.svelte';
     
@@ -93,7 +93,7 @@
     
     function cloneRow(row: Row, num: number) {
         let id = generateRowId(0, app.rowIdLength);
-        let clone: Row = JSON.parse(JSON.stringify(row));
+        let clone: Row = cloneWithoutTransientImageLoadingState(row);
 
         clone.id = id;
         clone.index = num + 1;

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build && vite build --config vite.config.desktop.ts",
+    "build:offline": "vite build --config vite.config.offline.ts && node build-offline.js",
     "preview": "vite build && vite preview",
     "prepare": "npm run smui-theme-light && npm run smui-theme-dark",
     "smui-theme-light": "smui-theme compile public/css/smui.css -i src/theme",
@@ -65,6 +66,7 @@
     "dompurify": "^3.2.6",
     "html-to-image": "^1.11.13",
     "jszip": "^3.10.1",
+    "onnxruntime-web": "^1.20.0",
     "patch-package": "^8.0.0",
     "propper": "^1.0.4",
     "resize-observer-polyfill": "^1.5.1",

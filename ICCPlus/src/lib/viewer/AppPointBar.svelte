@@ -1,6 +1,6 @@
 <div class="pointbar-point-item" style="{pointBarText} {barItemStyle}">
     <span class="d-flex text-prewrap align-items-center" style={pointPrivateTextStyle}>
-        {#if point.iconIsOn}
+        {#if showPointTypeIconInBar}
             {#if point.negativeIconIsOn && point.startingSum < 0}
                 {#if !point.negativeImageOnSide && !point.negativeImageSidePlacement}
                     {@html renderIcon(point, true)}
@@ -11,8 +11,8 @@
                 {/if}
             {/if}
         {/if}
-        {point.beforeText}
-        {#if point.iconIsOn}
+        {pointBeforeText}
+        {#if showPointTypeIconInBar}
             {#if point.negativeIconIsOn && point.startingSum < 0}
                 {#if point.negativeImageOnSide && !point.negativeImageSidePlacement}
                     {@html renderIcon(point, true)}
@@ -38,7 +38,7 @@
         {#if barPointIcon && barPointIconPos === 'after' && !barPointIconInPointBox}
             <img src={barPointIcon} style="width: {barPointIconW}px; height: {barPointIconH}px;" alt="" class="mx-1" />
         {/if}
-        {#if point.iconIsOn}
+        {#if showPointTypeIconInBar}
             {#if point.negativeIconIsOn && point.startingSum < 0}
                 {#if !point.negativeImageOnSide && point.negativeImageSidePlacement}
                     {@html renderIcon(point, true)}
@@ -49,8 +49,8 @@
                 {/if}
             {/if}
         {/if}
-        {point.afterText}
-        {#if point.iconIsOn}
+        {pointAfterText}
+        {#if showPointTypeIconInBar}
             {#if point.negativeIconIsOn && point.startingSum < 0}
                 {#if point.negativeImageOnSide && point.negativeImageSidePlacement}
                     {@html renderIcon(point, true)}
@@ -65,13 +65,15 @@
 </div>
 
 <script lang="ts">
-    import { app as appRaw, hexToRgba, getExpressionProxy } from "$lib/store/store.svelte";
+    import { app as appRaw, hexToRgba, getExpressionProxy, replaceText, buildBorderCss, buildColorOrGradientTextCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from "$lib/store/store.svelte";
     import { buildNineSliceBackgroundStyle } from "$lib/store/nineSliceBackground";
     import type { PointType } from "$lib/store/types";
 
     let { point: pointRaw, barViewportScaleFactor = 1 }: { point: PointType; barViewportScaleFactor?: number } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let point = $derived(getExpressionProxy(pointRaw));
+    let pointBeforeText = $derived(replaceText(point.beforeText ?? ''));
+    let pointAfterText = $derived(replaceText(point.afterText ?? ''));
 
     let pointBarText = $derived.by(() => {
         let s = `color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px;`;
@@ -81,37 +83,42 @@
                 if (Number.isFinite(w) && w > 0) s += ` -webkit-text-stroke: ${w}px ${hexToRgba(app.styling.barTextOutlineColor)}; paint-order: stroke fill;`;
             }
             if (app.styling.barTextShadowIsOn) {
-                const x = Number(app.styling.barTextShadowX ?? 1);
-                const y = Number(app.styling.barTextShadowY ?? 1);
-                const b = Number(app.styling.barTextShadowBlur ?? 2);
-                s += ` text-shadow: ${Number.isFinite(x) ? x : 0}px ${Number.isFinite(y) ? y : 0}px ${Number.isFinite(b) ? Math.max(0, b) : 0}px ${hexToRgba(app.styling.barTextShadowColor)};`;
+                if (app.styling.barTextShadowUseCssIsOn) {
+                    const cssShadow = String(app.styling.barTextShadowCss ?? '').trim();
+                    if (cssShadow) s += ` text-shadow: ${cssShadow};`;
+                } else {
+                    const x = Number(app.styling.barTextShadowX ?? 1);
+                    const y = Number(app.styling.barTextShadowY ?? 1);
+                    const b = Number(app.styling.barTextShadowBlur ?? 2);
+                    s += ` text-shadow: ${Number.isFinite(x) ? x : 0}px ${Number.isFinite(y) ? y : 0}px ${Number.isFinite(b) ? Math.max(0, b) : 0}px ${hexToRgba(app.styling.barTextShadowColor)};`;
+                }
             }
         }
         return s;
     });
     let pointPrivateTextStyle = $derived.by(() => {
-        if (!point.pointPrivateColorIsOn) return '';
+        if (!point.pointPrivateColorIsOn) return buildColorOrGradientTextCss(app.styling.barTextColor);
 
-        let s = `color: ${hexToRgba(getPointPrivateColor(point))};`;
+        let s = buildColorOrGradientTextCss(getPointPrivateColor(point));
         s += buildPointPrivateTextEffects(point);
         return s;
     });
     let pointSumText = $derived.by(() => {
         if (point.pointPrivateColorIsOn) {
-            let s = `color: ${hexToRgba(getPointPrivateColor(point))};`;
+            let s = buildColorOrGradientTextCss(getPointPrivateColor(point));
             s += buildPointPrivateTextEffects(point);
             return s;
         }
         if (point.startingSum >= 0) {
-            if (typeof app.styling.barPointPos !== 'undefined') return `color: ${hexToRgba(app.styling.barPointPos)};`;
-        } else if (typeof app.styling.barPointNeg !== 'undefined') return `color: ${hexToRgba(app.styling.barPointNeg)};`;
+            if (typeof app.styling.barPointPos !== 'undefined') return buildColorOrGradientTextCss(app.styling.barPointPos);
+        } else if (typeof app.styling.barPointNeg !== 'undefined') return buildColorOrGradientTextCss(app.styling.barPointNeg);
 
         return '';
     });
     let pointContainerStyle = $derived.by(() => {
         let s = '';
         if (app.styling.barPointContainerBgColor) s += `background-color: ${app.styling.barPointContainerBgColor};`;
-        if (app.styling.barPointContainerBorderColor) s += `border: ${app.styling.barPointContainerBorderWidth ?? 1}px solid ${app.styling.barPointContainerBorderColor};`;
+        if (app.styling.barPointContainerBorderColor) s += buildBorderCss(app.styling.barPointContainerBorderWidth ?? 1, 'solid', app.styling.barPointContainerBorderColor);
         if (app.styling.barPointContainerPadding) s += `padding: ${app.styling.barPointContainerPadding}px;`;
         if (app.styling.barPointContainerBorderRadius) s += `border-radius: ${app.styling.barPointContainerBorderRadius}px;`;
         if (app.styling.barPointIconInPointBoxIsOn) s += 'display: inline-flex; align-items: center; white-space: nowrap;';
@@ -126,7 +133,7 @@
             if (app.styling.barItemBgColor) s += `background-color: ${app.styling.barItemBgColor};`;
             if (app.styling.barItemBgImage) s += `background-image: url('${app.styling.barItemBgImage}'); background-size: cover;`;
         }
-        if (app.styling.barItemBorderColor) s += `border: ${app.styling.barItemBorderWidth ?? 1}px ${app.styling.barItemBorderStyle ?? 'solid'} ${app.styling.barItemBorderColor};`;
+        if (app.styling.barItemBorderColor) s += buildBorderCss(app.styling.barItemBorderWidth ?? 1, app.styling.barItemBorderStyle ?? 'solid', app.styling.barItemBorderColor);
         if (app.styling.barItemBorderRadius) s += `border-radius: ${app.styling.barItemBorderRadius}px;`;
         if (app.styling.barItemPadding) s += `padding: ${app.styling.barItemPadding}px;`;
         if (app.styling.barItemMargin) s += `margin: ${app.styling.barItemMargin}px;`;
@@ -142,6 +149,7 @@
     });
     let barPointIconInPointBox = $derived(Boolean(app.styling.barPointIconInPointBoxIsOn));
     let barPointIcon = $derived((point.barPointIconImage || app.styling.barPointIconImage) || '');
+    let showPointTypeIconInBar = $derived(Boolean(point.iconIsOn) && !barPointIcon);
     let barPointIconPos = $derived((point.barPointIconPosition || app.styling.barPointIconPosition) || 'before');
     let barPointIconW = $derived.by(() => {
         const base = Number((typeof point.barPointIconWidth !== 'undefined' ? point.barPointIconWidth : app.styling.barPointIconWidth) ?? 16);
@@ -160,23 +168,30 @@
     }
 
     function buildPointPrivateTextEffects(point: PointType) {
-        let s = '';
+        const pointColor = getPointPrivateColor(point);
+        const styleSource = {
+            pointPrivateTextAdvancedStylingIsOn: true,
+            pointPrivateTextColor: pointColor,
+            pointPrivateTextOutlineIsOn: !!point.pointPrivateTextOutlineIsOn,
+            pointPrivateTextOutlineWidth: point.pointPrivateTextOutlineWidth ?? 1,
+            pointPrivateTextOutlineColor: point.pointPrivateTextOutlineColor ?? '#000000FF',
+            pointPrivateTextShadowIsOn: !!point.pointPrivateTextShadowIsOn,
+            pointPrivateTextShadowUseCssIsOn: !!point.pointPrivateTextShadowUseCssIsOn,
+            pointPrivateTextShadowCss: point.pointPrivateTextShadowCss ?? '',
+            pointPrivateTextShadowX: point.pointPrivateTextShadowX ?? 1,
+            pointPrivateTextShadowY: point.pointPrivateTextShadowY ?? 1,
+            pointPrivateTextShadowBlur: point.pointPrivateTextShadowBlur ?? 2,
+            pointPrivateTextShadowColor: point.pointPrivateTextShadowColor ?? '#00000080'
+        } as const;
+
+        const styles: string[] = [];
         const size = Number(point.pointPrivateTextSize);
-        if (Number.isFinite(size) && size > 0) s += `font-size: ${size}px;`;
-
-        if (point.pointPrivateTextOutlineIsOn) {
-            const width = Number(point.pointPrivateTextOutlineWidth ?? 1);
-            if (Number.isFinite(width) && width > 0) s += ` -webkit-text-stroke: ${width}px ${hexToRgba(point.pointPrivateTextOutlineColor || '#000000FF')}; paint-order: stroke fill;`;
+        if (Number.isFinite(size) && size > 0) styles.push(`font-size: ${size}px;`);
+        styles.push(...buildTextAdvancedStyles(styleSource, 'pointPrivateText', { forDualLayer: true }));
+        if (shouldUseDualLayerText(styleSource, 'pointPrivateText')) {
+            styles.push(...buildTextAdvancedOutlineStyles(styleSource, 'pointPrivateText').filter((line) => line !== 'color: transparent;' && line !== '-webkit-text-fill-color: transparent;'));
         }
-
-        if (point.pointPrivateTextShadowIsOn) {
-            const x = Number(point.pointPrivateTextShadowX ?? 1);
-            const y = Number(point.pointPrivateTextShadowY ?? 1);
-            const blur = Number(point.pointPrivateTextShadowBlur ?? 2);
-            s += ` text-shadow: ${Number.isFinite(x) ? x : 0}px ${Number.isFinite(y) ? y : 0}px ${Number.isFinite(blur) ? Math.max(0, blur) : 0}px ${hexToRgba(point.pointPrivateTextShadowColor || '#00000080')};`;
-        }
-
-        return s;
+        return styles.join(' ');
     }
 
     function renderIcon(point: PointType, isNegative: boolean) {

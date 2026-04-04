@@ -39,6 +39,16 @@
           "id": "requs",
           "title": "What Are Requirements?",
           "file": "Reqs-7.txt"
+        },
+		{
+          "id": "jumpc",
+          "title": "What Are Jumpchains?",
+          "file": "Jumpchains-8.txt"
+        },
+		{
+          "id": "proxys",
+          "title": "How to Make A Search Proxy?",
+          "file": "Search-Proxy-9.txt"
         }
       ]
     },

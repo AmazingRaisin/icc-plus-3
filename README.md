@@ -4,7 +4,7 @@
 ![Edge](https://custom-icon-badges.demolab.com/badge/Edge-15%2B-green?logo=edge-white&logoColor=white)
 ![Safari](https://img.shields.io/badge/Safari-10%2B-lightgrey?logo=safari&logoColor=white)
 
-ICC Remix Local Build: [Local Download](https://www.dropbox.com/scl/fi/klrqp1dq88zkfgfplo49k/ICCRemixLocal3.zip?rlkey=vyp8ov7sxpi11zzxeud7g40dc&st=7fxg0lm9&dl=0)<br>
+ICC Remix Local Build: [Local Download](https://www.dropbox.com/scl/fi/bwe3g6o5jgcm4dgqmq06o/ICCRemixLocal4.zip?rlkey=u1jwt1ehx4ox65a406h3dda0w&st=q0qlo3dw&dl=0)<br>
 
 Stable Version: [ICC Plus 2](https://hikawasisters.neocities.org/ICCPlus2/)<br>
 

@@ -18,7 +18,7 @@
         selectOnExactMatch={false}
     />
     <Content class="p-0">
-        <div class="row g-0" bind:clientWidth={width} style={background}>
+        <div class="row g-0 icc-preview-render-root" bind:clientWidth={width} style={background}>
             {#each searchResult as val, i}
                 <div class="d-flex mb-2 justify-center">
                     <AppObject row={val.row} choice={val.choice as Choice} index={i} windowWidth={width} isSearch={true} />
@@ -111,6 +111,7 @@
         } else {
             styles.push(`background-size: cover;`);
         }
+        styles.push(`color: ${hexToRgba(app.styling.objectTextColor || '#000000')};`);
 
         if(app.useVW) {
             styles.push(`font-size: 0.835vw;`);

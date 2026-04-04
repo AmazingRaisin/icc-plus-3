@@ -28,37 +28,37 @@
                                         <div class="col-12 px-3">Style of text inside the point-bar</div>
                                         <VarField
                                             bind:value={() => styling.barTextPadding ?? 0, (v) => styling.barTextPadding = v}
-                                            bind:expression={() => app.varExpressions?.barTextPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextPadding = v; else delete app.varExpressions.barTextPadding; }}
+                                            bind:expression={() => app.varExpressions?.barTextPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextPadding = v; else delete app.varExpressions.barTextPadding; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Bar Text Padding"
                                             placeholder="Bar Text Padding"
                                         />
                                         <VarField
                                             bind:value={() => styling.barTextMargin ?? 0, (v) => styling.barTextMargin = v}
-                                            bind:expression={() => app.varExpressions?.barTextMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextMargin = v; else delete app.varExpressions.barTextMargin; }}
+                                            bind:expression={() => app.varExpressions?.barTextMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextMargin = v; else delete app.varExpressions.barTextMargin; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Bar Text Margin"
                                             placeholder="Bar Text Margin"
                                         />
                                         <VarField
                                             bind:value={() => styling.barTextSize ?? 0, (v) => styling.barTextSize = v}
-                                            bind:expression={() => app.varExpressions?.barTextSize ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextSize = v; else delete app.varExpressions.barTextSize; }}
+                                            bind:expression={() => app.varExpressions?.barTextSize ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextSize = v; else delete app.varExpressions.barTextSize; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Bar Text Size"
                                             placeholder="Bar Text Size"
                                         />
                                         <VarField
                                             bind:value={() => styling.customBarTextFont ?? false, (v) => styling.customBarTextFont = v}
-                                            bind:expression={() => app.varExpressions?.customBarTextFont ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.customBarTextFont = v; else delete app.varExpressions.customBarTextFont; }}
+                                            bind:expression={() => app.varExpressions?.customBarTextFont ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.customBarTextFont = v; else delete app.varExpressions.customBarTextFont; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Use Local Custom Font?"
                                         />
-                                        {#if styling.customBarTextFont}
+                                        {#if showExprSubOptions('customBarTextFont')}
                                             <Textfield class="mb-4" bind:value={() => styling.barTextFont ?? '', (e) => styling.barTextFont = e} label="Text Font" variant="filled" />
                                         {:else}
                                             <VarField
                                                 bind:value={styling.barTextFont}
-                                                bind:expression={() => app.varExpressions?.barTextFont ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextFont = v; else delete app.varExpressions.barTextFont; }}
+                                                bind:expression={() => app.varExpressions?.barTextFont ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextFont = v; else delete app.varExpressions.barTextFont; app.varExpressions = {...app.varExpressions}; }}
                                                 type="select"
                                                 label="Bar Text Font"
                                                 options={textFonts.map(f => ({ value: f, label: f }))}
@@ -68,54 +68,65 @@
                                     <div class="design-grid__section">
                                         <VarField
                                             bind:value={() => styling.barTextAdvancedStylingIsOn ?? false, (v) => styling.barTextAdvancedStylingIsOn = v}
-                                            bind:expression={() => app.varExpressions?.barTextAdvancedStylingIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextAdvancedStylingIsOn = v; else delete app.varExpressions.barTextAdvancedStylingIsOn; }}
+                                            bind:expression={() => app.varExpressions?.barTextAdvancedStylingIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextAdvancedStylingIsOn = v; else delete app.varExpressions.barTextAdvancedStylingIsOn; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Advanced Text Styling?"
                                         />
-                                        {#if styling.barTextAdvancedStylingIsOn}
+                                        {#if showExprSubOptions('barTextAdvancedStylingIsOn')}
                                             <VarField
                                                 bind:value={() => styling.barTextOutlineIsOn ?? false, (v) => styling.barTextOutlineIsOn = v}
-                                                bind:expression={() => app.varExpressions?.barTextOutlineIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineIsOn = v; else delete app.varExpressions.barTextOutlineIsOn; }}
+                                                bind:expression={() => app.varExpressions?.barTextOutlineIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineIsOn = v; else delete app.varExpressions.barTextOutlineIsOn; app.varExpressions = {...app.varExpressions}; }}
                                                 type="checkbox"
                                                 label="Text Outline?"
                                             />
-                                            {#if styling.barTextOutlineIsOn}
+                                            {#if showExprSubOptions('barTextOutlineIsOn')}
                                                 <VarField
                                                     bind:value={() => styling.barTextOutlineWidth ?? 1, (v) => styling.barTextOutlineWidth = v}
-                                                    bind:expression={() => app.varExpressions?.barTextOutlineWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineWidth = v; else delete app.varExpressions.barTextOutlineWidth; }}
+                                                    bind:expression={() => app.varExpressions?.barTextOutlineWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineWidth = v; else delete app.varExpressions.barTextOutlineWidth; app.varExpressions = {...app.varExpressions}; }}
                                                     type="number"
                                                     label="Text Outline Size (px)"
                                                 />
                                                 <div class="col-12 px-3">Text Outline Color</div>
-                                                <ColorVarField bind:value={() => styling.barTextOutlineColor ?? '#000000FF', (e) => styling.barTextOutlineColor = e} bind:expression={() => app.varExpressions?.barTextOutlineColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineColor = v; else delete app.varExpressions.barTextOutlineColor; }} />
+                                                <ColorVarField bind:value={() => styling.barTextOutlineColor ?? '#000000FF', (e) => styling.barTextOutlineColor = e} bind:expression={() => app.varExpressions?.barTextOutlineColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineColor = v; else delete app.varExpressions.barTextOutlineColor; app.varExpressions = {...app.varExpressions}; }} disableGradientMode={true} />
                                             {/if}
                                             <VarField
                                                 bind:value={() => styling.barTextShadowIsOn ?? false, (v) => styling.barTextShadowIsOn = v}
-                                                bind:expression={() => app.varExpressions?.barTextShadowIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowIsOn = v; else delete app.varExpressions.barTextShadowIsOn; }}
+                                                bind:expression={() => app.varExpressions?.barTextShadowIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowIsOn = v; else delete app.varExpressions.barTextShadowIsOn; app.varExpressions = {...app.varExpressions}; }}
                                                 type="checkbox"
                                                 label="Text Shadow?"
                                             />
-                                            {#if styling.barTextShadowIsOn}
-                                                <VarField
-                                                    bind:value={() => styling.barTextShadowX ?? 1, (v) => styling.barTextShadowX = v}
-                                                    bind:expression={() => app.varExpressions?.barTextShadowX ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowX = v; else delete app.varExpressions.barTextShadowX; }}
-                                                    type="number"
-                                                    label="Text Shadow X (px)"
-                                                />
-                                                <VarField
-                                                    bind:value={() => styling.barTextShadowY ?? 1, (v) => styling.barTextShadowY = v}
-                                                    bind:expression={() => app.varExpressions?.barTextShadowY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowY = v; else delete app.varExpressions.barTextShadowY; }}
-                                                    type="number"
-                                                    label="Text Shadow Y (px)"
-                                                />
-                                                <VarField
-                                                    bind:value={() => styling.barTextShadowBlur ?? 2, (v) => styling.barTextShadowBlur = v}
-                                                    bind:expression={() => app.varExpressions?.barTextShadowBlur ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowBlur = v; else delete app.varExpressions.barTextShadowBlur; }}
-                                                    type="number"
-                                                    label="Text Shadow Blur (px)"
-                                                />
+                                            {#if showExprSubOptions('barTextShadowIsOn')}
+                                                {#if !showExprSubOptions('barTextShadowUseCssIsOn')}
+                                                    <VarField
+                                                        bind:value={() => styling.barTextShadowX ?? 1, (v) => styling.barTextShadowX = v}
+                                                        bind:expression={() => app.varExpressions?.barTextShadowX ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowX = v; else delete app.varExpressions.barTextShadowX; app.varExpressions = {...app.varExpressions}; }}
+                                                        type="number"
+                                                        label="Text Shadow X (px)"
+                                                    />
+                                                    <VarField
+                                                        bind:value={() => styling.barTextShadowY ?? 1, (v) => styling.barTextShadowY = v}
+                                                        bind:expression={() => app.varExpressions?.barTextShadowY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowY = v; else delete app.varExpressions.barTextShadowY; app.varExpressions = {...app.varExpressions}; }}
+                                                        type="number"
+                                                        label="Text Shadow Y (px)"
+                                                    />
+                                                    <VarField
+                                                        bind:value={() => styling.barTextShadowBlur ?? 2, (v) => styling.barTextShadowBlur = v}
+                                                        bind:expression={() => app.varExpressions?.barTextShadowBlur ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowBlur = v; else delete app.varExpressions.barTextShadowBlur; app.varExpressions = {...app.varExpressions}; }}
+                                                        type="number"
+                                                        label="Text Shadow Blur (px)"
+                                                    />
+                                                {/if}
                                                 <div class="col-12 px-3">Text Shadow Color</div>
-                                                <ColorVarField bind:value={() => styling.barTextShadowColor ?? '#00000080', (e) => styling.barTextShadowColor = e} bind:expression={() => app.varExpressions?.barTextShadowColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowColor = v; else delete app.varExpressions.barTextShadowColor; }} />
+                                                <ColorVarField
+                                                    bind:value={() => styling.barTextShadowColor ?? '#00000080', (e) => styling.barTextShadowColor = e}
+                                                    bind:expression={() => app.varExpressions?.barTextShadowColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowColor = v; else delete app.varExpressions.barTextShadowColor; app.varExpressions = {...app.varExpressions}; }}
+                                                    shadowCssMode={true}
+                                                    bind:shadowCssEnabled={() => styling.barTextShadowUseCssIsOn ?? false, (v) => styling.barTextShadowUseCssIsOn = v}
+                                                    bind:shadowCssEnabledExpression={() => app.varExpressions?.barTextShadowUseCssIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowUseCssIsOn = v; else delete app.varExpressions.barTextShadowUseCssIsOn; app.varExpressions = {...app.varExpressions}; }}
+                                                    bind:shadowCssValue={() => styling.barTextShadowCss ?? '', (v) => styling.barTextShadowCss = v}
+                                                    bind:shadowCssExpression={() => app.varExpressions?.barTextShadowCss ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextShadowCss = v; else delete app.varExpressions.barTextShadowCss; app.varExpressions = {...app.varExpressions}; }}
+                                                    shadowCssPlaceholder="0 2px 6px rgba(0,0,0,0.4)"
+                                                />
                                             {/if}
                                         {/if}
                                     </div>
@@ -123,15 +134,15 @@
                                         <div class="design-grid design-grid--nested">
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Bar Text Color</div>
-                                                <ColorVarField bind:value={() => styling.barTextColor ?? '#000000', (e) => styling.barTextColor = e} bind:expression={() => app.varExpressions?.barTextColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextColor = v; else delete app.varExpressions.barTextColor; }} />
+                                                <ColorVarField bind:value={() => styling.barTextColor ?? '#000000', (e) => styling.barTextColor = e} bind:expression={() => app.varExpressions?.barTextColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextColor = v; else delete app.varExpressions.barTextColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Bar Points Color Positive</div>
-                                                <ColorVarField bind:value={() => styling.barPointPos ?? '#000000', (e) => styling.barPointPos = e} bind:expression={() => app.varExpressions?.barPointPos ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointPos = v; else delete app.varExpressions.barPointPos; }} />
+                                                <ColorVarField bind:value={() => styling.barPointPos ?? '#000000', (e) => styling.barPointPos = e} bind:expression={() => app.varExpressions?.barPointPos ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointPos = v; else delete app.varExpressions.barPointPos; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Bar Points Color Negative</div>
-                                                <ColorVarField bind:value={() => styling.barPointNeg ?? '#000000', (e) => styling.barPointNeg = e} bind:expression={() => app.varExpressions?.barPointNeg ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointNeg = v; else delete app.varExpressions.barPointNeg; }} />
+                                                <ColorVarField bind:value={() => styling.barPointNeg ?? '#000000', (e) => styling.barPointNeg = e} bind:expression={() => app.varExpressions?.barPointNeg ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointNeg = v; else delete app.varExpressions.barPointNeg; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                         </div>
                                     </div>
@@ -150,27 +161,27 @@
                                         <div class="design-grid design-grid--nested">
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Bar Background Color</div>
-                                                <ColorVarField bind:value={() => styling.barBackgroundColor ?? '#000000', (e) => styling.barBackgroundColor = e} bind:expression={() => app.varExpressions?.barBackgroundColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBackgroundColor = v; else delete app.varExpressions.barBackgroundColor; }} />
+                                                <ColorVarField bind:value={() => styling.barBackgroundColor ?? '#000000', (e) => styling.barBackgroundColor = e} bind:expression={() => app.varExpressions?.barBackgroundColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBackgroundColor = v; else delete app.varExpressions.barBackgroundColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Bar Icon Color</div>
-                                                <ColorVarField bind:value={() => styling.barIconColor ?? '#000000', (e) => styling.barIconColor = e} bind:expression={() => app.varExpressions?.barIconColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barIconColor = v; else delete app.varExpressions.barIconColor; }} />
+                                                <ColorVarField bind:value={() => styling.barIconColor ?? '#000000', (e) => styling.barIconColor = e} bind:expression={() => app.varExpressions?.barIconColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barIconColor = v; else delete app.varExpressions.barIconColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Point Container Background</div>
-                                                <ColorVarField bind:value={() => styling.barPointContainerBgColor ?? '#00000000', (e) => styling.barPointContainerBgColor = e} bind:expression={() => app.varExpressions?.barPointContainerBgColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBgColor = v; else delete app.varExpressions.barPointContainerBgColor; }} />
+                                                <ColorVarField bind:value={() => styling.barPointContainerBgColor ?? '#00000000', (e) => styling.barPointContainerBgColor = e} bind:expression={() => app.varExpressions?.barPointContainerBgColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBgColor = v; else delete app.varExpressions.barPointContainerBgColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Point Container Border Color</div>
-                                                <ColorVarField bind:value={() => styling.barPointContainerBorderColor ?? '#00000000', (e) => styling.barPointContainerBorderColor = e} bind:expression={() => app.varExpressions?.barPointContainerBorderColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderColor = v; else delete app.varExpressions.barPointContainerBorderColor; }} />
+                                                <ColorVarField bind:value={() => styling.barPointContainerBorderColor ?? '#00000000', (e) => styling.barPointContainerBorderColor = e} bind:expression={() => app.varExpressions?.barPointContainerBorderColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderColor = v; else delete app.varExpressions.barPointContainerBorderColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Item Background Color</div>
-                                                <ColorVarField bind:value={() => styling.barItemBgColor ?? '#00000000', (e) => styling.barItemBgColor = e} bind:expression={() => app.varExpressions?.barItemBgColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBgColor = v; else delete app.varExpressions.barItemBgColor; }} />
+                                                <ColorVarField bind:value={() => styling.barItemBgColor ?? '#00000000', (e) => styling.barItemBgColor = e} bind:expression={() => app.varExpressions?.barItemBgColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBgColor = v; else delete app.varExpressions.barItemBgColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                             <div class="design-grid__section text-center">
                                                 <div class="col-12 px-3">Item Border Color</div>
-                                                <ColorVarField bind:value={() => styling.barItemBorderColor ?? '#00000000', (e) => styling.barItemBorderColor = e} bind:expression={() => app.varExpressions?.barItemBorderColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderColor = v; else delete app.varExpressions.barItemBorderColor; }} />
+                                                <ColorVarField bind:value={() => styling.barItemBorderColor ?? '#00000000', (e) => styling.barItemBorderColor = e} bind:expression={() => app.varExpressions?.barItemBorderColor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderColor = v; else delete app.varExpressions.barItemBorderColor; app.varExpressions = {...app.varExpressions}; }} />
                                             </div>
                                         </div>
                                     </div>
@@ -190,40 +201,40 @@
                                                 </Button>
                                                 <VarField
                                                     bind:value={() => styling.isBarBgRepeat ?? false, (v) => { styling.isBarBgRepeat = v; if (v) styling.isBarBgFitIn = false; }}
-                                                    bind:expression={() => app.varExpressions?.isBarBgRepeat ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.isBarBgRepeat = v; else delete app.varExpressions.isBarBgRepeat; }}
+                                                    bind:expression={() => app.varExpressions?.isBarBgRepeat ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.isBarBgRepeat = v; else delete app.varExpressions.isBarBgRepeat; app.varExpressions = {...app.varExpressions}; }}
                                                     type="checkbox"
                                                     label="Does it repeat?"
                                                 />
-                                                {#if styling.isBarBgRepeat}
+                                                {#if showExprSubOptions('isBarBgRepeat')}
                                                     <VarField
                                                         bind:value={() => styling.barBgTileSize ?? 0, (v) => styling.barBgTileSize = v}
-                                                        bind:expression={() => app.varExpressions?.barBgTileSize ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileSize = v; else delete app.varExpressions.barBgTileSize; }}
+                                                        bind:expression={() => app.varExpressions?.barBgTileSize ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileSize = v; else delete app.varExpressions.barBgTileSize; app.varExpressions = {...app.varExpressions}; }}
                                                         type="number"
                                                         label="Tile Size (px)"
                                                         placeholder="0 = auto"
                                                     />
                                                     <VarField
                                                         bind:value={() => styling.barBgTileShiftX ?? 0, (v) => styling.barBgTileShiftX = v}
-                                                        bind:expression={() => app.varExpressions?.barBgTileShiftX ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileShiftX = v; else delete app.varExpressions.barBgTileShiftX; }}
+                                                        bind:expression={() => app.varExpressions?.barBgTileShiftX ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileShiftX = v; else delete app.varExpressions.barBgTileShiftX; app.varExpressions = {...app.varExpressions}; }}
                                                         type="number"
                                                         label="Tile Shift X (px)"
                                                     />
                                                     <VarField
                                                         bind:value={() => styling.barBgTileShiftY ?? 0, (v) => styling.barBgTileShiftY = v}
-                                                        bind:expression={() => app.varExpressions?.barBgTileShiftY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileShiftY = v; else delete app.varExpressions.barBgTileShiftY; }}
+                                                        bind:expression={() => app.varExpressions?.barBgTileShiftY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileShiftY = v; else delete app.varExpressions.barBgTileShiftY; app.varExpressions = {...app.varExpressions}; }}
                                                         type="number"
                                                         label="Tile Shift Y (px)"
                                                     />
                                                     <VarField
                                                         bind:value={() => styling.barBgTileScale ?? false, (v) => styling.barBgTileScale = v}
-                                                        bind:expression={() => app.varExpressions?.barBgTileScale ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileScale = v; else delete app.varExpressions.barBgTileScale; }}
+                                                        bind:expression={() => app.varExpressions?.barBgTileScale ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgTileScale = v; else delete app.varExpressions.barBgTileScale; app.varExpressions = {...app.varExpressions}; }}
                                                         type="checkbox"
                                                         label="Scale tiles with viewport"
                                                     />
                                                 {/if}
                                                 <VarField
                                                     bind:value={() => styling.isBarBgFitIn ?? false, (v) => { styling.isBarBgFitIn = v; if (v) styling.isBarBgRepeat = false; }}
-                                                    bind:expression={() => app.varExpressions?.isBarBgFitIn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.isBarBgFitIn = v; else delete app.varExpressions.isBarBgFitIn; }}
+                                                    bind:expression={() => app.varExpressions?.isBarBgFitIn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.isBarBgFitIn = v; else delete app.varExpressions.isBarBgFitIn; app.varExpressions = {...app.varExpressions}; }}
                                                     type="checkbox"
                                                     label="Does it fit in?"
                                                 />
@@ -265,28 +276,28 @@
                                         </div>
                                         <VarField
                                             bind:value={styling.barPointIconPosition}
-                                            bind:expression={() => app.varExpressions?.barPointIconPosition ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconPosition = v; else delete app.varExpressions.barPointIconPosition; }}
+                                            bind:expression={() => app.varExpressions?.barPointIconPosition ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconPosition = v; else delete app.varExpressions.barPointIconPosition; app.varExpressions = {...app.varExpressions}; }}
                                             type="select"
                                             label="Icon Position"
                                             options={[{ value: 'before', label: 'Before Text' }, { value: 'after', label: 'After Text' }]}
                                         />
                                         <VarField
                                             bind:value={() => styling.barPointIconWidth ?? 16, (v) => styling.barPointIconWidth = v}
-                                            bind:expression={() => app.varExpressions?.barPointIconWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconWidth = v; else delete app.varExpressions.barPointIconWidth; }}
+                                            bind:expression={() => app.varExpressions?.barPointIconWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconWidth = v; else delete app.varExpressions.barPointIconWidth; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Icon Width"
                                             placeholder="Point Icon Width"
                                         />
                                         <VarField
                                             bind:value={() => styling.barPointIconHeight ?? 16, (v) => styling.barPointIconHeight = v}
-                                            bind:expression={() => app.varExpressions?.barPointIconHeight ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconHeight = v; else delete app.varExpressions.barPointIconHeight; }}
+                                            bind:expression={() => app.varExpressions?.barPointIconHeight ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconHeight = v; else delete app.varExpressions.barPointIconHeight; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Icon Height"
                                             placeholder="Point Icon Height"
                                         />
                                         <VarField
                                             bind:value={() => styling.barPointIconInPointBoxIsOn ?? false, (v) => styling.barPointIconInPointBoxIsOn = v}
-                                            bind:expression={() => app.varExpressions?.barPointIconInPointBoxIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconInPointBoxIsOn = v; else delete app.varExpressions.barPointIconInPointBoxIsOn; }}
+                                            bind:expression={() => app.varExpressions?.barPointIconInPointBoxIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointIconInPointBoxIsOn = v; else delete app.varExpressions.barPointIconInPointBoxIsOn; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Include Point Value Icon In Point Box Width?"
                                         />
@@ -357,14 +368,14 @@
                                     <div class="design-grid__section">
                                         <VarField
                                             bind:value={() => styling.barContentOffsetIsOn ?? false, (v) => styling.barContentOffsetIsOn = v}
-                                            bind:expression={() => app.varExpressions?.barContentOffsetIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentOffsetIsOn = v; else delete app.varExpressions.barContentOffsetIsOn; }}
+                                            bind:expression={() => app.varExpressions?.barContentOffsetIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentOffsetIsOn = v; else delete app.varExpressions.barContentOffsetIsOn; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Move Point Bar Content Up / Down?"
                                         />
-                                        {#if styling.barContentOffsetIsOn}
+                                        {#if showExprSubOptions('barContentOffsetIsOn')}
                                             <VarField
                                                 bind:value={() => styling.barContentOffsetY ?? 0, (v) => styling.barContentOffsetY = v}
-                                                bind:expression={() => app.varExpressions?.barContentOffsetY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentOffsetY = v; else delete app.varExpressions.barContentOffsetY; }}
+                                                bind:expression={() => app.varExpressions?.barContentOffsetY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentOffsetY = v; else delete app.varExpressions.barContentOffsetY; app.varExpressions = {...app.varExpressions}; }}
                                                 type="number"
                                                 label="Point Bar Content Shift Y (px)"
                                                 placeholder="Negative = up, Positive = down"
@@ -372,14 +383,14 @@
                                         {/if}
                                         <VarField
                                             bind:value={() => styling.barBgOffsetIsOn ?? false, (v) => styling.barBgOffsetIsOn = v}
-                                            bind:expression={() => app.varExpressions?.barBgOffsetIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgOffsetIsOn = v; else delete app.varExpressions.barBgOffsetIsOn; }}
+                                            bind:expression={() => app.varExpressions?.barBgOffsetIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgOffsetIsOn = v; else delete app.varExpressions.barBgOffsetIsOn; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Move Point Bar Background Up / Down?"
                                         />
-                                        {#if styling.barBgOffsetIsOn}
+                                        {#if showExprSubOptions('barBgOffsetIsOn')}
                                             <VarField
                                                 bind:value={() => styling.barBgOffsetY ?? 0, (v) => styling.barBgOffsetY = v}
-                                                bind:expression={() => app.varExpressions?.barBgOffsetY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgOffsetY = v; else delete app.varExpressions.barBgOffsetY; }}
+                                                bind:expression={() => app.varExpressions?.barBgOffsetY ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barBgOffsetY = v; else delete app.varExpressions.barBgOffsetY; app.varExpressions = {...app.varExpressions}; }}
                                                 type="number"
                                                 label="Point Bar Background Shift Y (px)"
                                                 placeholder="Negative = up, Positive = down"
@@ -387,34 +398,34 @@
                                         {/if}
                                         <VarField
                                             bind:value={() => styling.barHeight ?? 56, (v) => styling.barHeight = v}
-                                            bind:expression={() => app.varExpressions?.barHeight ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barHeight = v; else delete app.varExpressions.barHeight; }}
+                                            bind:expression={() => app.varExpressions?.barHeight ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barHeight = v; else delete app.varExpressions.barHeight; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Point Bar Height (px)"
                                             placeholder="Point Bar Height"
                                         />
                                         <VarField
                                             bind:value={() => styling.barScaleWithViewport ?? false, (v) => styling.barScaleWithViewport = v}
-                                            bind:expression={() => app.varExpressions?.barScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barScaleWithViewport = v; else delete app.varExpressions.barScaleWithViewport; }}
+                                            bind:expression={() => app.varExpressions?.barScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barScaleWithViewport = v; else delete app.varExpressions.barScaleWithViewport; app.varExpressions = {...app.varExpressions}; }}
                                             type="checkbox"
                                             label="Scale Point Bar Height / Shift With Viewport?"
                                         />
-                                        {#if styling.barScaleWithViewport}
+                                        {#if showExprSubOptions('barScaleWithViewport')}
                                             <VarField
                                                 bind:value={() => styling.barContentScaleWithViewport ?? false, (v) => styling.barContentScaleWithViewport = v}
-                                                bind:expression={() => app.varExpressions?.barContentScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentScaleWithViewport = v; else delete app.varExpressions.barContentScaleWithViewport; }}
+                                                bind:expression={() => app.varExpressions?.barContentScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentScaleWithViewport = v; else delete app.varExpressions.barContentScaleWithViewport; app.varExpressions = {...app.varExpressions}; }}
                                                 type="checkbox"
                                                 label="Scale Point Bar Content Position With Viewport?"
                                             />
                                             <VarField
                                                 bind:value={() => styling.barContentViewScaleWithViewport ?? false, (v) => styling.barContentViewScaleWithViewport = v}
-                                                bind:expression={() => app.varExpressions?.barContentViewScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentViewScaleWithViewport = v; else delete app.varExpressions.barContentViewScaleWithViewport; }}
+                                                bind:expression={() => app.varExpressions?.barContentViewScaleWithViewport ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentViewScaleWithViewport = v; else delete app.varExpressions.barContentViewScaleWithViewport; app.varExpressions = {...app.varExpressions}; }}
                                                 type="checkbox"
                                                 label="View Scale Point Bar Content With Viewport?"
                                             />
-                                            {#if styling.barContentViewScaleWithViewport}
+                                            {#if showExprSubOptions('barContentViewScaleWithViewport')}
                                                 <VarField
                                                     bind:value={() => styling.barContentViewScaleMultiplier ?? 1, (v) => styling.barContentViewScaleMultiplier = v}
-                                                    bind:expression={() => app.varExpressions?.barContentViewScaleMultiplier ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentViewScaleMultiplier = v; else delete app.varExpressions.barContentViewScaleMultiplier; }}
+                                                    bind:expression={() => app.varExpressions?.barContentViewScaleMultiplier ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barContentViewScaleMultiplier = v; else delete app.varExpressions.barContentViewScaleMultiplier; app.varExpressions = {...app.varExpressions}; }}
                                                     type="number"
                                                     label="Content View Scale Multiplier"
                                                     placeholder="1 = normal"
@@ -423,7 +434,7 @@
                                         {/if}
                                         <VarField
                                             bind:value={styling.barPointBoxJustify}
-                                            bind:expression={() => app.varExpressions?.barPointBoxJustify ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointBoxJustify = v; else delete app.varExpressions.barPointBoxJustify; }}
+                                            bind:expression={() => app.varExpressions?.barPointBoxJustify ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointBoxJustify = v; else delete app.varExpressions.barPointBoxJustify; app.varExpressions = {...app.varExpressions}; }}
                                             type="select"
                                             label="Point Box Spacing Distribution"
                                             options={[
@@ -437,14 +448,14 @@
                                         />
                                         <VarField
                                             bind:value={() => styling.barPadding ?? 0, (v) => styling.barPadding = v}
-                                            bind:expression={() => app.varExpressions?.barPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPadding = v; else delete app.varExpressions.barPadding; }}
+                                            bind:expression={() => app.varExpressions?.barPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPadding = v; else delete app.varExpressions.barPadding; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Bar Padding"
                                             placeholder="Bar Padding"
                                         />
                                         <VarField
                                             bind:value={() => styling.barMargin ?? 0, (v) => styling.barMargin = v}
-                                            bind:expression={() => app.varExpressions?.barMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barMargin = v; else delete app.varExpressions.barMargin; }}
+                                            bind:expression={() => app.varExpressions?.barMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barMargin = v; else delete app.varExpressions.barMargin; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Bar Margin"
                                             placeholder="Bar Margin"
@@ -453,42 +464,42 @@
                                     <div class="design-grid__section">
                                         <VarField
                                             bind:value={() => styling.barPointContainerBorderWidth ?? 0, (v) => styling.barPointContainerBorderWidth = v}
-                                            bind:expression={() => app.varExpressions?.barPointContainerBorderWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderWidth = v; else delete app.varExpressions.barPointContainerBorderWidth; }}
+                                            bind:expression={() => app.varExpressions?.barPointContainerBorderWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderWidth = v; else delete app.varExpressions.barPointContainerBorderWidth; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Container Border Width"
                                             placeholder="Container Border Width"
                                         />
                                         <VarField
                                             bind:value={() => styling.barPointContainerPadding ?? 0, (v) => styling.barPointContainerPadding = v}
-                                            bind:expression={() => app.varExpressions?.barPointContainerPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerPadding = v; else delete app.varExpressions.barPointContainerPadding; }}
+                                            bind:expression={() => app.varExpressions?.barPointContainerPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerPadding = v; else delete app.varExpressions.barPointContainerPadding; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Container Padding"
                                             placeholder="Container Padding"
                                         />
                                         <VarField
                                             bind:value={() => styling.barPointContainerBorderRadius ?? 0, (v) => styling.barPointContainerBorderRadius = v}
-                                            bind:expression={() => app.varExpressions?.barPointContainerBorderRadius ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderRadius = v; else delete app.varExpressions.barPointContainerBorderRadius; }}
+                                            bind:expression={() => app.varExpressions?.barPointContainerBorderRadius ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barPointContainerBorderRadius = v; else delete app.varExpressions.barPointContainerBorderRadius; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Container Border Radius"
                                             placeholder="Container Border Radius"
                                         />
                                         <VarField
                                             bind:value={styling.barItemBorderStyle}
-                                            bind:expression={() => app.varExpressions?.barItemBorderStyle ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderStyle = v; else delete app.varExpressions.barItemBorderStyle; }}
+                                            bind:expression={() => app.varExpressions?.barItemBorderStyle ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderStyle = v; else delete app.varExpressions.barItemBorderStyle; app.varExpressions = {...app.varExpressions}; }}
                                             type="select"
                                             label="Border Style"
                                             options={borderStyles.map(s => ({ value: s, label: s }))}
                                         />
                                         <VarField
                                             bind:value={() => styling.barItemBorderWidth ?? 0, (v) => styling.barItemBorderWidth = v}
-                                            bind:expression={() => app.varExpressions?.barItemBorderWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderWidth = v; else delete app.varExpressions.barItemBorderWidth; }}
+                                            bind:expression={() => app.varExpressions?.barItemBorderWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderWidth = v; else delete app.varExpressions.barItemBorderWidth; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Item Border Width"
                                             placeholder="Item Border Width"
                                         />
                                         <VarField
                                             bind:value={() => styling.barItemBorderRadius ?? 0, (v) => styling.barItemBorderRadius = v}
-                                            bind:expression={() => app.varExpressions?.barItemBorderRadius ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderRadius = v; else delete app.varExpressions.barItemBorderRadius; }}
+                                            bind:expression={() => app.varExpressions?.barItemBorderRadius ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemBorderRadius = v; else delete app.varExpressions.barItemBorderRadius; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Item Border Radius"
                                             placeholder="Item Border Radius"
@@ -497,21 +508,21 @@
                                     <div class="design-grid__section">
                                         <VarField
                                             bind:value={() => styling.barItemPadding ?? 0, (v) => styling.barItemPadding = v}
-                                            bind:expression={() => app.varExpressions?.barItemPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemPadding = v; else delete app.varExpressions.barItemPadding; }}
+                                            bind:expression={() => app.varExpressions?.barItemPadding ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemPadding = v; else delete app.varExpressions.barItemPadding; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Item Padding"
                                             placeholder="Item Padding"
                                         />
                                         <VarField
                                             bind:value={() => styling.barItemMargin ?? 0, (v) => styling.barItemMargin = v}
-                                            bind:expression={() => app.varExpressions?.barItemMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemMargin = v; else delete app.varExpressions.barItemMargin; }}
+                                            bind:expression={() => app.varExpressions?.barItemMargin ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemMargin = v; else delete app.varExpressions.barItemMargin; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Item Margin"
                                             placeholder="Item Margin"
                                         />
                                         <VarField
                                             bind:value={() => styling.barItemMinWidth ?? 0, (v) => styling.barItemMinWidth = v}
-                                            bind:expression={() => app.varExpressions?.barItemMinWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemMinWidth = v; else delete app.varExpressions.barItemMinWidth; }}
+                                            bind:expression={() => app.varExpressions?.barItemMinWidth ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barItemMinWidth = v; else delete app.varExpressions.barItemMinWidth; app.varExpressions = {...app.varExpressions}; }}
                                             type="number"
                                             label="Item Min Width"
                                             placeholder="Item Min Width"
@@ -557,6 +568,11 @@
         imgDialog.currentDialog = 'appImageUpload';
         imgDialog.data = point as any;
         imgDialog.imgProp = 'barPointIconImage';
+    }
+
+    function showExprSubOptions(field: string): boolean {
+        return !!(styling as any)?.[field]
+            || (!!app?.varExpressions && Object.prototype.hasOwnProperty.call(app.varExpressions, field));
     }
 
     $effect(() => {
@@ -611,7 +627,7 @@
 
     .design-grid__section :global(.wrapper) {
         flex: 1 1 auto;
-        width: auto;
+        width: 100%;
         max-width: 100%;
         min-width: 0;
         margin: 0;

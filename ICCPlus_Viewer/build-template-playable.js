@@ -5,12 +5,18 @@ import JSZip from 'jszip';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const playableDistDir = path.join(__dirname, 'dist-playable');
-const publicDir = path.join(__dirname, 'public');
 const outputPaths = [
     path.join(__dirname, '..', 'ICCPlus', 'public', 'viewer-template.zip'),
     path.join(__dirname, '..', 'ICCPlus', 'dist', 'viewer-template.zip'),
     path.join(__dirname, '..', 'ICCPlus', 'dist', 'desktop', 'viewer-template.zip')
 ];
+
+const TEMPLATE_TOKENS = {
+    title: '{{ICC_SITE_TITLE}}',
+    faviconTag: '{{ICC_FAVICON_TAG}}',
+    projectSize: '{{ICC_PROJECT_SIZE}}',
+    projectDataScript: '{{ICC_PROJECT_DATA_SCRIPT}}'
+};
 
 function walkFiles(dirPath, onFile, relativePrefix = '') {
     const entries = fs.readdirSync(dirPath, { withFileTypes: true });
@@ -25,44 +31,87 @@ function walkFiles(dirPath, onFile, relativePrefix = '') {
     }
 }
 
-function findFilesRecursively(dirPath, predicate, result = []) {
-    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-        const fullPath = path.join(dirPath, entry.name);
-        if (entry.isDirectory()) {
-            findFilesRecursively(fullPath, predicate, result);
-        } else if (predicate(entry.name, fullPath)) {
-            result.push(fullPath);
-        }
-    }
-    return result;
+function collectRelativeFiles(dirPath) {
+    const files = [];
+    walkFiles(dirPath, (_fullPath, relPath) => {
+        files.push(relPath.replace(/\\/g, '/'));
+    });
+    files.sort();
+    return files;
 }
 
-function buildIndexHtml() {
+function pickFirstExisting(candidates, files) {
+    for (let i = 0; i < candidates.length; i++) {
+        if (files.includes(candidates[i])) return candidates[i];
+    }
+    return null;
+}
+
+function resolveEntryFiles(files) {
+    const jsEntry = pickFirstExisting(['app', 'app.js', 'js/app.js'], files)
+        || files.find((file) => file.endsWith('.js') && !file.endsWith('/polyfills.js'))
+        || null;
+
+    const cssEntry = pickFirstExisting(
+        ['assets/iccplus_viewer.css', 'assets/app.css', 'css/app.css', 'app.css'],
+        files
+    ) || files.find((file) => file.endsWith('.css') && !file.startsWith('css/'))
+        || files.find((file) => file.endsWith('.css'))
+        || null;
+
+    const polyfillsEntry = pickFirstExisting(['js/polyfills.js', 'polyfills.js'], files);
+
+    return { jsEntry, cssEntry, polyfillsEntry };
+}
+
+function buildIndexHtml({ jsEntry, cssEntry, polyfillsEntry, files }) {
+    const styleLinks = [];
+    const optionalCss = [
+        ['css/loading.css', null],
+        ['css/smui.css', 'media="(prefers-color-scheme: light)" id="theme-light"'],
+        ['css/smui-dark.css', 'media="screen and (prefers-color-scheme: dark)" id="theme-dark"'],
+        ['css/roboto.css', null],
+        ['css/bootstrap.min.css', null],
+        ['css/material-icons.css', null]
+    ];
+
+    for (let i = 0; i < optionalCss.length; i++) {
+        const [pathName, extraAttr] = optionalCss[i];
+        if (!files.includes(pathName)) continue;
+        styleLinks.push(`<link rel="stylesheet" href="./${pathName}"${extraAttr ? ` ${extraAttr}` : ''}>`);
+    }
+
+    if (cssEntry) {
+        styleLinks.push(`<link rel="stylesheet" href="./${cssEntry}">`);
+    }
+
+    const polyfillsScript = polyfillsEntry ? `<script src="./${polyfillsEntry}"></script>` : '';
+
     return `<!doctype html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1" />
-    <title>CYOA Plus 2</title>
-    <link rel="stylesheet" href="./css/loading.css">
-    <link id="theme-light" rel="stylesheet" href="./css/smui.css" media="(prefers-color-scheme: light)">
-    <link id="theme-dark" rel="stylesheet" href="./css/smui-dark.css" media="screen and (prefers-color-scheme: dark)">
-    <link rel="stylesheet" href="./css/roboto.css">
-    <link rel="stylesheet" href="./css/bootstrap.min.css">
-    <link rel="stylesheet" href="./css/material-icons.css">
-    <link rel="stylesheet" href="./css/app.css">
+    <title>${TEMPLATE_TOKENS.title}</title>
+    ${TEMPLATE_TOKENS.faviconTag}
+    ${styleLinks.join('\n    ')}
     <script>window.__ICCPLUS_PLAYABLE_SITE__ = true;</script>
-    <script src="./js/polyfills.js"></script>
-    <script src="./js/app.js" defer></script>
+    ${TEMPLATE_TOKENS.projectDataScript}
+    ${polyfillsScript}
+    <script src="./${jsEntry}" defer></script>
 </head>
 <body>
     <noscript><strong>We're sorry but the Interactive CYOA Creator doesn't work properly without JavaScript enabled. Please enable it to continue.</strong></noscript>
-    <!-- Insert your size of project.json file in byte -->
-    <div style="display:none" id="projectSize">0</div>
-    <!-- ind1: Display only loaded data(MB) / ind2: Display only loaded percentage(%) / ind3: Display loaded data and total data(MB) -->
-    <div id="indicator" class="ind1"><div>Loading</div></div>
+    <div style="display:none" id="projectSize">${TEMPLATE_TOKENS.projectSize}</div>
+    <div id="loading-vignette"></div>
+    <div id="indicator" class="ind1">
+        <div class="loader-message">Loading</div>
+        <div class="loader-progress-text"></div>
+        <div class="loader-progress">
+            <div class="loader-progress-bar"></div>
+        </div>
+    </div>
     <div id="lm"><div id="app"></div></div>
 </body>
 </html>`;
@@ -74,63 +123,36 @@ async function main() {
         process.exit(1);
     }
 
-    const jsCandidates = findFilesRecursively(
-        playableDistDir,
-        (name) => name === 'app' || name.endsWith('.js')
-    ).sort();
-    const cssCandidates = findFilesRecursively(
-        playableDistDir,
-        (name) => name.endsWith('.css')
-    ).sort();
-    const jsBundle = jsCandidates[0] || null;
-    const cssBundle = cssCandidates[0] || null;
-    if (!jsBundle || !cssBundle) {
-        console.error('Failed to locate playable JS/CSS bundle output.');
+    const files = collectRelativeFiles(playableDistDir);
+    const { jsEntry, cssEntry, polyfillsEntry } = resolveEntryFiles(files);
+
+    if (!jsEntry) {
+        console.error('Failed to locate playable JS bundle in dist-playable/.');
+        process.exit(1);
+    }
+    if (!cssEntry) {
+        console.error('Failed to locate playable CSS bundle in dist-playable/.');
         process.exit(1);
     }
 
     const zip = new JSZip();
-    zip.file('index.html', buildIndexHtml());
-    zip.file('js/app.js', fs.readFileSync(jsBundle));
-    zip.file('css/app.css', fs.readFileSync(cssBundle));
 
-    const cssFiles = [
-        'loading.css',
-        'smui.css',
-        'smui-dark.css',
-        'roboto.css',
-        'bootstrap.min.css',
-        'material-icons.css'
-    ];
-    for (const file of cssFiles) {
-        const fullPath = path.join(publicDir, 'css', file);
-        if (!fs.existsSync(fullPath)) {
-            console.error(`Missing required CSS file: ${fullPath}`);
-            process.exit(1);
-        }
-        zip.file(`css/${file}`, fs.readFileSync(fullPath));
-    }
+    walkFiles(playableDistDir, (fullPath, relPath) => {
+        const normalized = relPath.replace(/\\/g, '/');
+        if (normalized === 'index.html') return;
+        zip.file(normalized, fs.readFileSync(fullPath));
+    });
 
-    const polyfillsPath = path.join(publicDir, 'js', 'polyfills.js');
-    if (!fs.existsSync(polyfillsPath)) {
-        console.error(`Missing required polyfills file: ${polyfillsPath}`);
-        process.exit(1);
-    }
-    zip.file('js/polyfills.js', fs.readFileSync(polyfillsPath));
-
-    const fontsDir = path.join(publicDir, 'fonts');
-    if (fs.existsSync(fontsDir)) {
-        walkFiles(fontsDir, (fullPath, relPath) => {
-            zip.file(`fonts/${relPath}`, fs.readFileSync(fullPath));
-        });
-    }
-
-    const assetsDir = path.join(playableDistDir, 'assets');
-    if (fs.existsSync(assetsDir)) {
-        walkFiles(assetsDir, (fullPath, relPath) => {
-            zip.file(`assets/${relPath}`, fs.readFileSync(fullPath));
-        });
-    }
+    zip.file('index.html', buildIndexHtml({ jsEntry, cssEntry, polyfillsEntry, files }));
+    zip.file('template-metadata.json', JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        entry: {
+            js: jsEntry,
+            css: cssEntry,
+            polyfills: polyfillsEntry || ''
+        },
+        tokens: TEMPLATE_TOKENS
+    }, null, 2));
 
     const buffer = await zip.generateAsync({
         type: 'nodebuffer',

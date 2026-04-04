@@ -1,11 +1,17 @@
 html, body {
     height: 100%;
+    min-height: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
 }
 p {
     margin-bottom: 0;
 }
 #app {
-    height: 100%;
+    height: auto;
+    min-height: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
 }
 #backpackDialog {
     max-height: 100%;
@@ -38,14 +44,20 @@ img {
     -webkit-box-direction:normal;
     -ms-flex-direction:column;
     flex-direction:column;
+    width:100%;
     min-height:100%;
+    min-height:100vh;
+    min-height:100lvh;
     max-width:100%;
     position:relative;
-    background-position:center;
+    background-position: center top;
     background-attachment:fixed;
 }
 .s-main {
-    height: 100%;
+    height: auto;
+    min-height: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
 }
 .m-half{margin:.125rem!important}
 .mt-half{margin-top:.125rem!important}
@@ -175,6 +187,10 @@ img {
 .mdc-snackbar {
     top: 0;
     bottom: auto;
+    z-index: 100000 !important;
+}
+.mdc-snackbar .mdc-snackbar__surface {
+    z-index: 100000 !important;
 }
 .no-shadow {
     box-shadow: none;
@@ -214,6 +230,14 @@ img {
 }
 .toolbar__dialog {
     font-size: 0.875rem;
+}
+.backpack-download-btn {
+    background-color: var(--app-input-bg, #f5f5f5) !important;
+}
+.backpack-download-btn .mdc-button__label,
+.backpack-download-btn .mdc-button__icon,
+.backpack-download-btn .mdi {
+    color: var(--app-text, rgba(0, 0, 0, 0.87)) !important;
 }
 .toolbar__title {
     font-family: Roboto,sans-serif;
@@ -448,6 +472,10 @@ img {
     border-top-width: 1px !important;
     margin: 0 !important;
 }
+.smui-paper.bordered-panel.smui-accordion__panel {
+    border-top-style: solid !important;
+    border-top-color: #9aa0a6 !important;
+}
 .mdc-form-field > label {
     width: 100%;
 }
@@ -467,6 +495,12 @@ img {
 .bg-overlay > * {
     position: relative;
     z-index: 2;
+}
+.choice-layer-bg-filter .choice-bg-layer,
+.choice-layer-bg-filter .choice-inner-bg-layer,
+.choice-layer-bg-filter .addon-bg-layer {
+    background-image: none !important;
+    background-color: var(--choice-layer-bg-filter, transparent) !important;
 }
 .smui-accordion {
     z-index: 1;
@@ -587,28 +621,28 @@ img {
     top: 10px;
     right: 10px;
     color: grey;
-    z-index: 20;
+    z-index: 63;
 }
 .choice-edit-button__edit-mode {
     position: absolute;
     top: 50px;
     right: 10px;
     color: grey;
-    z-index: 20;
+    z-index: 63;
 }
 .row-edit-button {
     position: absolute;
     top: 0;
     right: 10px;
     color: grey;
-    z-index: 1;
+    z-index: 63;
 }
 .row-edit-button__edit-mode {
     position: absolute;
     top: 50px;
     right: 5px;
     color: grey;
-    z-index: 1;
+    z-index: 63;
 }
 .row-edit-button__wrapper {
     position: relative;
@@ -885,6 +919,22 @@ body {
 .mdc-dialog p,
 .mdc-dialog__content p {
     color: var(--app-text, inherit);
+}
+/* Rendered choice/addon previews in search/backpack must keep their own text colors. */
+.mdc-dialog .icc-preview-render-root p,
+.mdc-dialog .icc-preview-render-root li,
+.mdc-dialog .icc-preview-render-root blockquote {
+    color: inherit;
+}
+/* Preserve rendered choice/addon text colors inside dialog previews (search/backpack). */
+.mdc-dialog .icc-layered-rich-text__fill p,
+.mdc-dialog .icc-layered-rich-text__fill li,
+.mdc-dialog .icc-layered-rich-text__fill blockquote,
+.mdc-dialog .icc-layered-rich-text__outline p,
+.mdc-dialog .icc-layered-rich-text__outline li,
+.mdc-dialog .icc-layered-rich-text__outline blockquote,
+.mdc-dialog .req p {
+    color: inherit;
 }
 /* Accordion panel content */
 .smui-accordion .smui-paper__content {

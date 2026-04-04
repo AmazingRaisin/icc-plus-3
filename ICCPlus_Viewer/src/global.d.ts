@@ -41,4 +41,6 @@ declare module '@smui/textfield' {
   export default Textfield;
 }
 
+declare const __ICC_PLAYABLE_BUILD__: boolean;
+
 export {};

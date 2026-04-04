@@ -13,6 +13,16 @@
 	import NullabilityCheckbox from './variant/default/NullabilityCheckbox.svelte';
 
 	interface Props {
+		/** optional extra action rendered in the text input footer row */
+		textInputExtraAction?: {
+			icon?: string;
+			label?: string;
+			title?: string;
+			ariaLabel?: string;
+			active?: boolean;
+			disabled?: boolean;
+			onClick?: () => void;
+		} | undefined;
 		/** customize the ColorPicker component parts. Can be used to display a Chrome variant or an Accessibility Notice */
 		components?: Partial<Components>;
 		/** input label, hidden when the ColorPicker is always shown (prop `isDialog={false}`) */
@@ -62,6 +72,7 @@
 	}
 
 	let {
+		textInputExtraAction = undefined,
 		components = {},
 		label = 'Choose a color',
 		name = undefined,
@@ -388,6 +399,7 @@
 				}}
 				{isAlpha}
 				{textInputModes}
+				extraAction={textInputExtraAction}
 				texts={getTexts()}
 			/>
 		{/if}

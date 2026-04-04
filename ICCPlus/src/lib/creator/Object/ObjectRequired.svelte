@@ -65,33 +65,6 @@
                 <div>
                     <ObjectInnerReq required={required} />
                 </div>
-                {#if parentHasScript && data}
-                    <div class="mt-2">
-                        <p class="text-muted" style="font-size: 12px; margin: 4px 0;">Script Requirement</p>
-                        <ObjectScriptRequirement
-                            bind:script={() => {
-                                if ('requirementScript' in data && data.requirementScript) return data.requirementScript.script || '';
-                                return '';
-                            }, (val) => {
-                                if ('requirementScript' in data) {
-                                    if (!data.requirementScript) (data as any).requirementScript = { script: '', showRequired: false, beforeText: '', afterText: '' };
-                                    (data as any).requirementScript.script = val;
-                                }
-                            }}
-                            bind:isDynamic={() => {
-                                if ('requirementScript' in data && data.requirementScript) return data.requirementScript.isDynamic ?? false;
-                                return false;
-                            }, (val) => {
-                                if ('requirementScript' in data) {
-                                    if (!data.requirementScript) (data as any).requirementScript = { script: '', showRequired: false, beforeText: '', afterText: '' };
-                                    (data as any).requirementScript.isDynamic = val;
-                                }
-                            }}
-                            legacyRequireds={required.requireds}
-                            showConvertButton={required.requireds.length > 0}
-                        />
-                    </div>
-                {/if}
             </div>
         </div>
         <div class="row gy-3 p-2">
@@ -108,11 +81,11 @@
 {:else}
     {#if isShowReq}
         {#if required.type === 'gid'}
-            {#each globalRequireds as globalRequired}
-                {#if globalRequired.showRequired}
-                    {#key replaceText(getChoiceTitle(globalRequired))}
+        {#each globalRequireds as globalRequired}
+            {#if globalRequired.showRequired}
+                    {#key replaceText(getChoiceTitle(globalRequired), data)}
                         <div class="col req text-prewrap" style={scoreText}>
-                            {@html DOMPurify.sanitize(replaceText(getChoiceTitle(globalRequired)), sanitizeArg)}
+                            {@html DOMPurify.sanitize(replaceText(getChoiceTitle(globalRequired), data), sanitizeArg)}
                         </div>
                     {/key}
                 {/if}
@@ -134,11 +107,10 @@
     import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
     import ObjectInnerReq from './ObjectInnerReq.svelte';
-    import ObjectScriptRequirement from './ObjectScriptRequirement.svelte';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import type { Row, Choice, Addon, Requireds, Score, RequirementScript } from '$lib/store/types';
-    import { app as appRaw, globalReqMap, replaceText, sanitizeArg, snackbarVariables, dlgVariables, checkReq, checkRequirements, checkScriptRequirement, getChoiceTitle, getExpressionProxy } from '$lib/store/store.svelte';
+    import type { Row, Choice, Addon, Requireds, Score } from '$lib/store/types';
+    import { app as appRaw, globalReqMap, replaceText, sanitizeArg, snackbarVariables, dlgVariables, checkReq, checkRequirements, getChoiceTitle, getExpressionProxy } from '$lib/store/store.svelte';
     
     let { isEditModeOn, required: requiredRaw, scoreText, data: dataRaw, index, isNotShown }: { isEditModeOn?: boolean; required: Requireds; scoreText?: string; data?: Row | Choice | Score | Addon; index?: number; isNotShown?: boolean } = $props();
     let app = $derived(getExpressionProxy(appRaw));
@@ -174,10 +146,7 @@
         }
         return result;
     });
-    let reqTitle = $derived(replaceText(getChoiceTitle(required)));
-
-    // Script requirement support
-    let parentHasScript = $derived(data && 'requirementScript' in data);
+    let reqTitle = $derived(replaceText(getChoiceTitle(required), data));
 
     function copyRequirement() {
         if (typeof app.tmpRequired === 'undefined') app.tmpRequired = [];

@@ -4,24 +4,25 @@
     onSMUIDialogClosed={onclose}
 >
     <Title class="px-3 pb-0 toolbar toolbar__dialog" tabindex={0} autofocus>
-        Search
+        {searchById ? 'Search ID' : 'Search'}
     </Title>
     <Autocomplete
         bind:this={sField}
         options={getSearchables()}
-        getOptionLabel={getChoiceLabel}
+        getOptionLabel={getSearchLabel}
         bind:value={searchVal}
         showMenuWithNoInput={false}
+        label={searchById ? 'Search by ID' : 'Search by Name/Title'}
         textfield$variant="outlined"
         class="w-100 p-0"
         isSearch={true}
         selectOnExactMatch={false}
     />
     <Content class="p-0">
-        <div class="row g-0" bind:clientWidth={width} style={background}>
+        <div class="row g-0 icc-preview-render-root" bind:clientWidth={width} style={background}>
             {#each searchResult as val, i}
                 <div class="d-flex mb-2 justify-center">
-                    <AppObject row={val.row} choice={val.choice as Choice} index={i} windowWidth={width} isSearch={true} bCreatorMode={true} />
+                    <AppObject row={val.row} choice={val.choice as Choice} index={i} windowWidth={width} isSearch={true} bCreatorMode={true} mainDiv={mainDiv} />
                 </div>
             {/each}
         </div>
@@ -41,7 +42,7 @@
     import { app as appRaw } from '$lib/store/store.svelte';
     import type { Choice } from '$lib/store/types';
 
-    let { open, onclose }: { open: boolean; onclose: () => void } = $props();
+    let { open, onclose, searchById = false, mainDiv }: { open: boolean; onclose: () => void; searchById?: boolean; mainDiv?: HTMLDivElement } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let searchVal = $state('');
     let sField = $state<any>();
@@ -101,6 +102,7 @@
         } else {
             styles.push(`background-size: cover;`);
         }
+        styles.push(`color: ${hexToRgba(app.styling.objectTextColor || '#000000')};`);
 
         if(app.useVW) {
             styles.push(`font-size: 0.835vw;`);
@@ -109,7 +111,7 @@
         return styles.join(' '); 
     });
 
-    function getChoiceLabel(str: string) {
+    function getChoiceTitle(str: string) {
         const cMap = choiceMap.get(str);
         if (typeof cMap !== 'undefined') {
             const choice = cMap.choice;
@@ -117,9 +119,18 @@
             
             tempDiv.innerHTML = choice.title;
             
-            return tempDiv.textContent;
+            return tempDiv.textContent || '';
         }
         return '';
+    }
+
+    function getSearchLabel(str: string) {
+        if (!str) return '';
+        const title = getChoiceTitle(str);
+        if (searchById) {
+            return `${str} : ${title}`;
+        }
+        return title;
     }
 
 </script>

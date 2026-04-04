@@ -271,6 +271,18 @@
     }, {
         text: 'Image Center',
         value: 5
+    }, {
+        text: 'Image Right Center',
+        value: 6
+    }, {
+        text: 'Image Left Center',
+        value: 7
+    }, {
+        text: 'Image Right Bottom',
+        value: 8
+    }, {
+        text: 'Image Left Bottom',
+        value: 9
     }];
     const choiceTemplates = [{
         text: 'Image Top',
@@ -287,6 +299,18 @@
     }, {
         text: 'Image Center',
         value: 5
+    }, {
+        text: 'Image Right Center',
+        value: 6
+    }, {
+        text: 'Image Left Center',
+        value: 7
+    }, {
+        text: 'Image Right Bottom',
+        value: 8
+    }, {
+        text: 'Image Left Bottom',
+        value: 9
     }];
     const addonWidths = [{
         text: '1 per row',

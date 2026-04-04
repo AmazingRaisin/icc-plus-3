@@ -23,7 +23,7 @@
     </div>
     <VarField
         bind:value={isDynamic}
-        bind:expression={() => '', (v) => {}}
+        bind:expression={dynamicExpression}
         type="checkbox"
         label="Dynamic (auto-deselect when requirement is broken)"
     />
@@ -38,24 +38,29 @@
     import VarField from '$lib/store/VarField.svelte';
     import { validateScript } from '$lib/store/requirementParser';
     import { migrateRequiredsToScript } from '$lib/store/requirementParser';
-    import { pointTypeMap, choiceMap, variableMap } from '$lib/store/store.svelte';
+    import { pointTypeMap, choiceMap, getScopedVariableIds } from '$lib/store/store.svelte';
     import type { Requireds } from '$lib/store/types';
 
     let {
         script = $bindable(''),
         isDynamic = $bindable(false),
+        dynamicExpression = $bindable(''),
         legacyRequireds,
         showConvertButton = false,
+        contextEntity
     }: {
         script: string;
         isDynamic?: boolean;
+        dynamicExpression?: string;
         legacyRequireds?: Requireds[];
         showConvertButton?: boolean;
+        contextEntity?: any;
     } = $props();
 
     let parseError = $state('');
     let showSuggestions = $state(false);
     let suggestions = $state<{ type: string; id: string }[]>([]);
+    let currentSuggestionPrefix = $state('');
 
     function handleInput() {
         const result = validateScript(script);
@@ -63,7 +68,7 @@
 
         // Simple autocomplete: if user just typed a reference opener
         const lastChars = script.slice(-2);
-        if (lastChars === '?/' || lastChars === '[/' || lastChars === '{/') {
+        if (lastChars === '?/' || lastChars === '[/' || lastChars === '{/' || lastChars === '&/') {
             buildSuggestions(lastChars);
             showSuggestions = true;
         } else {
@@ -73,6 +78,7 @@
 
     function buildSuggestions(prefix: string) {
         suggestions = [];
+        currentSuggestionPrefix = prefix;
         if (prefix === '?/') {
             for (const [id] of pointTypeMap) {
                 suggestions.push({ type: 'point', id });
@@ -81,8 +87,10 @@
             for (const [id] of choiceMap) {
                 suggestions.push({ type: 'element', id });
             }
-        } else if (prefix === '{/') {
-            for (const [id] of variableMap) {
+        } else if (prefix === '{/' || prefix === '&/') {
+            const scopedVariables = getScopedVariableIds(contextEntity);
+            for (let i = 0; i < scopedVariables.length; i++) {
+                const id = scopedVariables[i];
                 suggestions.push({ type: 'variable', id });
             }
         }
@@ -90,10 +98,11 @@
     }
 
     function applySuggestion(suggestion: { type: string; id: string }) {
+        const variableCloser = currentSuggestionPrefix === '&/' ? `${suggestion.id}/&` : `${suggestion.id}/}`;
         const closers: Record<string, string> = {
             'point': `${suggestion.id}/?`,
             'element': `${suggestion.id}/]`,
-            'variable': `${suggestion.id}/}`,
+            'variable': variableCloser,
         };
         script += closers[suggestion.type] || suggestion.id;
         showSuggestions = false;

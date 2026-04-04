@@ -87,6 +87,8 @@
     <AppGlobalRequirements open={currentDialog === 'appGlobalRequirements'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} slots={catSlots} />
 {:else if currentDialog === 'appBatchVariableModifications'}
     <AppBatchVariableModifications open={currentDialog === 'appBatchVariableModifications'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} slots={catSlots} />
+{:else if currentDialog === 'appSavedImages'}
+    <AppSavedImages open={currentDialog === 'appSavedImages'} onclose={() => (currentDialog = 'none')} category={currentCategory} showAll={showAll} slots={catSlots} />
 {/if}
 
 <script lang="ts">
@@ -102,6 +104,7 @@
     import AppDesignGroups from './AppDesignGroups.svelte';
     import AppGlobalRequirements from './AppGlobalRequirements.svelte';
     import AppBatchVariableModifications from './AppBatchVariableModifications.svelte';
+    import AppSavedImages from './AppSavedImages.svelte';
     import type { Category } from '$lib/store/types';
 
     let { open, onclose, type }: { open: boolean; onclose: () => void; type: string } = $props();
@@ -125,7 +128,8 @@
         rDesign: 'appDesignGroups',
         cDesign: 'appDesignGroups',
         globalReq: 'appGlobalRequirements',
-        batchVarMod: 'appBatchVariableModifications'
+        batchVarMod: 'appBatchVariableModifications',
+        savedImage: 'appSavedImages'
     }
     const typeString: Record<string, string> = {
         point: 'Point Type',
@@ -134,7 +138,8 @@
         word: 'Word',
         designGroup: 'Design Group',
         globalReq: 'Global Requirement',
-        batchVarMod: 'Batch Variable Modification'
+        batchVarMod: 'Batch Variable Modification',
+        savedImage: 'Saved Image'
     }
     const dType = $derived(type === 'designGroup' ? isRowGroup ? 'rDesign' : 'cDesign' : type);
 
@@ -228,6 +233,10 @@
                     batchVarMod: () => {
                         if (typeof app.batchVariableModifications === 'undefined') app.batchVariableModifications = [];
                         return app.batchVariableModifications;
+                    },
+                    savedImage: () => {
+                        if (typeof app.savedImages === 'undefined') app.savedImages = [];
+                        return app.savedImages;
                     }
                 }
                 if (dType in sources) clearCategory(sources[dType as keyof typeof sources](), idx);

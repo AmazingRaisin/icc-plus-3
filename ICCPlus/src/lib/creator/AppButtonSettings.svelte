@@ -20,6 +20,12 @@
                                     } else {
                                         delete row.buttonUsePressLimit;
                                         delete row.buttonPressLimit;
+                                        const existing = activatedMap.get(row.id);
+                                        if (existing?.isRowButton) {
+                                            const next = { ...existing } as any;
+                                            delete next.buttonPresses;
+                                            activatedMap.set(row.id, next);
+                                        }
                                     }
                                 }} color="secondary" class="switch-scale" />
                                 {#snippet label()}
@@ -65,7 +71,7 @@
                                 <div class="col-12 pb-4">
                                     {#if !row.buttonRandom}
                                         <Autocomplete
-                                            options={getVariables()}
+                                            options={getVariables(row)}
                                             bind:value={row.buttonId}
                                             label="Variable"
                                             toggle={true}
@@ -153,6 +159,40 @@
                                     </FormField>
                                 {/if}
                             {/if}
+                            <div class="col-12 pt-4">
+                                <VarField
+                                    bind:value={() => row.buttonComplementaryIsOn ?? false, (v) => row.buttonComplementaryIsOn = v}
+                                    bind:expression={() => row.varExpressions?.buttonComplementaryIsOn ?? '', (v) => { if (!row.varExpressions) row.varExpressions = {}; if (v) row.varExpressions.buttonComplementaryIsOn = v; else delete row.varExpressions.buttonComplementaryIsOn; }}
+                                    type="checkbox"
+                                    label="Complementary Button"
+                                />
+                            </div>
+                            {#if showExprSubOptions(row, 'buttonComplementaryIsOn')}
+                                <div class="col-12 pt-3">
+                                    <VarField
+                                        bind:value={() => row.buttonComplementaryText ?? '', (v) => row.buttonComplementaryText = v}
+                                        bind:expression={() => row.varExpressions?.buttonComplementaryText ?? '', (v) => { if (!row.varExpressions) row.varExpressions = {}; if (v) row.varExpressions.buttonComplementaryText = v; else delete row.varExpressions.buttonComplementaryText; }}
+                                        type="text"
+                                        label="Complementary Button Text"
+                                    />
+                                </div>
+                                <div class="col-12 pt-3">
+                                    <VarField
+                                        bind:value={() => row.buttonComplementaryScrollRowId ?? '', (v) => row.buttonComplementaryScrollRowId = v}
+                                        bind:expression={() => row.varExpressions?.buttonComplementaryScrollRowId ?? '', (v) => { if (!row.varExpressions) row.varExpressions = {}; if (v) row.varExpressions.buttonComplementaryScrollRowId = v; else delete row.varExpressions.buttonComplementaryScrollRowId; }}
+                                        type="text"
+                                        label="Complementary Button Scroll To Row ID"
+                                    />
+                                </div>
+                            {/if}
+                            <div class="col-12 pt-3">
+                                <VarField
+                                    bind:value={() => row.buttonVisibleTop ?? false, (v) => row.buttonVisibleTop = v}
+                                    bind:expression={() => row.varExpressions?.buttonVisibleTop ?? '', (v) => { if (!row.varExpressions) row.varExpressions = {}; if (v) row.varExpressions.buttonVisibleTop = v; else delete row.varExpressions.buttonVisibleTop; }}
+                                    type="checkbox"
+                                    label="Visible Top Button"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -175,17 +215,28 @@
     import Radio from '@smui/radio';
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { getBatchVariableModificationIds, getVariables } from '$lib/store/store.svelte';
+    import VarField from '$lib/store/VarField.svelte';
+    import { activatedMap, getBatchVariableModificationIds, getVariables } from '$lib/store/store.svelte';
     import type { Row } from '$lib/store/types';
 
     let { open, onclose, row }: { open: boolean; onclose: () => void; row: Row } = $props();
-    let batchModificationIds = $derived(getBatchVariableModificationIds());
+    let batchModificationIds = $derived(getBatchVariableModificationIds(row));
 
     $effect(() => {
         if (row.buttonTypeRadio === 'batchmods' && !row.buttonBatchModificationIds) {
             row.buttonBatchModificationIds = [];
         }
     });
+
+    $effect(() => {
+        if (row.buttonComplementaryIsOn && typeof row.buttonComplementaryText === 'undefined') {
+            row.buttonComplementaryText = row.buttonText ?? 'Click';
+        }
+    });
+
+    function showExprSubOptions(entity: any, field: string) {
+        return !!entity?.varExpressions?.[field] || !!entity?.[field];
+    }
 
     let options = [{
         name: 'Batch Modifications',

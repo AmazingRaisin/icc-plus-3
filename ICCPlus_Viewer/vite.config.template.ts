@@ -28,6 +28,9 @@ export default defineConfig({
       modernPolyfills: true,
     }),
   ],
+  define: {
+    __ICC_PLAYABLE_BUILD__: false
+  },
   resolve: {
     alias: [
       {

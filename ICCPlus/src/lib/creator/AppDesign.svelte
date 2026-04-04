@@ -35,6 +35,13 @@
                     </Wrapper>
                 </div>
             {/each}
+            <div class="col-12 pt-2 pb-3">
+                <Wrapper text={loadingPageMenu.text}>
+                    <Button onclickcapture={loadingPageMenu.action} variant="raised" class="w-100">
+                        <Label>{loadingPageMenu.name}</Label>
+                    </Button>
+                </Wrapper>
+            </div>
         </div>
     </Content>
     <Actions>
@@ -49,6 +56,8 @@
     <AppRowImage open={currentDialog === 'appRowImage'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appChoiceDesign'}
     <AppChoiceDesign open={currentDialog === 'appChoiceDesign'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appChoiceCollapseDesign'}
+    <AppChoiceCollapseDesign open={currentDialog === 'appChoiceCollapseDesign'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appChoiceImage'}
     <AppChoiceImage open={currentDialog === 'appChoiceImage'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appAddonDesign'}
@@ -59,6 +68,8 @@
     <AppFilter open={currentDialog === 'appFilter'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appBackground'}
     <AppBackground open={currentDialog === 'appBackground'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appForeground'}
+    <AppBackground open={currentDialog === 'appForeground'} onclose={() => (currentDialog = 'none')} mode="foreground" />
 {:else if currentDialog === 'appText'}
     <AppText open={currentDialog === 'appText'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appPointbar'}
@@ -67,6 +78,8 @@
     <AppMultiChoice open={currentDialog === 'appMultiChoice'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appBackpack'}
     <AppBackpack open={currentDialog === 'appBackpack'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appLoadingPage'}
+    <AppLoadingPage open={currentDialog === 'appLoadingPage'} onclose={() => (currentDialog = 'none')} />
 {/if}
 
 <script lang="ts">
@@ -75,8 +88,10 @@
     import AppBackground from './Design/AppBackground.svelte';
     import AppBackpack from './Design/AppBackpack.svelte';
     import AppChoiceDesign from './Design/AppChoiceDesign.svelte';
+    import AppChoiceCollapseDesign from './Design/AppChoiceCollapseDesign.svelte';
     import AppChoiceImage from './Design/AppChoiceImage.svelte';
     import AppFilter from './Design/AppFilter.svelte';
+    import AppLoadingPage from './Design/AppLoadingPage.svelte';
     import AppMultiChoice from './Design/AppMultiChoice.svelte';
     import AppPointbar from './Design/AppPointbar.svelte';
     import AppRowDesign from './Design/AppRowDesign.svelte';
@@ -103,6 +118,10 @@
         name: 'Manage Choice Design',
         text: 'Here you can change the margin, padding, borders, and drop-shadow on choices.'
     }, {
+        action: () => { currentDialog = 'appChoiceCollapseDesign' },
+        name: 'Manage Choice Collapse Design',
+        text: 'Here you can set up choice addon paging and style its previous/next/page controls.'
+    }, {
         action: () => { currentDialog = 'appChoiceImage' },
         name: 'Manage Choices Image Design',
         text: 'Here you can change the margin and padding of images on objects.'
@@ -123,6 +142,10 @@
         name: 'Manage Background Design',
         text: 'Here you can change the color and place images in the background of rows, choices and the whole project.'
     }, {
+        action: () => { currentDialog = 'appForeground' },
+        name: 'Manage Foreground Design',
+        text: 'Here you can change the color and place images in the foreground of rows, choices and the whole project.'
+    }, {
         action: () => { currentDialog = 'appText' },
         name: 'Manage Text Design',
         text: 'Here you can change the size, font and color of the text on titles and text.'
@@ -139,8 +162,13 @@
         name: 'Manage Backpack Design',
         text: 'Here you can change the backpack.'
     }];
+    const loadingPageMenu = {
+        action: () => { currentDialog = 'appLoadingPage' as const; },
+        name: 'Manage Loading Page Design',
+        text: 'Here you can customize the exported site loading page background, vignette, widget styling, and loading progress bar.'
+    };
 
-    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appPointbar' | 'appMultiChoice' | 'appBackpack'>('none');
+    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceCollapseDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appForeground' | 'appText' | 'appPointbar' | 'appMultiChoice' | 'appBackpack' | 'appLoadingPage'>('none');
     let valueTypeFiles: FileList | null = $state(null);
     let dialogStyle = $derived.by(() => {
         let styles: string[] = [];

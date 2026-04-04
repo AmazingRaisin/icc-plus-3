@@ -9,14 +9,25 @@
             <FormField>
                 <Checkbox bind:checked={() => data.privateAddonImageIsOn ?? false, (e) => data.privateAddonImageIsOn = e} onchange={() => {
                     if (data.privateAddonImageIsOn) {
+                        const inheritedStyleSource = getInheritedStyleSource(data, 'privateAddonImageIsOn');
+                        const inheritedStyleExprOwner = getInheritedStyleExpressionOwner(data, 'privateAddonImageIsOn');
                         let temp = JSON.parse(JSON.stringify(addonImageStyling));
                         Object.keys(addonImageStyling).forEach(key => {
-                            if (app.styling.hasOwnProperty(key)) {
-                                let val = app.styling[key as keyof StyleType];
+                            if (Object.prototype.hasOwnProperty.call(inheritedStyleSource, key)) {
+                                let val = inheritedStyleSource[key as keyof StyleType];
                                 if (typeof val !== 'undefined') temp[key as keyof StyleType] = val;
                             }
                         });
                         data.styling = {...(data.styling || {}), ...temp};
+                        if (!data.styling!.varExpressions) data.styling!.varExpressions = {};
+                        Object.keys(temp).forEach((key) => {
+                            if (inheritedStyleExprOwner?.varExpressions && Object.prototype.hasOwnProperty.call(inheritedStyleExprOwner.varExpressions, key)) {
+                                data.styling!.varExpressions![key] = inheritedStyleExprOwner.varExpressions[key];
+                            } else if (Object.prototype.hasOwnProperty.call(data.styling!.varExpressions!, key)) {
+                                delete data.styling!.varExpressions![key];
+                            }
+                        });
+                        data.styling!.varExpressions = { ...data.styling!.varExpressions };
                         data.styling!.useAddonImage = true;
                         styling = data.styling!;
                     } else {
@@ -49,7 +60,7 @@
                         <div class="col-12 pb-3">
                             <VarField
                                 bind:value={() => styling.useAddonImage ?? false, (v) => styling.useAddonImage = v}
-                                bind:expression={() => styling.varExpressions?.useAddonImage ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.useAddonImage = v; else delete styling.varExpressions.useAddonImage; }}
+                                bind:expression={() => styling.varExpressions?.useAddonImage ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.useAddonImage = v; else delete styling.varExpressions.useAddonImage; styling.varExpressions = {...styling.varExpressions}; }}
                                 type="checkbox"
                                 label="Use a Seperate Design?"
                             />
@@ -61,14 +72,14 @@
                                 <div class="col-12 px-3">Style and Width of the border</div>
                                 <VarField
                                     bind:value={styling.addonImgBorderStyle}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderStyle ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderStyle = v; else delete styling.varExpressions.addonImgBorderStyle; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderStyle ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderStyle = v; else delete styling.varExpressions.addonImgBorderStyle; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="select"
                                     label="Addon Image Border Style"
                                     options={borderStyles.map(s => ({ value: s, label: s }))}
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderWidth ?? 0, (v) => styling.addonImgBorderWidth = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderWidth = v; else delete styling.varExpressions.addonImgBorderWidth; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderWidth = v; else delete styling.varExpressions.addonImgBorderWidth; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Addon Image Border Width"
                                     placeholder="Thickness of the border"
@@ -76,29 +87,29 @@
                                 <div class="col-12 px-3">Size and Margin of the addon image</div>
                                 <VarField
                                     bind:value={() => styling.addonImageWidth ?? 0, (v) => styling.addonImageWidth = v}
-                                    bind:expression={() => styling.varExpressions?.addonImageWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageWidth = v; else delete styling.varExpressions.addonImageWidth; }}
+                                    bind:expression={() => styling.varExpressions?.addonImageWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageWidth = v; else delete styling.varExpressions.addonImageWidth; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Addon Image Width"
                                     placeholder="Width of the image inside of the row"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImageMarginTop ?? 0, (v) => styling.addonImageMarginTop = v}
-                                    bind:expression={() => styling.varExpressions?.addonImageMarginTop ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageMarginTop = v; else delete styling.varExpressions.addonImageMarginTop; }}
+                                    bind:expression={() => styling.varExpressions?.addonImageMarginTop ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageMarginTop = v; else delete styling.varExpressions.addonImageMarginTop; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Addon Image Margin Top"
                                     placeholder="Space Between Top of row and Image"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImageMarginBottom ?? 0, (v) => styling.addonImageMarginBottom = v}
-                                    bind:expression={() => styling.varExpressions?.addonImageMarginBottom ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageMarginBottom = v; else delete styling.varExpressions.addonImageMarginBottom; }}
+                                    bind:expression={() => styling.varExpressions?.addonImageMarginBottom ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageMarginBottom = v; else delete styling.varExpressions.addonImageMarginBottom; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Addon Image Margin Bottom"
                                     placeholder="Space Between Title and Image"
                                 />
-                                <div class="col-12 px-3">Works only with the Image Left/Right template</div>
+                                <div class="col-12 px-3">Works only with side templates (Image Left/Right + center/bottom variants)</div>
                                 <VarField
                                     bind:value={() => styling.addonImageBoxWidth ?? 0, (v) => styling.addonImageBoxWidth = Math.max(0, Math.min(100, v))}
-                                    bind:expression={() => styling.varExpressions?.addonImageBoxWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageBoxWidth = v; else delete styling.varExpressions.addonImageBoxWidth; }}
+                                    bind:expression={() => styling.varExpressions?.addonImageBoxWidth ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImageBoxWidth = v; else delete styling.varExpressions.addonImageBoxWidth; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Addon Image Box Width"
                                     placeholder="Width of the image box inside of row"
@@ -108,55 +119,61 @@
                                 <div class="col-12 px-3">Rounded corners on the image</div>
                                 <VarField
                                     bind:value={() => styling.addonImgBorderRadiusTopLeft ?? 0, (v) => styling.addonImgBorderRadiusTopLeft = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusTopLeft ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusTopLeft = v; else delete styling.varExpressions.addonImgBorderRadiusTopLeft; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusTopLeft ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusTopLeft = v; else delete styling.varExpressions.addonImgBorderRadiusTopLeft; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Border Radius Top Left"
                                     placeholder="Border-radius Top Left"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderRadiusTopRight ?? 0, (v) => styling.addonImgBorderRadiusTopRight = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusTopRight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusTopRight = v; else delete styling.varExpressions.addonImgBorderRadiusTopRight; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusTopRight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusTopRight = v; else delete styling.varExpressions.addonImgBorderRadiusTopRight; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Border Radius Top Right"
                                     placeholder="Border-radius Top Right"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderRadiusBottomRight ?? 0, (v) => styling.addonImgBorderRadiusBottomRight = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusBottomRight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusBottomRight = v; else delete styling.varExpressions.addonImgBorderRadiusBottomRight; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusBottomRight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusBottomRight = v; else delete styling.varExpressions.addonImgBorderRadiusBottomRight; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Border Radius Bottom Right"
                                     placeholder="Border-radius Bottom Right"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderRadiusBottomLeft ?? 0, (v) => styling.addonImgBorderRadiusBottomLeft = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusBottomLeft ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusBottomLeft = v; else delete styling.varExpressions.addonImgBorderRadiusBottomLeft; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusBottomLeft ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusBottomLeft = v; else delete styling.varExpressions.addonImgBorderRadiusBottomLeft; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="number"
                                     label="Border Radius Bottom Left"
                                     placeholder="Border-radius Bottom Left"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderRadiusIsPixels ?? false, (v) => styling.addonImgBorderRadiusIsPixels = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusIsPixels ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusIsPixels = v; else delete styling.varExpressions.addonImgBorderRadiusIsPixels; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderRadiusIsPixels ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderRadiusIsPixels = v; else delete styling.varExpressions.addonImgBorderRadiusIsPixels; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="checkbox"
                                     label="Border-Radius Percent or Pixels?"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgBorderIsOn ?? false, (v) => styling.addonImgBorderIsOn = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgBorderIsOn ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderIsOn = v; else delete styling.varExpressions.addonImgBorderIsOn; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgBorderIsOn ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderIsOn = v; else delete styling.varExpressions.addonImgBorderIsOn; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="checkbox"
                                     label="Enable Border"
                                 />
                                 <VarField
                                     bind:value={() => styling.addonImgOverflowIsOn ?? false, (v) => styling.addonImgOverflowIsOn = v}
-                                    bind:expression={() => styling.varExpressions?.addonImgOverflowIsOn ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgOverflowIsOn = v; else delete styling.varExpressions.addonImgOverflowIsOn; }}
+                                    bind:expression={() => styling.varExpressions?.addonImgOverflowIsOn ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgOverflowIsOn = v; else delete styling.varExpressions.addonImgOverflowIsOn; styling.varExpressions = {...styling.varExpressions}; }}
                                     type="checkbox"
                                     label="Cut off overflow images"
+                                />
+                                <VarField
+                                    bind:value={() => styling.addonImgBypassFiltersIsOn ?? false, (v) => styling.addonImgBypassFiltersIsOn = v}
+                                    bind:expression={() => styling.varExpressions?.addonImgBypassFiltersIsOn ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBypassFiltersIsOn = v; else delete styling.varExpressions.addonImgBypassFiltersIsOn; styling.varExpressions = {...styling.varExpressions}; }}
+                                    type="checkbox"
+                                    label="Bypass Filters"
                                 />
                             </div>
                             <div class="col-lg-4 col-12 gy-2 text-center">
                                 <div class="col-12 px-3">Border Color</div>
-                                <div class:disabled={!styling.addonImgBorderIsOn}>
-                                    <ColorVarField bind:value={() => styling.addonImgBorderColor ?? '#000000', (e) => styling.addonImgBorderColor = e} bind:expression={() => styling.varExpressions?.addonImgBorderColor ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderColor = v; else delete styling.varExpressions.addonImgBorderColor; }} />
+                                <div class:disabled={!showExprSubOptions('addonImgBorderIsOn')}>
+                                    <ColorVarField bind:value={() => styling.addonImgBorderColor ?? '#000000', (e) => styling.addonImgBorderColor = e} bind:expression={() => styling.varExpressions?.addonImgBorderColor ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgBorderColor = v; else delete styling.varExpressions.addonImgBorderColor; styling.varExpressions = {...styling.varExpressions}; }} />
                                 </div>
                             </div>
                         </div>
@@ -177,10 +194,10 @@
                                 </FormField>
                                 <div class="col-12 px-3">How the images fit inside of the addon.</div>
                                 <div class="col-12 px-3">A textfield where you can decide the Size of the container will appear in Row Settings when the switch is on.</div>
-                                <div class="col-12{styling.addonImgObjectFillIsOn ? '' : ' disabled'}">
+                                <div class="col-12{showExprSubOptions('addonImgObjectFillIsOn') ? '' : ' disabled'}">
                                     <VarField
                                         bind:value={styling.addonImgObjectFillStyle}
-                                        bind:expression={() => styling.varExpressions?.addonImgObjectFillStyle ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgObjectFillStyle = v; else delete styling.varExpressions.addonImgObjectFillStyle; }}
+                                        bind:expression={() => styling.varExpressions?.addonImgObjectFillStyle ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgObjectFillStyle = v; else delete styling.varExpressions.addonImgObjectFillStyle; styling.varExpressions = {...styling.varExpressions}; }}
                                         type="select"
                                         label="Object Fill Style"
                                     options={fitStyles.map(i => ({ value: i.value, label: i.text }))}
@@ -188,13 +205,16 @@
                                     <div class="col-12 px-3">If you don’t want to set the image height, just leave it as 0.</div>
                                     <VarField
                                         bind:value={() => styling.addonImgObjectFillHeight ?? 0, (v) => styling.addonImgObjectFillHeight = v}
-                                        bind:expression={() => styling.varExpressions?.addonImgObjectFillHeight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgObjectFillHeight = v; else delete styling.varExpressions.addonImgObjectFillHeight; }}
+                                        bind:expression={() => styling.varExpressions?.addonImgObjectFillHeight ?? '', (v) => { if (!styling.varExpressions) styling.varExpressions = {}; if (v) styling.varExpressions.addonImgObjectFillHeight = v; else delete styling.varExpressions.addonImgObjectFillHeight; styling.varExpressions = {...styling.varExpressions}; }}
                                         type="number"
                                         label="Image Height"
                                     placeholder="Image Height"
                                     />
                                 </div>
                             </div>
+                        </div>
+                        <div class="row">
+                            <VignetteFields {styling} expressionOwner={styling} prefix="addonImg" label="Addon Image" />
                         </div>
                     </div>
                 </div>
@@ -218,7 +238,9 @@
     import Select, { Option } from '$lib/custom/select';
     import Switch from '@smui/switch';
     import VarField from '$lib/store/VarField.svelte';
+    import VignetteFields from './VignetteFields.svelte';
     import { app, addonImageStyling } from '$lib/store/store.svelte';
+    import { getInheritedStyleExpressionOwner, getInheritedStyleSource } from './privateStyleInheritance';
     import type { Choice, Row, Styling, addonImageStyling as StyleType, RowDesignGroup, ObjectDesignGroup } from '$lib/store/types';
 
     let { open, onclose, data }: { open: boolean; onclose: () => void; data?: Row | Choice | RowDesignGroup | ObjectDesignGroup } = $props();
@@ -246,5 +268,10 @@
         if (styling.addonImgBorderRadiusIsPixels) return 'px';
         else return '%';
     });
-    let isDisabled = $derived(typeof data === 'undefined' ? !styling.useAddonImage : !data.privateAddonImageIsOn);
+    let isDisabled = $derived(typeof data === 'undefined' ? !showExprSubOptions('useAddonImage') : !data.privateAddonImageIsOn);
+
+    function showExprSubOptions(field: string): boolean {
+        return !!(styling as any)?.[field]
+            || (!!styling?.varExpressions && Object.prototype.hasOwnProperty.call(styling.varExpressions, field));
+    }
 </script>

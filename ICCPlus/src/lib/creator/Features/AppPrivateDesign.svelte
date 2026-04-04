@@ -52,6 +52,8 @@
     <AppRowImage open={currentDialog === 'appRowImage'} onclose={() => (currentDialog = 'none')} data={data} />
 {:else if currentDialog === 'appChoiceDesign'}
     <AppChoiceDesign open={currentDialog === 'appChoiceDesign'} onclose={() => (currentDialog = 'none')} data={data} />
+{:else if currentDialog === 'appChoiceCollapseDesign'}
+    <AppChoiceCollapseDesign open={currentDialog === 'appChoiceCollapseDesign'} onclose={() => (currentDialog = 'none')} data={data} />
 {:else if currentDialog === 'appChoiceImage'}
     <AppChoiceImage open={currentDialog === 'appChoiceImage'} onclose={() => (currentDialog = 'none')} data={data} />
 {:else if currentDialog === 'appAddonDesign'}
@@ -62,6 +64,8 @@
     <AppFilter open={currentDialog === 'appFilter'} onclose={() => (currentDialog = 'none')} data={data} />
 {:else if currentDialog === 'appBackground'}
     <AppBackground open={currentDialog === 'appBackground'} onclose={() => (currentDialog = 'none')} data={data} />
+{:else if currentDialog === 'appForeground'}
+    <AppBackground open={currentDialog === 'appForeground'} onclose={() => (currentDialog = 'none')} data={data} mode="foreground" />
 {:else if currentDialog === 'appText'}
     <AppText open={currentDialog === 'appText'} onclose={() => (currentDialog = 'none')} data={data} />
 {:else if currentDialog === 'appMultiChoice'}
@@ -73,6 +77,7 @@
     import AppAddonImage from '../Design/AppAddonImage.svelte';
     import AppBackground from '../Design/AppBackground.svelte';
     import AppChoiceDesign from '../Design/AppChoiceDesign.svelte';
+    import AppChoiceCollapseDesign from '../Design/AppChoiceCollapseDesign.svelte';
     import AppChoiceImage from '../Design/AppChoiceImage.svelte';
     import AppFilter from '../Design/AppFilter.svelte';
     import AppMultiChoice from '../Design/AppMultiChoice.svelte';
@@ -100,6 +105,10 @@
         name: 'Manage Choice Design',
         text: 'Here you can change the margin, padding, borders, and drop-shadow on choices.'
     }, {
+        action: () => { currentDialog = 'appChoiceCollapseDesign' },
+        name: 'Manage Choice Collapse Design',
+        text: 'Here you can set up choice addon paging and style its previous/next/page controls.'
+    }, {
         action: () => { currentDialog = 'appChoiceImage' },
         name: 'Manage Choices Image Design',
         text: 'Here you can change the margin and padding of images on objects.'
@@ -120,6 +129,10 @@
         name: 'Manage Background Design',
         text: 'Here you can change the color and place images in the background of rows, choices and the whole project.'
     }, {
+        action: () => { currentDialog = 'appForeground' },
+        name: 'Manage Foreground Design',
+        text: 'Here you can change the color and place images in the foreground of rows, choices and the whole project.'
+    }, {
         action: () => { currentDialog = 'appText' },
         name: 'Manage Text Design',
         text: 'Here you can change the size, font andcolor of the text on titles and text.'
@@ -128,7 +141,7 @@
         name: 'Manage Multi Choice Design',
         text: 'Here you can change the color, size and font of the  choices that can be selected multiple times.'
     }];
-    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appText' | 'appMultiChoice'>('none');
+    let currentDialog = $state<'none' | 'appRowDesign' | 'appRowImage' | 'appChoiceDesign' | 'appChoiceCollapseDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appForeground' | 'appText' | 'appMultiChoice'>('none');
     let valueTypeFiles: FileList | null = $state(null);
 
     $effect(() => {
@@ -166,7 +179,16 @@
     });
 
     function removeInvalidStyles(style: any) {
-        const bgKeys = isRow ? ['bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'backgroundImage'] : ['bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage'];
+        const bgKeys = isRow
+            ? [
+                'bgColorIsOn', 'backgroundColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'isMobileBackgroundAutoExpand', 'mobileBackgroundImage', 'isMobileBackgroundOverrideRepeat', 'isMobileBackgroundOverrideFitIn', 'isMobileBackgroundOverrideAutoExpand', 'mobileBgTileSize', 'mobileBgTileShiftX', 'mobileBgTileShiftY', 'mobileBgTileScale', 'backgroundImage',
+                'bgVignetteIsOn', 'bgVignetteType', 'bgVignetteAxis', 'bgVignetteShape', 'bgVignetteReverseIsOn', 'bgVignetteStrength', 'bgVignetteStart', 'bgVignetteEnd', 'bgVignetteColor', 'bgVignetteOpacity', 'bgVignetteScaleWithViewport', 'bgVignetteDynamicSize', 'bgVignetteAffectText'
+            ]
+            : [
+                'bgColorIsOn', 'backgroundColor', 'rowBgColorIsOn', 'rowBgColor', 'isBackgroundRepeat', 'isBackgroundFitIn', 'isBackgroundDynamicFollow', 'isMobileBackgroundAutoExpand', 'mobileBackgroundImage', 'isMobileBackgroundOverrideRepeat', 'isMobileBackgroundOverrideFitIn', 'isMobileBackgroundOverrideAutoExpand', 'mobileBgTileSize', 'mobileBgTileShiftX', 'mobileBgTileShiftY', 'mobileBgTileScale', 'backgroundImage', 'isRowBackgroundRepeat', 'isRowBackgroundFitIn', 'rowBackgroundImage',
+                'bgVignetteIsOn', 'bgVignetteType', 'bgVignetteAxis', 'bgVignetteShape', 'bgVignetteReverseIsOn', 'bgVignetteStrength', 'bgVignetteStart', 'bgVignetteEnd', 'bgVignetteColor', 'bgVignetteOpacity', 'bgVignetteScaleWithViewport', 'bgVignetteDynamicSize', 'bgVignetteAffectText',
+                'rowBgVignetteIsOn', 'rowBgVignetteType', 'rowBgVignetteAxis', 'rowBgVignetteShape', 'rowBgVignetteReverseIsOn', 'rowBgVignetteStrength', 'rowBgVignetteStart', 'rowBgVignetteEnd', 'rowBgVignetteColor', 'rowBgVignetteOpacity', 'rowBgVignetteScaleWithViewport', 'rowBgVignetteDynamicSize', 'rowBgVignetteAffectText'
+            ];
 
         if (!isRow) {
             Object.keys(rowStyling).forEach((key) => {
@@ -211,6 +233,7 @@
         data.privateObjectImageIsOn = Object.keys(objectImageStyling).some(key => key in styling);
         data.privateAddonImageIsOn = Object.keys(addonImageStyling).some(key => key in styling);
         data.privateBackgroundIsOn = Object.keys(backgroundStyling).some(key => key in styling);
+        data.privateForegroundIsOn = !!(styling.foreground && typeof styling.foreground === 'object' && Object.keys(styling.foreground).some((key) => key !== 'varExpressions'));
         data.privateObjectIsOn = Object.keys(objectStyling).some(key => key in styling);
         data.privateAddonIsOn = Object.keys(addonStyling).some(key => key in styling);
         data.privateMultiChoiceIsOn = Object.keys(multiChoiceStyling).some(key => key in styling);

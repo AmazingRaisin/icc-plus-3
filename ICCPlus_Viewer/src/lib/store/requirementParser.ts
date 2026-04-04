@@ -55,6 +55,7 @@ export interface EvalContext {
 // ============ Tokenizer ============
 
 function tokenize(script: string): Token[] {
+    script = script.replace(/&amp;\/([^/]+)\/&amp;/g, '&/$1/&');
     const tokens: Token[] = [];
     let i = 0;
 
@@ -88,11 +89,13 @@ function tokenize(script: string): Token[] {
             continue;
         }
 
-        // Variable reference: {/id/}
-        if (script[i] === '{' && script[i + 1] === '/') {
+        // Variable reference: {/id/} or &/id/&
+        if ((script[i] === '{' && script[i + 1] === '/') || (script[i] === '&' && script[i + 1] === '/')) {
+            const opener = script[i];
+            const closer = opener === '{' ? '}' : '&';
             i += 2;
             let id = '';
-            while (i < script.length && !(script[i] === '/' && script[i + 1] === '}')) {
+            while (i < script.length && !(script[i] === '/' && script[i + 1] === closer)) {
                 id += script[i]; i++;
             }
             if (i < script.length) i += 2; // skip /}
@@ -559,45 +562,86 @@ export function validateScript(script: string): { valid: boolean; error?: string
 
 // ============ Migration ============
 
-function mapOperator(op: string): string {
+export type RequirementMigrationOptions = {
+    preserveLegacyTypes?: Set<string> | string[];
+    wordRequirementToScript?: (req: Requireds) => string;
+    idRequirementToScript?: (req: Requireds) => string;
+};
+
+function mapPointOperator(op: string): string {
     switch (op) {
         case '1': return '>';
         case '2': return '>=';
-        case '3': return '<';
+        case '3': return '==';
         case '4': return '<=';
-        case '5': return '==';
+        case '5': return '<';
         case '6': return '!=';
         default: return '>=';
     }
 }
 
-function migrateRequiredNode(req: Requireds): string {
+function mapSelFromOperator(op: string, selNum: number): string {
+    switch (op) {
+        case '1':
+            // Legacy behavior: when selNum is 0, this effectively means "== 0".
+            return selNum === 0 ? '==' : '>=';
+        case '2': return '==';
+        case '3': return '<=';
+        default:
+            return selNum === 0 ? '==' : '>=';
+    }
+}
+
+function shouldPreserveLegacyType(reqType: string, options?: RequirementMigrationOptions): boolean {
+    if (!options?.preserveLegacyTypes) return false;
+    if (Array.isArray(options.preserveLegacyTypes)) {
+        return options.preserveLegacyTypes.includes(reqType);
+    }
+    return options.preserveLegacyTypes.has(reqType);
+}
+
+function escapeScriptString(value: string): string {
+    return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function migrateRequiredNode(req: Requireds, options?: RequirementMigrationOptions): string {
+    if (shouldPreserveLegacyType(req.type, options)) return '';
+
     const parts: string[] = [];
 
     switch (req.type) {
-        case 'id':
+        case 'id': {
+            if (options?.idRequirementToScript) {
+                const script = options.idRequirementToScript(req).trim();
+                if (script) {
+                    parts.push(script);
+                    break;
+                }
+            }
             if (req.required) {
                 parts.push(`[/${req.reqId}/] == 4`);
             } else {
                 parts.push(`[/${req.reqId}/] != 4`);
             }
             break;
+        }
 
         case 'points': {
-            const op = mapOperator(req.operator || '2');
+            const op = mapPointOperator(req.operator || '2');
             parts.push(`?/${req.reqId}/? ${op} ${req.reqPoints}`);
             break;
         }
 
         case 'pointCompare': {
-            const op = mapOperator(req.operator || '2');
+            const op = mapPointOperator(req.operator || '2');
             parts.push(`?/${req.reqId1}/? ${op} ?/${req.reqId2}/?`);
             break;
         }
 
         case 'or': {
             if (req.orRequireds && req.orRequireds.length > 0) {
-                const orParts = req.orRequireds.map(sub => migrateRequiredNode(sub));
+                const orParts = req.orRequireds.map(sub => migrateRequiredNode(sub, options)).filter((part) => part !== '');
+                if (orParts.length === 0) break;
                 if (req.orNum && req.orNum > 1) {
                     parts.push(`ATLEAST(${req.orNum}, ${orParts.join(', ')})`);
                 } else {
@@ -608,22 +652,25 @@ function migrateRequiredNode(req: Requireds): string {
         }
 
         case 'selFromGroups': {
-            const op = mapOperator(req.selFromOperators || '2');
+            const selNum = req.selNum || 0;
+            const op = mapSelFromOperator(req.selFromOperators || '1', selNum);
             const ids = (req.selGroups || []).join(',');
-            parts.push(`SELFROM_GROUPS('${ids}', '${op}', ${req.selNum || 0})`);
+            parts.push(`SELFROM_GROUPS('${ids}', '${op}', ${selNum})`);
             break;
         }
 
         case 'selFromRows': {
-            const op = mapOperator(req.selFromOperators || '2');
+            const selNum = req.selNum || 0;
+            const op = mapSelFromOperator(req.selFromOperators || '1', selNum);
             const ids = (req.selRows || []).join(',');
-            parts.push(`SELFROM_ROWS('${ids}', '${op}', ${req.selNum || 0})`);
+            parts.push(`SELFROM_ROWS('${ids}', '${op}', ${selNum})`);
             break;
         }
 
         case 'selFromWhole': {
-            const op = mapOperator(req.selFromOperators || '2');
-            parts.push(`SELFROM_ALL('${op}', ${req.selNum || 0})`);
+            const selNum = req.selNum || 0;
+            const op = mapSelFromOperator(req.selFromOperators || '1', selNum);
+            parts.push(`SELFROM_ALL('${op}', ${selNum})`);
             break;
         }
 
@@ -631,9 +678,26 @@ function migrateRequiredNode(req: Requireds): string {
             parts.push(`GID('${req.reqId}')`);
             break;
 
-        case 'word':
-            parts.push(`{/${req.reqId}/} == '${req.reqPoints || ''}'`);
+        case 'word': {
+            if (options?.wordRequirementToScript) {
+                const script = options.wordRequirementToScript(req).trim();
+                if (script) parts.push(script);
+                break;
+            }
+            const values = (req.orRequired ?? [])
+                .map((entry) => typeof entry.req === 'string' ? entry.req : '')
+                .filter((value, index, all) => all.indexOf(value) === index);
+            if (values.length === 0) {
+                values.push(typeof req.reqPoints === 'undefined' ? '' : String(req.reqPoints));
+            }
+            const comparisons = values.map((value) => `{/${req.reqId}/} == '${escapeScriptString(value)}'`);
+            if (comparisons.length > 1) {
+                parts.push(`(${comparisons.join(' OR ')})`);
+            } else if (comparisons.length === 1) {
+                parts.push(comparisons[0]);
+            }
             break;
+        }
 
         default:
             // Unknown type - try basic id check
@@ -646,7 +710,7 @@ function migrateRequiredNode(req: Requireds): string {
     // Handle sub-requireds (ANDed with parent)
     if (req.requireds && req.requireds.length > 0) {
         for (const sub of req.requireds) {
-            const subScript = migrateRequiredNode(sub);
+            const subScript = migrateRequiredNode(sub, options);
             if (subScript) parts.push(subScript);
         }
     }
@@ -655,7 +719,7 @@ function migrateRequiredNode(req: Requireds): string {
     if (req.more && req.more.length > 0) {
         for (const m of req.more) {
             if (m.type === 'points' && m.id) {
-                const op = mapOperator(m.operator || '2');
+                const op = mapPointOperator(m.operator || '2');
                 parts.push(`?/${m.id}/? ${op} ${m.points || 0}`);
             }
         }
@@ -668,11 +732,11 @@ function migrateRequiredNode(req: Requireds): string {
  * Migrate an array of legacy Requireds to a requirement script string.
  * Multiple requireds are ANDed together.
  */
-export function migrateRequiredsToScript(requireds: Requireds[]): string {
+export function migrateRequiredsToScript(requireds: Requireds[], options?: RequirementMigrationOptions): string {
     if (!requireds || requireds.length === 0) return '';
 
     const parts = requireds.map(req => {
-        const script = migrateRequiredNode(req);
+        const script = migrateRequiredNode(req, options);
         return script;
     }).filter(s => s.length > 0);
 

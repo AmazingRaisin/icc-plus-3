@@ -1,0 +1,1 @@
+https://cloudflare-cors-anywhere.bularia-ishungry.workers.dev/?

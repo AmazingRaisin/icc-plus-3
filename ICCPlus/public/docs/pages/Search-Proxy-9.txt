@@ -1,0 +1,105 @@
+# Setting Up A CORS Proxy
+
+What is a CORS Proxy? It is in simple terms, a second 'website' where you have web data flow to bypass limitations when grabbing data from other sites. We use many of these proxies in the image search feature within the editor to access images on other sites without them getting blocked by the browser for various technical reasons. The issue is, these proxies are public, and therefore everyone using them slows them down. The workaround is to create your own proxies, so that only your own web data flows through it, rather than a large group of people. This speeds up the image search feature drastically, and enhances security.
+
+This step by step is a tutorial on how to set up this proxy yourself. It is free and only requires you to create an account on Cloudflare. You can also create more than one of these proxies, as long as you create a new Cloudflare account for each.
+
+---
+
+First, download the zip file at this link : [CORS Proxy Zip File](../media/cors/cloudflare-cors-anywhere.zip) . This zip file is what will run the CORS proxy on CloudFlare. You can check the code yourself to see there is nothing sketchy going on inside it. It simply takes in traffic like a pipe, and redirects it to the website you are accessing.
+
+With that new zip file, find it inside your downloads folder.
+
+![ca2](../media/cors/ca2.png)
+
+Then move it to its own folder and extract it.
+
+![ca3](../media/cors/ca3.png)
+
+It will leave you with a folder with the proxy contents / files.
+
+![ca4](../media/cors/ca4.png)
+
+As you can see here, there are 6 files.
+
+![ca5](../media/cors/ca5.png)
+
+Now, search CloudFlare in whatever web browser you use, and go onto the website.
+
+![ca6](../media/cors/ca6.png)
+
+Now that you are on the website, create an account.
+
+![ca7](../media/cors/ca7.png)
+
+Once you've created an account, it should bring you to a dashboard that looks like this:
+
+![ca8](../media/cors/ca8.png)
+
+On that dashboard, click on the 'Compute' button dropdown on the left. It will open a bunch of new options, but click on the one that says 'Workers' or 'Workers & Pages':
+
+![ca9](../media/cors/ca9.png)
+
+This should bring you to a new page that looks like the below. Once you are in this page, click the 'Create Application' button.
+
+![ca10](../media/cors/ca10.png)
+
+Now, it will bring you to a new page. You'll want to click the option that says 'Start with Hello World!'.
+
+![ca112](../media/cors/ca11-2.png)
+
+Once that happens, a bunch of code will pop up that looks like this, but just click the 'Deploy' button on the bottom.
+
+![ca122](../media/cors/ca12-2.png)
+
+You've now created a application. It will bring you to a new page, where you will see a 'Edit Code' button. Click that.
+
+![ca13](../media/cors/ca13.png)
+
+Now it will bring you to a new page where you can modify and add code. You don't need to do much 'coding' though. Click the little page icon next to the code to open the file browser.
+
+![ca14](../media/cors/ca14.png)
+
+Take those files you extracted from the zip file, and drag them into the file browser box that was just opened.
+
+![ca15](../media/cors/ca15.png)
+
+Now, they'll be two files with '.js' at the end of their names (index.js and worker.js). The 'worker.js' file is what will actually be running, so we need to copy all of the content of 'index.js' into 'worker.js', replacing everything in 'worker.js' with what is currently in 'index.js',
+
+![ca152](../media/cors/ca15_2.png)
+
+You can do this by either selecting everything manually, or pressing 'ctrl-a', then 'ctrl-c'.
+
+![ca153](../media/cors/ca15_3.png)
+
+Go to 'worker.js' and do 'ctrl-a' and 'ctrl-v' to replace the text/code with the new code.
+
+![ca154](../media/cors/ca15_4_2.png)
+
+With the new code in place, press the 'Deploy' button in the top right. No need to save the changes, as Deploy will save them.
+
+![ca16](../media/cors/ca16.png)
+
+With the changes applied, now grab the link you see circled here. It will look different than my own here, but it will still be a link in general. This is the link for your proxy.
+
+![ca17](../media/cors/ca17.png)
+
+Go back to ICC Remix and enter the image search menu. Click the little settings button for the menu on the left side with the cog icon.
+
+![ca18](../media/cors/ca18.png)
+
+Paste your proxy link that you grabbed earlier into the 'Custom CORS Proxy' text box. IMPORTANT: add a question mark at the end of your link, otherwise, the proxy you made won't work. Then, enabled the 'Put Custom CORS Proxy First' option.
+
+![ca19](../media/cors/ca19.png)
+
+With the option enabled for putting the proxy first, and the link and it's question mark pasted in, hit the 'Add' button.
+
+![ca20](../media/cors/ca20.png)
+
+Now, your proxy link should show up as added.
+
+![ca21](../media/cors/ca21.png)
+
+Now you can close the menu and search images. If you did everything right, the speed of searches should be much fast and less errors should occur (due to rate limits). You can add more than one custom proxy if you would like as well. Custom CORS proxies should stay beyond site reloads, unless I messed something up.
+
+![ca22](../media/cors/ca22.png)

@@ -69,6 +69,14 @@
                                 </FormField>
                             </div>
                             <div class="col-12">
+                                <FormField>
+                                    <Switch bind:checked={viewerSettings.fastMobilePressDetectionEnabled} onSMUISwitchChange={() => viewerSettings.fastMobilePressDetectionManualOverride = true} color="secondary" class="switch-scale" />
+                                    {#snippet label()}
+                                        Use Fast Mobile Press Detection
+                                    {/snippet}
+                                </FormField>
+                            </div>
+                            <div class="col-12">
                                 <Wrapper text="Enabling this option may cause image downloads to fail or reduce the image resolution.">
                                     <FormField>
                                         <Switch bind:checked={viewerSettings.isSingleFile} color="secondary" class="switch-scale" />
@@ -174,13 +182,16 @@
         {:else if active === 'About'}
             <Paper role="tabpanel" variant="unelevated">
                 <PaperTitle class="text-center">
-                    <b>Interactive CYOA Creator Plus</b>
+                    <b>ICC Remix</b>
                 </PaperTitle>
                 <PaperContent>
                     <div class="container-fluid p-0">
                         <div class="row gy-3">
                             <div class="col-12 text-right">
-                                v{appVersion}<br>
+                                v1.3.0
+                            </div>
+                            <div class="col-12 text-right">
+                                CYOA ID: {app.jumpchainCyoaId || '(not set)'}
                             </div>
                         </div>
                     </div>
@@ -204,7 +215,7 @@
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
     import Textfield from '$lib/custom/textfield';
-	import { app, musicPlayer, bgmVariables, choiceMap, buildAutoSave, buildAbortController, appVersion, viewerSettings } from '$lib/store/store.svelte';
+	import { app, musicPlayer, bgmVariables, choiceMap, buildAutoSave, buildAbortController, viewerSettings } from '$lib/store/store.svelte';
 	import { get } from 'svelte/store';
     import { Wrapper } from '$lib/custom/tooltip';
 

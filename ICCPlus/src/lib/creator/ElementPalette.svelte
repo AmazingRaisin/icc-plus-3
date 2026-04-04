@@ -101,6 +101,19 @@
             </svg>`
         },
         {
+            type: 'freeform-choice-row', label: 'Choice Freeform', icon: 'view-grid-plus',
+            preview: `<svg viewBox="0 0 80 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="78" height="42" rx="2" fill="#ede7f6" stroke="#9575cd" stroke-width=".7" stroke-dasharray="3 2"/>
+                <rect x="5" y="4" width="70" height="8" rx="2" fill="#d1c4e9" stroke="#9575cd" stroke-width=".5"/>
+                <rect x="7" y="14" width="32" height="24" rx="2" fill="#e8eaf6" stroke="#7986cb" stroke-width=".5"/>
+                <rect x="41" y="19" width="32" height="19" rx="2" fill="#e8eaf6" stroke="#7986cb" stroke-width=".5"/>
+                <rect x="10" y="17" width="14" height="7" rx="1" fill="#c5cae9"/>
+                <rect x="44" y="22" width="14" height="6" rx="1" fill="#c5cae9"/>
+                <rect x="10" y="27" width="18" height="2" rx="1" fill="#5c6bc0"/>
+                <rect x="44" y="30" width="20" height="2" rx="1" fill="#5c6bc0"/>
+            </svg>`
+        },
+        {
             type: 'freeform-choice', label: 'Free Choice', icon: 'image-area',
             preview: `<svg viewBox="0 0 80 44" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect x="8" y="2" width="64" height="40" rx="3" fill="#fce4ec" stroke="#f48fb1" stroke-width=".7"/>
@@ -109,6 +122,19 @@
                 <rect x="38" y="12" width="14" height="12" rx="1" fill="#fff" stroke="#f48fb1" stroke-width=".4"/>
                 <rect x="12" y="36" width="20" height="2" rx="1" fill="#e91e63"/>
                 <circle cx="52" cy="37" r="3" fill="#66bb6a" opacity=".6"/>
+            </svg>`
+        },
+        {
+            type: 'global-sprite', label: 'Sprite', icon: 'sticker-emoji',
+            preview: `<svg viewBox="0 0 80 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="78" height="42" rx="2" fill="#fffde7" stroke="#fdd835" stroke-width=".7"/>
+                <rect x="6" y="6" width="68" height="32" rx="2" fill="#fff8e1" stroke="#ffd54f" stroke-width=".5"/>
+                <rect x="20" y="10" width="26" height="22" rx="2" fill="#e3f2fd" stroke="#42a5f5" stroke-width=".5"/>
+                <rect x="22" y="12" width="22" height="14" rx="1" fill="#bbdefb"/>
+                <path d="M24 25l6-6 5 4 4-3 3 5z" fill="#42a5f5" opacity=".5"/>
+                <rect x="49" y="13" width="6" height="6" rx="1" fill="#ef5350"/>
+                <rect x="57" y="13" width="6" height="6" rx="1" fill="#66bb6a"/>
+                <rect x="49" y="22" width="14" height="2" rx="1" fill="#5c6bc0"/>
             </svg>`
         },
         {

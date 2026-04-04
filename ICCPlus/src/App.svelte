@@ -8,10 +8,10 @@
         style="text-align: center"
     >
         <Title class="d-flex d-column" tabindex={0} autofocus>
-            <span class="main-title">Interactive CYOA Creator Remix 1</span>
+            <span class="main-title">Interactive CYOA Creator Remix</span>
             <span class="sub-title">Created by MeanDelay / Recreated by Wahaha303 / Remixed by hungrybularia</span>
-            <span class="sub-title--version">v1.1.0</span>
-            <span class="sub-title--date">Last Updated: {getDate('2026-03-06T12:00:00Z')}</span>
+            <span class="sub-title--version">v1.3.0</span>
+            <span class="sub-title--date">Last Updated: {getDate('2026-04-04T12:00:00Z')}</span>
         </Title>
         <Content>
             <div class="row g-4">
@@ -23,14 +23,14 @@
                     </div>
                 {/each}
                 <div class="col-12">
-                    <Button href="https://github.com/wahaha303/ICCPlus/releases/latest" target="_blank">
-                        <Label class="dialog-actions--btn">Download ICC Plus 2 Viewer</Label>
+                    <Button href="https://github.com/AmazingRaisin/icc-remix-1/issues" target="_blank">
+                        <Label class="dialog-actions--btn">Report A Bug Or Issue</Label>
                     </Button>
                 </div>
                 <div class="col-12">
-                    <Button variant="raised" href="https://github.com/wahaha303/ICCPlus-Desktop/releases/latest" target="_blank" class="m-1 w-auto">
+                    <Button variant="raised" href="https://www.dropbox.com/scl/fi/bwe3g6o5jgcm4dgqmq06o/ICCRemixLocal4.zip?rlkey=u1jwt1ehx4ox65a406h3dda0w&st=q0qlo3dw&dl=0" target="_blank" class="m-1 w-auto">
                         <BtnIcon class="mdi mdi-microsoft-windows" />
-                        <Label style="text-transform:none">ICC Plus 2 Desktop Version</Label>
+                        <Label style="text-transform:none">ICC Remix Local Version</Label>
                     </Button>
                     <Button variant="raised" href="https://github.com/AmazingRaisin/icc-plus-3" target="_blank" class="m-1 w-auto">
                         <BtnIcon class="mdi mdi-github" />
@@ -62,7 +62,7 @@
     import Snackbar, {Label as SnackbarLabel } from '@smui/snackbar';
     import ViewerMain from '$lib/viewer/ViewerMain.svelte';
     import InfoMain from '$lib/information/InfoMain.svelte';
-    import { app, bgmPlayer, currentComponent, currentTheme, initStoreSaves, initBuildSaves, setShortcut, snackbarVariables, getDate, isMediaSupport, useAltMenu, applyThemeVariables } from '$lib/store/store.svelte';
+    import { app, bgmPlayer, currentComponent, currentTheme, initStoreSaves, initBuildSaves, setShortcut, snackbarVariables, getDate, useAltMenu, applyThemeVariables } from '$lib/store/store.svelte';
     import { onDestroy, onMount } from 'svelte';
 
     let open = $state(true);
@@ -75,39 +75,36 @@
     ];
 
     function autoModeWatcher() {
-		let t = localStorage.getItem('theme') as string;
+		let t = localStorage.getItem('theme') as string | null;
         let themeDarkLink: HTMLLinkElement | null = document.head.querySelector('#theme-dark');
         let themeLightLink: HTMLLinkElement | null = document.head.querySelector('#theme-light');
-        let isSupport = isMediaSupport();
 
-		if (t === 'dark') {
-            if (isSupport) {
-                if (themeDarkLink) {
-                    themeDarkLink.media = 'screen and (prefers-color-scheme: light)';
-                }
-                if (themeLightLink) {
-                    themeLightLink.media = 'screen and (prefers-color-scheme: dark)';
-                }
-                currentTheme.value = 'dark';
-            } else {
-                if (themeDarkLink) {
-                    themeDarkLink.media = 'all';
-                }
+        const applyThemeLinkMode = (mode: 'dark' | 'light' | 'auto') => {
+            if (mode === 'dark') {
+                if (themeDarkLink) themeDarkLink.media = 'all';
+                if (themeLightLink) themeLightLink.media = 'not all';
+                return;
+            }
+            if (mode === 'light') {
+                if (themeDarkLink) themeDarkLink.media = 'not all';
+                if (themeLightLink) themeLightLink.media = 'all';
+                return;
+            }
+            if (themeDarkLink) themeDarkLink.media = 'screen and (prefers-color-scheme: dark)';
+            if (themeLightLink) themeLightLink.media = 'screen and (prefers-color-scheme: light)';
+        };
 
-                if (themeLightLink) {
-                    themeLightLink.media = 'not all';
-                }
-            }
-		} else if (!isSupport) {
-            if (themeLightLink) {
-                themeLightLink.media = 'all';
-            }
-            if (themeDarkLink) {
-                themeDarkLink.media = 'not all';
-            }
+        if (t === 'dark' || t === 'light') {
+            applyThemeLinkMode(t);
+            currentTheme.value = t;
+        } else {
+            applyThemeLinkMode('auto');
+            const prefersDark = typeof window !== 'undefined'
+                && typeof window.matchMedia === 'function'
+                && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            currentTheme.value = prefersDark ? 'dark' : 'light';
         }
-
-        applyThemeVariables(t === 'dark' ? 'dark' : 'light');
+        applyThemeVariables(currentTheme.value);
 
         let u = localStorage.getItem('altMenu') as string;
 

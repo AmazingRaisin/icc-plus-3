@@ -39,6 +39,16 @@ import { type TextsPartial, type A11yTextsPartial } from '../utils/texts.js';
  * @prop onInput: ((color: { hsv: HsvaColor | null; rgb: RgbaColor | null; hex: string | null; color: Colord | null }) =&gt; void) | undefined — listener, dispatch an event when the color changes
  */
 declare const ColorPicker: import("svelte").Component<{
+    /** optional extra action rendered in the text input footer row */
+    textInputExtraAction?: {
+        icon?: string;
+        label?: string;
+        title?: string;
+        ariaLabel?: string;
+        active?: boolean;
+        disabled?: boolean;
+        onClick?: () => void;
+    } | undefined;
     /** customize the ColorPicker component parts. Can be used to display a Chrome variant or an Accessibility Notice */
     components?: Partial<Components>;
     /** input label, hidden when the ColorPicker is always shown (prop `isDialog={false}`) */

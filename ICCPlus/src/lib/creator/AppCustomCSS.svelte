@@ -1,5 +1,6 @@
 <Dialog
     bind:open
+    class="custom-css-dialog"
     surface$style="width: 1200px; max-width: calc(100vw - 32px);"
     scrimClickAction=""
     escapeKeyAction=""
@@ -28,7 +29,7 @@
                 </div>
                 <div class="col-sm-6 col-12">
                     <Button action="accept">
-                        <Label>Close</Label>
+                        <Label class="dialog-actions--btn">Close</Label>
                     </Button>
                 </div>
             </div>
@@ -74,3 +75,14 @@
     }
     
 </script>
+<style>
+    :global(.custom-css-dialog .mdc-text-field__input::placeholder) {
+        color: var(--app-text-secondary, rgba(0, 0, 0, 0.6)) !important;
+        opacity: 1 !important;
+    }
+
+    :global(.custom-css-dialog .mdc-text-field__input::-webkit-input-placeholder) {
+        color: var(--app-text-secondary, rgba(0, 0, 0, 0.6)) !important;
+        opacity: 1 !important;
+    }
+</style>

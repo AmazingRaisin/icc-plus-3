@@ -1,0 +1,287 @@
+<script lang="ts">
+	import type { Texts } from '../../../utils/texts.js';
+	import type { RgbaColor, HsvaColor } from 'colord';
+
+	interface Props {
+		/** optional extra action rendered next to the mode button */
+		extraAction?: {
+			icon?: string;
+			label?: string;
+			title?: string;
+			ariaLabel?: string;
+			active?: boolean;
+			disabled?: boolean;
+			onClick?: () => void;
+		} | undefined;
+		/** if set to false, disables the alpha channel */
+		isAlpha: boolean;
+		/** rgb color */
+		rgb: RgbaColor;
+		/** hsv color */
+		hsv: HsvaColor;
+		/** hex color */
+		hex: string;
+		/** configure which hex, rgb and hsv inputs will be visible and in which order. If overridden, it is necessary to provide at least one value */
+		textInputModes: Array<'hex' | 'rgb' | 'hsv'>;
+		/** all translation tokens used in the library; can be partially overridden; see [full object type](https://github.com/Ennoriel/svelte-awesome-color-picker/blob/master/src/lib/utils/texts.ts) */
+		texts: Texts;
+		/** listener, dispatch an event when one of the color changes */
+		onInput: (color: { hsv?: HsvaColor; rgb?: RgbaColor; hex?: string }) => void;
+	}
+
+	let {
+		extraAction = undefined,
+		isAlpha,
+		rgb = $bindable(),
+		hsv = $bindable(),
+		hex = $bindable(),
+		textInputModes,
+		texts,
+		onInput
+	}: Props = $props();
+
+	const HEX_COLOR_REGEX = /^#?([A-F0-9]{6}|[A-F0-9]{8})$/i;
+
+	let mode: 'hex' | 'rgb' | 'hsv' = $state(textInputModes[0] || 'hex');
+
+	let nextMode = $derived(textInputModes[(textInputModes.indexOf(mode) + 1) % textInputModes.length]);
+
+	let h = $derived(Math.round(hsv.h));
+	let s = $derived(Math.round(hsv.s));
+	let v = $derived(Math.round(hsv.v));
+	let a = $derived(hsv.a === undefined || typeof hsv.a !== 'number' ? 1 : Math.round(hsv.a * 100) / 100);
+
+	type InputEvent = Event & { currentTarget: EventTarget & HTMLInputElement };
+
+	function updateHex(e: InputEvent) {
+		const target = e.target as HTMLInputElement;
+		if (HEX_COLOR_REGEX.test(target.value)) {
+			hex = target.value;
+			onInput({ hex });
+		}
+	}
+
+	function updateRgb(property: string) {
+		return function (e: InputEvent) {
+			const target = e.target as HTMLInputElement;
+			let num = parseFloat(target.value);
+			if (Number.isNaN(num)) {
+				target.value = '0';
+				num = 0;
+			}
+			rgb = { ...rgb, [property]: num };
+			onInput({ rgb });
+		};
+	}
+
+	function updateHsv(property: string) {
+		return function (e: InputEvent) {
+			const target = e.target as HTMLInputElement;
+			let num = parseFloat(target.value);
+			if (Number.isNaN(num)) {
+				target.value = '0';
+				num = 0;
+			}
+			hsv = { ...hsv, [property]: num };
+			onInput({ hsv });
+		};
+	}
+</script>
+
+<div class="text-input">
+	<div class="input-container">
+		{#if mode === 'hex'}
+			<input aria-label={texts.label.hex} value={hex} oninput={updateHex} style:flex={3} />
+		{:else if mode === 'rgb'}
+			<input aria-label={texts.label.r} value={rgb.r} type="number" min="0" max="255" oninput={updateRgb('r')} />
+			<input aria-label={texts.label.g} value={rgb.g} type="number" min="0" max="255" oninput={updateRgb('g')} />
+			<input aria-label={texts.label.b} value={rgb.b} type="number" min="0" max="255" oninput={updateRgb('b')} />
+		{:else}
+			<input aria-label={texts.label.h} value={h} type="number" min="0" max="360" oninput={updateHsv('h')} />
+			<input aria-label={texts.label.s} value={s} type="number" min="0" max="100" oninput={updateHsv('s')} />
+			<input aria-label={texts.label.v} value={v} type="number" min="0" max="100" oninput={updateHsv('v')} />
+		{/if}
+		{#if isAlpha}
+			<input
+				aria-label={texts.label.a}
+				value={a}
+				type="number"
+				min="0"
+				max="1"
+				step="0.01"
+				oninput={mode === 'hsv' ? updateHsv('a') : updateRgb('a')}
+			/>
+		{/if}
+	</div>
+
+	<div class="footer-row">
+		{#if textInputModes.length > 1}
+			<button type="button" class="mode-button {extraAction ? 'with-extra' : ''}" onclick={() => (mode = nextMode)}>
+				<span class="disappear" aria-hidden="true">{texts.color[mode]}</span>
+				<span class="appear">{texts.changeTo} {nextMode}</span>
+			</button>
+		{:else}
+			<div class="button-like mode-button {extraAction ? 'with-extra' : ''}">{texts.color[mode]}</div>
+		{/if}
+		{#if extraAction}
+			<button
+				type="button"
+				class="extra-action-button {extraAction.active ? 'active' : ''} {extraAction.disabled ? 'disabled' : ''}"
+				title={extraAction.title ?? extraAction.label ?? 'Action'}
+				aria-label={extraAction.ariaLabel ?? extraAction.title ?? extraAction.label ?? 'Action'}
+				disabled={!!extraAction.disabled}
+				onclick={() => {
+					if (!extraAction.disabled) extraAction.onClick?.();
+				}}
+			>
+				{#if extraAction.icon}
+					<i class={extraAction.icon}></i>
+				{:else}
+					{extraAction.label ?? '+'}
+				{/if}
+			</button>
+		{/if}
+	</div>
+</div>
+
+<!-- 
+@component text inputs for the hex, rgb and hsv colors. This component cannot be imported
+directly but can be overridden.
+
+**Import**
+_N.A._
+
+**Use**
+_N.A._
+
+**Props**
+@prop isAlpha: boolean — if set to false, disables the alpha channel
+@prop rgb: RgbaColor — rgb color
+@prop hsv: HsvaColor — hsv color
+@prop hex: string — hex color
+@prop textInputModes: Array&lt;'hex' | 'rgb' | 'hsv'&gt; — configure which hex, rgb and hsv inputs will be visible and in which order. If overridden, it is necessary to provide at least one value
+@prop texts: Texts — all translation tokens used in the library; can be partially overridden; see [full object type](https://github.com/Ennoriel/svelte-awesome-color-picker/blob/master/src/lib/utils/texts.ts)
+@prop onInput: (color: { hsv?: HsvaColor; rgb?: RgbaColor; hex?: string }) =&gt; void — listener, dispatch an event when one of the color changes
+-->
+<style>
+	.text-input {
+		margin: var(--text-input-margin, 5px 0 0);
+		width: calc(var(--picker-width, 200px) + 1px);
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		padding-inline: 6px;
+	}
+	.input-container {
+		display: flex;
+		flex: 1;
+		gap: 10px;
+	}
+	input,
+	button,
+	.button-like {
+		flex: 1;
+		border: none;
+		background-color: var(--cp-input-color, #eee);
+		color: var(--cp-text-color, var(--cp-border-color));
+		padding: 0;
+		border-radius: 5px;
+		height: 30px;
+		line-height: 30px;
+		text-align: center;
+	}
+	input {
+		width: 5px;
+		font-family: inherit;
+	}
+
+	button,
+	.button-like {
+		position: relative;
+		flex: 1;
+		height: 30px;
+		width: 100%;
+		transition: background-color 0.2s;
+		cursor: pointer;
+		font-family: inherit;
+	}
+	.footer-row {
+		position: relative;
+		display: block;
+		margin: 8px 0 0;
+		min-height: 30px;
+	}
+	.mode-button {
+		margin: 0;
+		width: 100%;
+		max-width: 100%;
+	}
+	.mode-button.with-extra {
+		padding-right: 34px;
+	}
+	.extra-action-button {
+		position: absolute;
+		right: 0;
+		top: 0;
+		width: 30px;
+		min-width: 30px;
+		padding: 0;
+		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		line-height: 1;
+		border-top-left-radius: 0;
+		border-bottom-left-radius: 0;
+		border-left: 1px solid var(--cp-button-hover-color, #ccc);
+	}
+	.extra-action-button.active {
+		background-color: var(--cp-button-hover-color, #ccc);
+	}
+	.extra-action-button.disabled {
+		background-color: #474747;
+		color: #d7d7d7;
+		border-left-color: #5f5f5f;
+		cursor: not-allowed;
+		opacity: 0.95;
+	}
+
+	.button-like {
+		cursor: default;
+	}
+
+	.appear,
+	.disappear {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		width: 100%;
+		transition: all 0.5s;
+	}
+	button:hover .disappear,
+	.appear {
+		opacity: 0;
+	}
+
+	.disappear,
+	button:hover .appear {
+		opacity: 1;
+	}
+
+	button:hover {
+		background-color: var(--cp-button-hover-color, #ccc);
+	}
+
+	input:focus,
+	button:focus {
+		outline: none;
+	}
+
+	input:focus-visible,
+	button:focus-visible {
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+</style>

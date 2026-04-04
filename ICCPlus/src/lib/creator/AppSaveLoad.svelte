@@ -127,7 +127,7 @@
     import Textfield from '$lib/custom/textfield';
     import JsZip from 'jszip';
     import type { App } from '$lib/store/types';
-	import { app, autoSaveSlot, saveSlots, saveToSlot, deleteSlot, snackbarVariables, isDataURL, getDataURL, getTimestamp, removeNulls, initializeApp, loadFromDisk, AppSchema, appVersion, getSelectedObjectId, loadFromSlot } from '$lib/store/store.svelte';
+	import { app, autoSaveSlot, saveSlots, saveToSlot, deleteSlot, snackbarVariables, isDataURL, getDataURL, getTimestamp, removeNulls, initializeApp, loadFromDisk, AppSchema, appVersion, getSelectedObjectId, loadFromSlot, stripTransientImageLoadingState, attachVariableModificationSaveState, flushPendingModificationTimers } from '$lib/store/store.svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
@@ -170,6 +170,90 @@
             .replace(/>/g, '&gt;');
     }
 
+    function replaceTemplateToken(html: string, token: string, value: string) {
+        return html.split(token).join(value);
+    }
+
+    function getOfflineViewerTemplateArrayBuffer() {
+        const offlineTemplateBase64 = typeof window !== 'undefined'
+            ? (window as any).__ICC_OFFLINE_VIEWER_TEMPLATE_BASE64
+            : undefined;
+        if (typeof offlineTemplateBase64 !== 'string' || offlineTemplateBase64.trim() === '') {
+            return null;
+        }
+        try {
+            const binary = atob(offlineTemplateBase64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes.buffer;
+        } catch (_error) {
+            return null;
+        }
+    }
+
+    async function loadViewerTemplateBuffer() {
+        const offlineBuffer = getOfflineViewerTemplateArrayBuffer();
+        if (offlineBuffer) return offlineBuffer;
+
+        const response = await fetch('./viewer-template.zip', { cache: 'no-store' });
+        if (!response.ok) {
+            throw new Error('Failed to fetch viewer template. Make sure viewer-template.zip exists in the public directory.');
+        }
+        return await response.arrayBuffer();
+    }
+
+    function buildFaviconTag(faviconHref: string) {
+        const href = typeof faviconHref === 'string' ? faviconHref.trim() : '';
+        if (href === '') return '';
+        return `<link rel="icon" href="${escapeHtmlAttr(href)}">`;
+    }
+
+    async function patchPlayableIndexHtml(
+        zip: JsZip,
+        siteTitle: string,
+        faviconHref: string,
+        projectSizeBytes: number,
+        projectDataScriptTag: string
+    ) {
+        const indexFile = zip.file('index.html');
+        if (!indexFile) return;
+
+        let indexHtml = await indexFile.async('string');
+        const escapedTitle = escapeHtmlText(normalizeExportSiteTitle(siteTitle));
+        const faviconTag = buildFaviconTag(faviconHref);
+        const projectSize = String(Math.max(0, projectSizeBytes));
+        const hasTemplateTokens = indexHtml.includes('{{ICC_SITE_TITLE}}')
+            || indexHtml.includes('{{ICC_PROJECT_SIZE}}')
+            || indexHtml.includes('{{ICC_FAVICON_TAG}}')
+            || indexHtml.includes('{{ICC_PROJECT_DATA_SCRIPT}}');
+
+        if (hasTemplateTokens) {
+            indexHtml = replaceTemplateToken(indexHtml, '{{ICC_SITE_TITLE}}', escapedTitle);
+            indexHtml = replaceTemplateToken(indexHtml, '{{ICC_PROJECT_SIZE}}', projectSize);
+            indexHtml = replaceTemplateToken(indexHtml, '{{ICC_FAVICON_TAG}}', faviconTag);
+            indexHtml = replaceTemplateToken(indexHtml, '{{ICC_PROJECT_DATA_SCRIPT}}', projectDataScriptTag);
+        } else {
+            indexHtml = indexHtml.replace(
+                /<title>[\s\S]*?<\/title>/i,
+                `<title>${escapedTitle}</title>`
+            );
+            indexHtml = indexHtml.replace(
+                /(<div[^>]*id=["']projectSize["'][^>]*>)[\s\S]*?(<\/div>)/i,
+                `$1${projectSize}$2`
+            );
+
+            if (faviconTag) {
+                indexHtml = indexHtml.replace(/<link\b[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\s*/gi, '');
+                indexHtml = indexHtml.replace('</head>', `${faviconTag}\n</head>`);
+            }
+            indexHtml = indexHtml.replace('</head>', `${projectDataScriptTag}\n</head>`);
+        }
+
+        zip.file('index.html', indexHtml);
+    }
+
     function addImage(str: string, base64: string, imgMap: Map<string, string>, zip: JsZip) {
         const img = imgMap.get(base64);
 
@@ -183,6 +267,8 @@
     }
 
     function normalizePrivateStylingFlags(tempApp: App) {
+        stripTransientImageLoadingState(tempApp);
+
         const normalizeEntity = (entity: any, isRow: boolean) => {
             if (!entity || !entity.isPrivateStyling) return;
             entity.privateFilterIsOn = !!entity.privateFilterIsOn;
@@ -192,6 +278,7 @@
             entity.privateAddonImageIsOn = !!entity.privateAddonImageIsOn;
             entity.privateAddonIsOn = !!entity.privateAddonIsOn;
             entity.privateBackgroundIsOn = !!entity.privateBackgroundIsOn;
+            entity.privateForegroundIsOn = !!entity.privateForegroundIsOn;
             entity.privateMultiChoiceIsOn = !!entity.privateMultiChoiceIsOn;
             if (isRow) {
                 entity.privateRowImageIsOn = !!entity.privateRowImageIsOn;
@@ -232,7 +319,62 @@
             tempApp.exportSiteFavicon = addImage(path, tempApp.exportSiteFavicon, imgMap, zip);
         }
 
-        const stylingKeys = [
+        const extractStylingImages = (
+            styling: any,
+            keys: Array<[string, string]>,
+            suffix: string = ''
+        ) => {
+            if (!styling || typeof styling !== 'object') return;
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i][0];
+                const val = keys[i][1];
+                const dataURL = styling[key];
+
+                if (dataURL && isDataURL(dataURL)) {
+                    const mime = getMime(dataURL);
+                    const ext = getExt(mime);
+                    const path = `images/${val}${suffix}.${ext}`;
+                    styling[key] = addImage(path, dataURL, imgMap, zip);
+                }
+            }
+        };
+        const extractStylingWithForegroundImages = (
+            styling: any,
+            keys: Array<[string, string]>
+        ) => {
+            extractStylingImages(styling, keys);
+            if (styling?.foreground && typeof styling.foreground === 'object') {
+                extractStylingImages(styling.foreground, keys, '_Fg');
+            }
+        };
+        const extractFreeFormImages = (freeFormData: any, prefix: string) => {
+            if (!freeFormData || typeof freeFormData !== 'object') return;
+            const extractImageNode = (node: any, suffix: string) => {
+                const dataURL = node?.image;
+                if (!dataURL || !isDataURL(dataURL)) return;
+                const mime = getMime(dataURL);
+                const ext = getExt(mime);
+                const path = `images/${prefix}_${suffix}.${ext}`;
+                node.image = addImage(path, dataURL, imgMap, zip);
+            };
+
+            if (Array.isArray(freeFormData.images)) {
+                for (let i = 0; i < freeFormData.images.length; i++) {
+                    extractImageNode(freeFormData.images[i], `FFI${i + 1}`);
+                }
+            }
+
+            if (!Array.isArray(freeFormData.layouts)) return;
+            for (let l = 0; l < freeFormData.layouts.length; l++) {
+                const layout = freeFormData.layouts[l];
+                if (!Array.isArray(layout?.images)) continue;
+                for (let i = 0; i < layout.images.length; i++) {
+                    extractImageNode(layout.images[i], `FFL${l + 1}I${i + 1}`);
+                }
+            }
+        };
+
+        const stylingKeys: Array<[string, string]> = [
             ['backgroundImage', 'Bg'],
             ['rowBackgroundImage', 'RBg'],
             ['objectBackgroundImage', 'OBg'],
@@ -242,23 +384,11 @@
             ['addonBorderImage', 'AB']
         ];
 
-        for (let i = 0; i < stylingKeys.length; i++) {
-            const key = stylingKeys[i][0];
-            const val = stylingKeys[i][1];
-            const dataURL = tempApp.styling[key];
-
-            if (dataURL && isDataURL(dataURL)) {
-                const mime = getMime(dataURL);
-                const ext = getExt(mime);
-                const path = `images/${val}.${ext}`;
-
-                tempApp.styling[key] = addImage(path, dataURL, imgMap, zip);
-            }
-        }
+        extractStylingWithForegroundImages(tempApp.styling, stylingKeys);
 
         for (let i = 0; i < tempApp.rows.length; i++) {
             const row = tempApp.rows[i];
-            const rowStylingKeys = [
+            const rowStylingKeys: Array<[string, string]> = [
                 ['rowBackgroundImage', `R${i + 1}_RBg`],
                 ['objectBackgroundImage', `R${i + 1}_OBg`],
                 ['addonBackgroundImage', `R${i + 1}_ABg`],
@@ -268,19 +398,7 @@
             ];
 
             if (typeof row.styling !== 'undefined') {
-                for (let j = 0; j < rowStylingKeys.length; j++) {
-                    const key = rowStylingKeys[j][0];
-                    const val = rowStylingKeys[j][1];
-                    const dataURL = row.styling[key];
-
-                    if (dataURL && isDataURL(dataURL)) {
-                        const mime = getMime(dataURL);
-                        const ext = getExt(mime);
-                        const path = `images/${val}.${ext}`;
-
-                        row.styling[key] = addImage(path, dataURL, imgMap, zip);
-                    }
-                }
+                extractStylingWithForegroundImages(row.styling, rowStylingKeys);
             }
 
             if (row.image && isDataURL(row.image)) {
@@ -290,11 +408,12 @@
 
                 row.image = addImage(path, row.image, imgMap, zip);
             }
+            extractFreeFormImages((row as any).freeFormData, `R${i + 1}`);
 
             if (typeof row.objects !== 'undefined') {
                 for (let j = 0; j < row.objects.length; j++) {
                     const choice = row.objects[j];
-                    const choiceStylingKeys = [
+                    const choiceStylingKeys: Array<[string, string]> = [
                         ['objectBackgroundImage', `R${i + 1}C${j + 1}_OBg`],
                         ['objectBorderImage', `R${i + 1}C${j + 1}_OB`],
                         ['addonBackgroundImage', `R${i + 1}C${j + 1}_ABg`],
@@ -302,19 +421,7 @@
                     ];
 
                     if (typeof choice.styling !== 'undefined') {
-                        for (let k = 0; k < choiceStylingKeys.length; k++) {
-                            const key = choiceStylingKeys[k][0];
-                            const val = choiceStylingKeys[k][1];
-                            const dataURL = choice.styling[key];
-
-                            if (dataURL && isDataURL(dataURL)) {
-                                const mime = getMime(dataURL);
-                                const ext = getExt(mime);
-                                const path = `images/${val}.${ext}`;
-
-                                choice.styling[key] = addImage(path, dataURL, imgMap, zip);
-                            }
-                        }
+                        extractStylingWithForegroundImages(choice.styling, choiceStylingKeys);
                     }
 
                     if (choice.image && isDataURL(choice.image)) {
@@ -353,7 +460,7 @@
         if (typeof tempApp.backpack !== 'undefined') {
             for (let i = 0; i < tempApp.backpack.length; i++) {
                 const row = tempApp.backpack[i];
-                const rowStylingKeys = [
+                const rowStylingKeys: Array<[string, string]> = [
                     ['rowBackgroundImage', `BR${i + 1}_RBg`],
                     ['objectBackgroundImage', `BR${i + 1}_OBg`],
                     ['addonBackgroundImage', `BR${i + 1}_ABg`],
@@ -363,19 +470,7 @@
                 ];
 
                 if (typeof row.styling !== 'undefined') {
-                    for (let j = 0; j < rowStylingKeys.length; j++) {
-                        const key = rowStylingKeys[j][0];
-                        const val = rowStylingKeys[j][1];
-                        const dataURL = row.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            row.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
+                    extractStylingWithForegroundImages(row.styling, rowStylingKeys);
                 }
 
                 if (row.image && isDataURL(row.image)) {
@@ -385,11 +480,12 @@
 
                     row.image = addImage(path, row.image, imgMap, zip);
                 }
+                extractFreeFormImages((row as any).freeFormData, `BR${i + 1}`);
 
                 if (typeof row.objects !== 'undefined') {
                     for (let j = 0; j < row.objects.length; j++) {
                         const choice = row.objects[j];
-                        const choiceStylingKeys = [
+                        const choiceStylingKeys: Array<[string, string]> = [
                             ['objectBackgroundImage', `BR${i + 1}C${j + 1}_OBg`],
                             ['objectBorderImage', `BR${i + 1}C${j + 1}_OB`],
                             ['addonBackgroundImage', `BR${i + 1}C${j + 1}_ABg`],
@@ -397,19 +493,7 @@
                         ];
 
                         if (typeof choice.styling !== 'undefined') {
-                            for (let k = 0; k < choiceStylingKeys.length; k++) {
-                                const key = choiceStylingKeys[k][0];
-                                const val = choiceStylingKeys[k][1];
-                                const dataURL = choice.styling[key];
-
-                                if (dataURL && isDataURL(dataURL)) {
-                                    const mime = getMime(dataURL);
-                                    const ext = getExt(mime);
-                                    const path = `images/${val}.${ext}`;
-
-                                    choice.styling[key] = addImage(path, dataURL, imgMap, zip);
-                                }
-                            }
+                            extractStylingWithForegroundImages(choice.styling, choiceStylingKeys);
                         }
 
                         if (choice.image && isDataURL(choice.image)) {
@@ -449,7 +533,7 @@
         if (typeof tempApp.rowDesignGroups !== 'undefined') {
             for (let i = 0; i < tempApp.rowDesignGroups.length; i++) {
                 const dGroup = tempApp.rowDesignGroups[i];
-                const rowStylingKeys = [
+                const rowStylingKeys: Array<[string, string]> = [
                     ['rowBackgroundImage', `RD${i + 1}_RBg`],
                     ['objectBackgroundImage', `RD${i + 1}_OBg`],
                     ['addonBackgroundImage', `RD${i + 1}_ABg`],
@@ -459,19 +543,7 @@
                 ];
 
                 if (typeof dGroup.styling !== 'undefined') {
-                    for (let j = 0; j < rowStylingKeys.length; j++) {
-                        const key = rowStylingKeys[j][0];
-                        const val = rowStylingKeys[j][1];
-                        const dataURL = dGroup.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            dGroup.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
+                    extractStylingWithForegroundImages(dGroup.styling, rowStylingKeys);
                 }
             }
         }
@@ -479,7 +551,7 @@
         if (typeof tempApp.objectDesignGroups !== 'undefined') {
             for (let i = 0; i < tempApp.objectDesignGroups.length; i++) {
                 const dGroup = tempApp.objectDesignGroups[i];
-                const choiceStylingKeys = [
+                const choiceStylingKeys: Array<[string, string]> = [
                     ['objectBackgroundImage', `OD${i + 1}_OBg`],
                     ['addonBackgroundImage', `OD${i + 1}_ABg`],
                     ['objectBorderImage', `OD${i + 1}_OB`],
@@ -487,19 +559,7 @@
                 ];
 
                 if (typeof dGroup.styling !== 'undefined') {
-                    for (let j = 0; j < choiceStylingKeys.length; j++) {
-                        const key = choiceStylingKeys[j][0];
-                        const val = choiceStylingKeys[j][1];
-                        const dataURL = dGroup.styling[key];
-
-                        if (dataURL && isDataURL(dataURL)) {
-                            const mime = getMime(dataURL);
-                            const ext = getExt(mime);
-                            const path = `images/${val}.${ext}`;
-
-                            dGroup.styling[key] = addImage(path, dataURL, imgMap, zip);
-                        }
-                    }
+                    extractStylingWithForegroundImages(dGroup.styling, choiceStylingKeys);
                 }
             }
         }
@@ -508,11 +568,13 @@
     function imageSeparation() {
         try {
             const zip = new JsZip();
+            flushPendingModificationTimers();
             const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
             const imgMap: Map<string, string> = new Map();
 
             tempApp.version = appVersion;
             normalizePrivateStylingFlags(tempApp);
+            attachVariableModificationSaveState(tempApp);
             extractAndSeparateImages(tempApp, imgMap, zip);
 
             const saveData = JSON.stringify(tempApp);
@@ -544,53 +606,54 @@
             snackbarVariables.labelText = 'Preparing export...';
             snackbarVariables.isOpen = true;
 
-            const response = await fetch('./viewer-template.zip');
-            if (!response.ok) {
-                throw new Error('Failed to fetch viewer template. Make sure viewer-template.zip exists in the public directory.');
-            }
-            const templateBuffer = await response.arrayBuffer();
+            const templateBuffer = await loadViewerTemplateBuffer();
             const zip = await JsZip.loadAsync(templateBuffer);
+            const selectedObjectIds = getSelectedObjectId().split(',');
 
+            flushPendingModificationTimers();
             const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
             tempApp.version = appVersion;
+            tempApp.activated = selectedObjectIds;
             tempApp.exportMode = true;
             tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
+            tempApp.hideScoresUpdated = tempApp.exportSiteHideScoresUpdated ?? true;
             normalizePrivateStylingFlags(tempApp);
+            attachVariableModificationSaveState(tempApp);
 
             const imgMap: Map<string, string> = new Map();
             extractAndSeparateImages(tempApp, imgMap, zip);
+            const portableImageMap: Record<string, string> = {};
+            imgMap.forEach((path, dataUrl) => {
+                if (typeof path === 'string' && path !== '' && typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
+                    portableImageMap[path] = dataUrl;
+                }
+            });
+            if (Object.keys(portableImageMap).length > 0) {
+                (tempApp as any).__portableImageMap = portableImageMap;
+            } else {
+                delete (tempApp as any).__portableImageMap;
+            }
 
             const projectData = JSON.stringify(tempApp);
-            const projectBlob = new Blob([projectData], { type: 'application/json' });
-            zip.file('project.json', projectBlob);
-
-            const indexFile = zip.file('index.html');
-            if (indexFile) {
-                // Inject project data into index.html.
-                // Escape </ sequences to prevent breaking out of script tag.
-                let indexHtml = await indexFile.async('string');
-                indexHtml = indexHtml.replace(
-                    /<title>[\s\S]*?<\/title>/i,
-                    `<title>${escapeHtmlText(tempApp.exportSiteTitle)}</title>`
-                );
-                if (tempApp.exportSiteFavicon) {
-                    indexHtml = indexHtml.replace(/<link\b[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\s*/gi, '');
-                    const faviconTag = `<link rel="icon" href="${escapeHtmlAttr(tempApp.exportSiteFavicon)}">`;
-                    indexHtml = indexHtml.replace('</head>', `${faviconTag}\n</head>`);
-                }
-                const safeProjectData = projectData.replace(/<\//g, '<\\/');
-                const scriptTag = `<script>window.__CYOA_PROJECT__=${safeProjectData};<\/script>`;
-                indexHtml = indexHtml.replace('</head>', `${scriptTag}\n</head>`);
-                zip.file('index.html', indexHtml);
-            }
+            const safeProjectData = projectData.replace(/<\//g, '<\\/');
+            const projectDataScriptTag = `<script>window.__CYOA_PROJECT__=${safeProjectData};<\/script>`;
+            zip.file('project.json', projectData);
+            await patchPlayableIndexHtml(
+                zip,
+                tempApp.exportSiteTitle,
+                tempApp.exportSiteFavicon ?? '',
+                new Blob([projectData], { type: 'application/json' }).size,
+                projectDataScriptTag
+            );
 
             if (includeSaveData) {
                 const editorApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
                 editorApp.version = appVersion;
+                editorApp.activated = selectedObjectIds;
                 normalizePrivateStylingFlags(editorApp);
+                attachVariableModificationSaveState(editorApp);
                 const editorData = JSON.stringify(editorApp);
-                const editorBlob = new Blob([editorData], { type: 'application/json' });
-                zip.file('project-editor.json', editorBlob);
+                zip.file('project-editor.json', editorData);
             }
 
             const blob = await zip.generateAsync({ type: 'blob' });
@@ -638,8 +701,8 @@
         const parsed = AppSchema.safeParse(cleanedData);
 
         if (parsed.success) {
-            initializeApp(parsed.data);
-            snackbarVariables.labelText = 'Data loaded successfully.';
+            const migrated = initializeApp(parsed.data);
+            snackbarVariables.labelText = migrated ? 'Migration completed successfully.' : 'Data loaded successfully.';
             snackbarVariables.isOpen = true;
         } else {
             snackbarVariables.labelText = 'Failed to load data.';
@@ -655,8 +718,8 @@
         const parsed = AppSchema.safeParse(cleanedData);
         
         if (parsed.success) {
-            initializeApp(parsed.data);
-            snackbarVariables.labelText = 'Data loaded successfully.';
+            const migrated = initializeApp(parsed.data);
+            snackbarVariables.labelText = migrated ? 'Migration completed successfully.' : 'Data loaded successfully.';
             snackbarVariables.isOpen = true;
         } else {
             snackbarVariables.labelText = 'Failed to load data.';
@@ -666,10 +729,12 @@
     }
 
     function saveToDisk() {
+        flushPendingModificationTimers();
         app.activated = getSelectedObjectId().split(',');
         const tempApp = JSON.parse(JSON.stringify(app));
         tempApp.version = appVersion;
         normalizePrivateStylingFlags(tempApp);
+        attachVariableModificationSaveState(tempApp);
 
         const saveData = JSON.stringify(tempApp);
         const blob = new Blob([saveData], { type: 'application/json' });
@@ -687,10 +752,12 @@
     }
 
     function saveApp(index: number) {
+        flushPendingModificationTimers();
         app.activated = getSelectedObjectId().split(',');
         const tempApp = JSON.parse(JSON.stringify(app));
         tempApp.version = appVersion;
         normalizePrivateStylingFlags(tempApp);
+        attachVariableModificationSaveState(tempApp);
 
         const key = `${location.pathname.replace(/\/index\.html$/, '/')}slot-${index}`;
         const userLocale = navigator.language;

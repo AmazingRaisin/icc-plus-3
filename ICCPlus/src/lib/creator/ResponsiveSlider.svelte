@@ -10,7 +10,7 @@
             <span></span><span></span><span></span>
         </div>
     </div>
-    <span class="drag-label">{currentWidth}px</span>
+    <span class="drag-label">{displayWidth}px</span>
 </div>
 
 <script lang="ts">
@@ -23,7 +23,9 @@
     // Content is left-aligned (after 220px sidebar), so slider position = viewport width - 220px sidebar - content width
     let dragging = $state(false);
     let sidebarWidth = 220;
-    let sliderLeft = $derived(sidebarWidth + currentWidth - 16);
+    const sliderThickness = 16;
+    let sliderLeft = $derived(sidebarWidth + currentWidth - sliderThickness);
+    let displayWidth = $derived(Math.max(Math.round(currentWidth - sliderThickness), 0));
 
     function startDrag(e: PointerEvent) {
         e.preventDefault();
@@ -42,7 +44,7 @@
         const dx = e.clientX - startX;
         // Slider compresses from the right side only
         const newWidth = Math.max(minWidth, Math.min(maxWidth, startWidth + dx));
-        currentWidth = newWidth;
+        currentWidth = Math.round(newWidth);
     }
 
     function stopDrag(e: PointerEvent) {

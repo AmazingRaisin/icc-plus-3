@@ -89,6 +89,7 @@
     import ColorVarField from '$lib/store/ColorVarField.svelte';
     import ImageUpload from '$lib/store/ImageUpload.svelte';
     import VarField from '$lib/store/VarField.svelte';
+    import { resolveField } from '$lib/store/store.svelte';
 
     type Prefix = 'bg' | 'rowBg' | 'objectBg' | 'addonBg' | 'backpackBg' | 'barBg' | 'barItemBg';
 
@@ -139,8 +140,7 @@
     }
 
     function getStr(key: string) {
-        const v = styling[key];
-        return typeof v === 'string' ? v : '';
+        return String(resolveField(styling, key, styling[key] ?? '') ?? '');
     }
 
     function setVal(key: string, value: any) {
@@ -155,6 +155,7 @@
         if (!owner.varExpressions) owner.varExpressions = {};
         if (value) owner.varExpressions[key] = value;
         else delete owner.varExpressions[key];
+        owner.varExpressions = { ...owner.varExpressions };
     }
 
     function openImage(key: string) {
@@ -180,7 +181,8 @@
     }
 
     function showField(key: string) {
-        return getBool(key) || !!owner?.varExpressions?.[key];
+        return getBool(key)
+            || (!!owner?.varExpressions && Object.prototype.hasOwnProperty.call(owner.varExpressions, key));
     }
 </script>
 

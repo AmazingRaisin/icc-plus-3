@@ -6,6 +6,8 @@ Many changes were added that differ from the original ICC Plus 1 an 2 builds, so
 
 Alongside these changes, I will also go over basic mechanics for new users who do not have previous experience with ICC Plus or are new to the community in general.
 
+If you have any questions that are not answered in these docs, suggestions, or bug reports, message me on Reddit. My username is 'hungrybularia'.
+
 ---
 
 # What Is ICC?

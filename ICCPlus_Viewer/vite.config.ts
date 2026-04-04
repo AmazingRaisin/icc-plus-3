@@ -28,6 +28,9 @@ export default defineConfig({
       modernPolyfills: true,
     }),
   ],
+  define: {
+    __ICC_PLAYABLE_BUILD__: false
+  },
   resolve: {
     alias: {
       $lib: fileURLToPath(new URL('./src/lib', import.meta.url))

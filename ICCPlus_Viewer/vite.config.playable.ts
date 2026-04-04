@@ -4,6 +4,9 @@ import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
   plugins: [svelte()],
+  define: {
+    __ICC_PLAYABLE_BUILD__: true
+  },
   resolve: {
     alias: [
       {

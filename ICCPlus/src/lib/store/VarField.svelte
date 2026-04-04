@@ -4,7 +4,7 @@
             <div class="var-filled-field var-expr-field">
                 <input
                     type="text"
-                    bind:value={expression}
+                    bind:value={() => getExpressionInputValue(), (v) => setExpressionInputValue(v)}
                     placeholder=" "
                     class="var-filled-input var-expression-input"
                 />
@@ -126,6 +126,8 @@
     } = $props();
 
     let isVarMode = $state(!!expression);
+    let isExpressionPlaceholder = $state(false);
+    let placeholderExpressionSeed = $state('');
     let isSelectOpen = $state(false);
     let selectFieldEl: HTMLDivElement | undefined = $state();
     let selectedOptionLabel = $derived.by(() => {
@@ -138,6 +140,18 @@
     $effect(() => {
         if (expression) {
             isVarMode = true;
+            // Keep visual-empty mode only when the parent still holds the same placeholder seed
+            // we intentionally wrote during a backspace-to-empty action.
+            if (isExpressionPlaceholder && expression === placeholderExpressionSeed) {
+                return;
+            }
+            isExpressionPlaceholder = false;
+            placeholderExpressionSeed = '';
+        } else {
+            // Parent cleared the expression key: return this field to normal mode.
+            isVarMode = false;
+            isExpressionPlaceholder = false;
+            placeholderExpressionSeed = '';
         }
     });
 
@@ -172,6 +186,44 @@
         isSelectOpen = false;
     }
 
+    function getExpressionInputValue(): string {
+        return isExpressionPlaceholder ? '' : expression;
+    }
+
+    function setExpressionInputValue(next: string) {
+        if (next === '') {
+            // Keep expression-mode key alive for parent UIs while allowing a visually empty field.
+            const seed = buildExpressionSeed();
+            expression = seed;
+            placeholderExpressionSeed = seed;
+            isExpressionPlaceholder = true;
+            return;
+        }
+        expression = next;
+        isExpressionPlaceholder = false;
+        placeholderExpressionSeed = '';
+    }
+
+    function buildExpressionSeed(): string {
+        if (type === 'checkbox') {
+            return value ? '1' : '0';
+        }
+        if (type === 'select') {
+            const optionIndex = options.findIndex((opt) => String(opt.value) === String(value));
+            if (optionIndex >= 0) return `${optionIndex}`;
+            if (typeof value === 'number' && Number.isFinite(value)) return `${value}`;
+            if (typeof value === 'string' && value !== '') return value;
+            return '0';
+        }
+        if (type === 'number') {
+            const n = Number(value);
+            return Number.isFinite(n) ? `${n}` : '0';
+        }
+
+        const text = `${value ?? ''}`;
+        return text !== '' ? text : '""';
+    }
+
     function toggleMode() {
         const nextMode = !isVarMode;
         isVarMode = nextMode;
@@ -179,19 +231,20 @@
         if (!nextMode) {
             // Exiting expression mode should clear the expression so mode persists after re-open.
             expression = '';
+            isExpressionPlaceholder = false;
+            placeholderExpressionSeed = '';
             return;
         }
 
         // Seed an initial expression for empty fields so expression mode can persist after re-open.
         if (!expression) {
-            if (type === 'checkbox') {
-                expression = value ? '1' : '0';
-            } else if (type === 'select') {
-                const optionIndex = options.findIndex((opt) => String(opt.value) === String(value));
-                expression = optionIndex >= 0 ? `${optionIndex}` : `${value ?? ''}`;
-            } else {
-                expression = `${value ?? ''}`;
-            }
+            const seed = buildExpressionSeed();
+            expression = seed;
+            placeholderExpressionSeed = seed;
+            isExpressionPlaceholder = true;
+        } else {
+            isExpressionPlaceholder = false;
+            placeholderExpressionSeed = '';
         }
     }
 </script>
@@ -220,7 +273,7 @@
     /* Filled field container (matches SMUI filled textfield) */
     .var-filled-field {
         position: relative;
-        background: var(--var-field-bg, #f5f5f5);
+        background: var(--var-field-bg, var(--app-input-bg, #f5f5f5));
         border-radius: 4px 4px 0 0;
         height: 56px;
         display: flex;
@@ -241,7 +294,7 @@
         outline: none;
         font-size: 14px;
         width: calc(100% - 36px);
-        color: var(--var-field-text, inherit);
+        color: var(--var-field-text, var(--app-text, inherit));
         box-sizing: border-box;
     }
     .var-expression-input {
@@ -254,7 +307,7 @@
         top: 50%;
         transform: translateY(-50%);
         font-size: 14px;
-        color: var(--var-field-label, rgba(0, 0, 0, 0.6));
+        color: var(--var-field-label, var(--app-text-secondary, rgba(0, 0, 0, 0.6)));
         pointer-events: none;
         transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), font-size 150ms cubic-bezier(0.4, 0, 0.2, 1);
         transform-origin: left top;
@@ -275,7 +328,7 @@
         left: 0;
         right: 0;
         height: 1px;
-        background: var(--var-field-border, rgba(0, 0, 0, 0.42));
+        background: var(--var-field-border, var(--app-border, rgba(0, 0, 0, 0.42)));
         transition: height 150ms;
     }
     .var-underline-active {
@@ -314,7 +367,7 @@
         outline: none;
         font-size: 14px;
         width: calc(100% - 36px);
-        color: var(--var-field-text, inherit);
+        color: var(--var-field-text, var(--app-text, inherit));
         cursor: pointer;
     }
     .var-select-input:not(.has-label) {
@@ -334,7 +387,7 @@
     }
     .var-select-trigger__icon {
         font-size: 18px;
-        color: var(--var-field-label, rgba(0, 0, 0, 0.6));
+        color: var(--var-field-label, var(--app-text-secondary, rgba(0, 0, 0, 0.6)));
         transition: transform 120ms ease;
     }
     .var-select-trigger--open .var-select-trigger__icon {
@@ -385,18 +438,18 @@
         width: 28px;
         height: 28px;
         min-width: 28px;
-        border: 1px solid var(--var-field-border, #ccc);
+        border: 1px solid var(--var-field-border, var(--app-border, #ccc));
         border-radius: 4px;
         background: transparent;
         cursor: pointer;
-        color: var(--var-field-label, #666);
+        color: var(--var-field-label, var(--app-text-secondary, #666));
         font-size: 16px;
         padding: 0;
         transition: background 0.15s, color 0.15s;
         z-index: 1;
     }
     .var-toggle-btn:hover {
-        background: var(--var-field-border, #eee);
+        background: var(--var-field-border, var(--app-input-hover-bg, #eee));
         color: var(--mdc-theme-primary, #6200ee);
     }
     .var-mode .var-toggle-btn {
@@ -412,7 +465,7 @@
         font-size: 14px;
         flex: 1;
         padding-left: 4px;
-        color: var(--var-field-text, inherit);
+        color: var(--var-field-text, var(--app-text, inherit));
         overflow: hidden;
         min-width: 0;
     }
@@ -433,7 +486,7 @@
         padding: 4px;
         flex: 1;
         min-width: 0;
-        color: var(--var-field-text, inherit);
+        color: var(--var-field-text, var(--app-text, inherit));
         font-size: 14px;
         text-align: left;
     }
@@ -444,7 +497,7 @@
         width: 22px;
         min-width: 22px;
         height: 22px;
-        border: 2px solid var(--var-field-border, rgba(0,0,0,0.42));
+        border: 2px solid var(--var-field-border, var(--app-border, rgba(0,0,0,0.42)));
         border-radius: 4px;
         background: transparent;
         transition: background 0.15s, border-color 0.15s;
@@ -477,18 +530,18 @@
         width: 28px;
         height: 28px;
         min-width: 28px;
-        border: 1px solid var(--var-field-border, #ccc);
+        border: 1px solid var(--var-field-border, var(--app-border, #ccc));
         border-radius: 4px;
         background: transparent;
         cursor: pointer;
-        color: var(--var-field-label, #666);
+        color: var(--var-field-label, var(--app-text-secondary, #666));
         font-size: 16px;
         padding: 0;
         transition: background 0.15s, color 0.15s;
         z-index: 1;
     }
     .var-number-btn:hover {
-        background: var(--var-field-border, #eee);
+        background: var(--var-field-border, var(--app-input-hover-bg, #eee));
         color: var(--mdc-theme-primary, #6200ee);
     }
     .var-number-btn--minus {

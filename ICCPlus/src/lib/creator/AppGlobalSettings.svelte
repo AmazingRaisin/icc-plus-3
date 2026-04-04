@@ -102,6 +102,14 @@
                                     {/snippet}
                                 </Select>
                             </div>
+                            <div class="col-12">
+                                <FormField>
+                                    <Switch bind:checked={() => app.showResizePopupOnLargeImport ?? true, (e) => app.showResizePopupOnLargeImport = e} color="secondary" class="switch-scale" />
+                                    {#snippet label()}
+                                        Display Resize Popup Menu on Large Import
+                                    {/snippet}
+                                </FormField>
+                            </div>
                         </div>
                     </div>
                 </PaperContent>
@@ -153,6 +161,14 @@
                             </div>
                             <div class="col-12">
                                 <FormField>
+                                    <Switch bind:checked={() => app.enableSmoothImageSwap ?? true, (e) => app.enableSmoothImageSwap = e} color="secondary" class="switch-scale" />
+                                    {#snippet label()}
+                                        Enable Smooth Image Swap
+                                    {/snippet}
+                                </FormField>
+                            </div>
+                            <div class="col-12">
+                                <FormField>
                                     <Switch bind:checked={() => app.useVW ?? false, (e) => app.useVW = e} color="secondary" class="switch-scale" />
                                     {#snippet label()}
                                         Use Viewport Units for Default Font Size
@@ -197,6 +213,11 @@
                             <div class="col-12">
                                 <Button onclickcapture={() => currentDialog = 'appEditorTheme'} variant="raised" >
                                     <Label>Editor Theme</Label>
+                                </Button>
+                            </div>
+                            <div class="col-12">
+                                <Button onclickcapture={cleanUnknownFieldsGlobalClick} variant="raised" >
+                                    <Label>Clean Unknown/Legacy Fields Globally</Label>
                                 </Button>
                             </div>
                         </div>
@@ -247,6 +268,14 @@
                                     <Switch bind:checked={() => app.hideImages ?? false, (e) => app.hideImages = e} color="secondary" class="switch-scale" />
                                     {#snippet label()}
                                         Hide Images in the Edit Mode
+                                    {/snippet}
+                                </FormField>
+                            </div>
+                            <div class="col-12">
+                                <FormField>
+                                    <Switch bind:checked={() => app.viewerModeDefaultOn ?? false, (e) => app.viewerModeDefaultOn = e} color="secondary" class="switch-scale" />
+                                    {#snippet label()}
+                                        Enable Viewer Mode by Default
                                     {/snippet}
                                 </FormField>
                             </div>
@@ -431,7 +460,7 @@
     import Textfield from '$lib/custom/textfield';
     import AppCustomCSS from './AppCustomCSS.svelte';
     import AppEditorTheme from './AppEditorTheme.svelte';
-	import { app, musicPlayer, bgmVariables, choiceMap, textFonts, autoSave, cyoaAbortController, snackbarVariables, useAltMenu, toggleAltMenu } from '$lib/store/store.svelte';
+	import { app, musicPlayer, bgmVariables, choiceMap, textFonts, autoSave, cyoaAbortController, snackbarVariables, useAltMenu, toggleAltMenu, cleanUnknownFieldsGlobally } from '$lib/store/store.svelte';
 	import { get } from 'svelte/store';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
@@ -497,6 +526,14 @@
             cyoaAbortController.abort();
         }
         autoSave();
+    }
+
+    function cleanUnknownFieldsGlobalClick() {
+        const removed = cleanUnknownFieldsGlobally();
+        snackbarVariables.labelText = removed > 0
+            ? `Cleaned ${removed} unknown/legacy field${removed === 1 ? '' : 's'} globally.`
+            : 'No unknown/legacy fields were found globally.';
+        snackbarVariables.isOpen = true;
     }
 
     async function importFont() {

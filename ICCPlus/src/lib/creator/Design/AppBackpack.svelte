@@ -48,9 +48,9 @@
                                 {/snippet}
                             </FormField>
                             <div class="px-5">
-                                {#if styling.backpackBgImage}
+                                {#if resolveImagePreview('backpackBgImage')}
                                     <button type="button" onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'backpackBgImage'}} class="btn--image-background">
-                                        <img src={styling.backpackBgImage} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
+                                        <img src={resolveImagePreview('backpackBgImage')} alt="Addon Background" loading="lazy" class="btn--image" style="max-height: 140px;" />
                                     </button>
                                 {/if}
                                 <Button onclickcapture={() => {currentDialog = 'appImageUpload'; imgProp = 'backpackBgImage'}} variant="raised">
@@ -89,7 +89,7 @@
     import NineSliceBackgroundFields from './NineSliceBackgroundFields.svelte';
     import Switch from '@smui/switch';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
-    import { app } from '$lib/store/store.svelte';
+    import { app, resolveField } from '$lib/store/store.svelte';
     import type { Styling } from '$lib/store/types';
 
     let { open, onclose }: { open: boolean; onclose: () => void; } = $props();
@@ -98,4 +98,8 @@
     let styling = $state<Styling>(app.styling);
     let isTransparent = $state(false);
     let dialogStyle = $derived(isTransparent ? 'opacity: 0.2' : '');
+
+    function resolveImagePreview(field: string): string {
+        return String(resolveField(styling, field, styling[field as keyof Styling] ?? '') ?? '');
+    }
 </script>
