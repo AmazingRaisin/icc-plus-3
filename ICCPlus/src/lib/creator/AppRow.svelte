@@ -344,7 +344,7 @@
             bind:this={rowHeaderElement}
             bind:clientWidth={rowHeaderClientWidth}
             bind:clientHeight={rowHeaderClientHeight}
-            style={`${row.title !== '' ? rowBackground : ''}${(rowHeaderForegroundLayer || rowHeaderForegroundOverlay) ? ' position: relative;' : ''}`}
+            style={`${row.title !== '' ? rowBackground : ''}${rowContentAreaMarginStyle}${(rowHeaderForegroundLayer || rowHeaderForegroundOverlay) ? ' position: relative;' : ''}`}
         >
             {#if row.title !== '' && rowBackgroundLayer}
                 <div style={rowBackgroundLayer}></div>
@@ -779,7 +779,7 @@
     import Textfield from '$lib/custom/textfield';
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkDupId, groupMap, getStyling, objectWidths, rowMap, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, objectWidthToNum, generateObjectId, activatedMap, dlgVariables, getScopedVariable, getGroups, winWidth, getGroupLabel, hexToRgba, toBackgroundFillCss, pasteObject, snackbarVariables, menuVariables, clearClipboard, removeAnchor, exportData, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, imgDialog, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, isElementVisible, checkAllScriptRequirements, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from '$lib/store/store.svelte';
+    import { app as appRaw, checkDupId, groupMap, getStyling, objectWidths, rowMap, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, objectWidthToNum, generateObjectId, activatedMap, dlgVariables, getScopedVariable, getGroups, winWidth, getGroupLabel, hexToRgba, toBackgroundFillCss, pasteObject, snackbarVariables, menuVariables, clearClipboard, removeAnchor, exportData, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, imgDialog, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, isElementVisible, checkAllScriptRequirements, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import type { Choice, ChoiceOptions, Requireds, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { tick } from 'svelte';
@@ -1144,6 +1144,14 @@
         }
 
         styles.push(`margin: ${rowStyle.rowBodyMarginTop}px ${rowStyle.rowBodyMarginSides}% ${rowStyle.rowBodyMarginBottom}px ${rowStyle.rowBodyMarginSides}%;`);
+        const containerSuffix = rowStyle.rowContainerBorderRadiusIsPixels ? 'px' : '%';
+        styles.push(`border-radius: ${rowStyle.rowContainerBorderRadiusTopLeft ?? 0}${containerSuffix} ${rowStyle.rowContainerBorderRadiusTopRight ?? 0}${containerSuffix} ${rowStyle.rowContainerBorderRadiusBottomRight ?? 0}${containerSuffix} ${rowStyle.rowContainerBorderRadiusBottomLeft ?? 0}${containerSuffix};`);
+        if (rowStyle.rowContainerOverflowIsOn) {
+            styles.push('overflow: hidden;');
+        }
+        if (rowStyle.rowContainerBorderIsOn) {
+            styles.push(buildBorderCss(rowStyle.rowContainerBorderWidth, rowStyle.rowContainerBorderStyle, rowStyle.rowContainerBorderColor));
+        }
         const rowBodyBgSource = rowBodyBgImage || rowBodyBgColor;
         const rowBodyVignette = rowBodyBgSource ? buildVignetteInsetShadow(rowBodyBgSource, 'bg', { viewportWidth: windowWidth }) : '';
         const rowBodyMask = rowBodyBgSource
@@ -1441,6 +1449,14 @@
     let rowBackground = $derived.by(() => rowBackgroundStyles.container);
     let rowBackgroundLayer = $derived.by(() => rowBackgroundStyles.layer);
     let rowBackgroundOverlay = $derived.by(() => rowBackgroundStyles.overlay);
+    let rowContentAreaMarginStyle = $derived.by(() => {
+        const topRaw = Number(rowStyle.rowContentMarginTopPx ?? 0);
+        const bottomRaw = Number(rowStyle.rowContentMarginBottomPx ?? 0);
+        const top = Number.isFinite(topRaw) ? topRaw : 0;
+        const bottom = Number.isFinite(bottomRaw) ? bottomRaw : 0;
+        if (top === 0 && bottom === 0) return '';
+        return ` margin-top: ${top}px; margin-bottom: ${bottom}px;`;
+    });
     let rowHeaderForegroundStyles = $derived.by(() => {
         if (!foregroundStyle) return { layer: '', overlay: '' };
         const fgColorOn = getOptionBool(foregroundStyle.rowBgColorIsOn, false);
@@ -1586,6 +1602,9 @@
         const rowImageMaskComposite = getVignetteMaskComposite(rowImageStyle, 'rowImg');
 
         styles.push('display: block; width: 100%; position: relative; z-index: 0;');
+        if (getImageSamplingNearestForField(row, 'image', false)) {
+            styles.push('image-rendering: crisp-edges; image-rendering: pixelated;');
+        }
         if (rowImageStyle.rowImgObjectFillIsOn) {
             styles.push(`object-fit: ${rowImageStyle.rowImgObjectFillStyle};`);
             const imgHeight = rowImageStyle.rowImgObjectFillHeight;

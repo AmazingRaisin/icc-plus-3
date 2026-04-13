@@ -8,11 +8,12 @@
     "build": "vite build && vite build --config vite.config.desktop.ts",
     "build:offline": "vite build --config vite.config.offline.ts && node build-offline.js",
     "preview": "vite build && vite preview",
+    "sync:ocr-assets": "node scripts/sync-tesseract-wasm-assets.mjs",
     "prepare": "npm run smui-theme-light && npm run smui-theme-dark",
     "smui-theme-light": "smui-theme compile public/css/smui.css -i src/theme",
     "smui-theme-dark": "smui-theme compile public/css/smui-dark.css -i src/theme/dark",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package && npm run sync:ocr-assets"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6.2.0",
@@ -75,6 +76,7 @@
     "svelte-awesome-color-picker": "^4.0.2",
     "svelte-dnd-action": "^0.9.61",
     "svelte-material-ui": "^8.0.3",
+    "tesseract-wasm": "^0.11.0",
     "zod": "^3.25.67"
   }
 }

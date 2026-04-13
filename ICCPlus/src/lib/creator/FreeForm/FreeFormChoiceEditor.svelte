@@ -398,7 +398,8 @@
         if (!zoomOutMode) return 1;
         const baseWidth = Math.max(editorCanvasWidth, 1);
         const baseHeight = Math.max(activeContainerHeight, 1);
-        const availableWidth = Math.max((canvasHostWidth || baseWidth) - 6, 1);
+        const hostInnerWidth = Math.max((canvasHostWidth || baseWidth) - 16, 1);
+        const availableWidth = hostInnerWidth;
         const availableHeight = Math.max(Math.min((viewportHeight || 800) * 0.6, 900), 220);
         const scale = Math.min(1, availableWidth / baseWidth, availableHeight / baseHeight);
         return Number.isFinite(scale) && scale > 0 ? scale : 1;

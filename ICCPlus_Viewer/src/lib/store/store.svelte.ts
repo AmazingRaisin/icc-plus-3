@@ -669,8 +669,20 @@ export const rowStyling = {
     rowBodyMarginSides: 1,
     rowBodyMarginTop: 25,
     rowBodyMarginBottom: 25,
+    rowContentMarginTopPx: 0,
+    rowContentMarginBottomPx: 0,
     rowTextPaddingY: 5,
     rowTextPaddingX: 10,
+    rowContainerBorderIsOn: false,
+    rowContainerBorderStyle: 'solid',
+    rowContainerBorderWidth: 1,
+    rowContainerBorderColor: '#000000',
+    rowContainerBorderRadiusTopLeft: 0,
+    rowContainerBorderRadiusTopRight: 0,
+    rowContainerBorderRadiusBottomRight: 0,
+    rowContainerBorderRadiusBottomLeft: 0,
+    rowContainerBorderRadiusIsPixels: true,
+    rowContainerOverflowIsOn: true,
     rowOverflowIsOn: true,
     rowDropShadowH: 0,
     rowDropShadowV: 0,
@@ -3099,7 +3111,11 @@ function countActiveChoicesInRow(row: Row, actMap: SvelteMap<string, ActivatedMa
     return count;
 }
 
-export function getElementState(id: string, actMap: SvelteMap<string, ActivatedMap> = activatedMap): number {
+export function getElementState(
+    id: string,
+    actMap: SvelteMap<string, ActivatedMap> = activatedMap,
+    resolvingStates: Set<string> = new Set()
+): number {
     // Check for group prefix
     if (id.startsWith('gid:')) {
         const groupId = id.substring(4);
@@ -3114,16 +3130,25 @@ export function getElementState(id: string, actMap: SvelteMap<string, ActivatedM
     const cMap = choiceMap.get(id);
     if (typeof cMap !== 'undefined') {
         const choice = cMap.choice;
-        const row = cMap.row;
         if (!checkRequirements(choice.requireds, actMap)) return 1; // disabled
+        const selectedState = actMap.has(choice.id) ? 4 : 3; // selected/unselected
+        if (resolvingStates.has(choice.id)) return selectedState;
+        resolvingStates.add(choice.id);
+        const scriptsMet = checkAllScriptRequirements(choice, actMap, undefined, resolvingStates);
+        resolvingStates.delete(choice.id);
+        if (!scriptsMet) return 1; // disabled by script requirements
         if (resolveHidden(choice) === '0') return 2; // hidden
-        if (actMap.has(choice.id)) return 4; // selected
-        return 3; // unselected
+        return selectedState;
     }
     // Check if it's a row
     const rMap = rowMap.get(id);
     if (typeof rMap !== 'undefined') {
         if (!checkRequirements(rMap.requireds, actMap)) return 1;
+        if (resolvingStates.has(rMap.id)) return 3;
+        resolvingStates.add(rMap.id);
+        const scriptsMet = checkAllScriptRequirements(rMap, actMap, undefined, resolvingStates);
+        resolvingStates.delete(rMap.id);
+        if (!scriptsMet) return 1;
         if (resolveHidden(rMap) === '0') return 2;
         return 3;
     }
@@ -3161,7 +3186,12 @@ export function isElementVisible(element: { hidden?: any; varExpressions?: Recor
 /**
  * Check a RequirementScript against the current state
  */
-export function checkScriptRequirement(reqScript: RequirementScript, actMap: SvelteMap<string, ActivatedMap> | undefined = activatedMap, contextEntity?: any): boolean {
+export function checkScriptRequirement(
+    reqScript: RequirementScript,
+    actMap: SvelteMap<string, ActivatedMap> | undefined = activatedMap,
+    contextEntity?: any,
+    resolvingStates: Set<string> = new Set()
+): boolean {
     if (!reqScript || !reqScript.script || reqScript.script.trim() === '') return true;
     const resolvedActMap = actMap ?? activatedMap;
     return evaluateScript(reqScript.script, {
@@ -3169,7 +3199,7 @@ export function checkScriptRequirement(reqScript: RequirementScript, actMap: Sve
             const point = pointTypeMap.get(id);
             return point ? point.startingSum : 0;
         },
-        getElementState: (id: string) => getElementState(id, resolvedActMap),
+        getElementState: (id: string) => getElementState(id, resolvedActMap, resolvingStates),
         getVariableValue: (id: string) => {
             const lookup = getScopedVariableLookup(id, contextEntity);
             if (!lookup) return '';
@@ -3912,6 +3942,44 @@ export function resolveField(entity: any, field: string, fallback: any = 0, cont
     return resolvedValue;
 }
 
+function normalizeSamplingBool(value: unknown): boolean | null {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (!normalized) return null;
+        return !['0', 'false', 'off', 'no', 'null', 'undefined'].includes(normalized);
+    }
+    return null;
+}
+
+export function getImageSamplingNearestForField(entity: any, field: string, fallback = false): boolean {
+    if (!entity || typeof entity !== 'object' || !field) return !!fallback;
+
+    const useSavedImageKey = `${field}UseSavedImage`;
+    const useSavedImage = normalizeSamplingBool(resolveField(entity, useSavedImageKey, entity[useSavedImageKey] ?? false, entity));
+    if (useSavedImage) {
+        const savedImageIdKey = `${field}SavedImageId`;
+        const savedImageIdRaw = resolveField(entity, savedImageIdKey, entity[savedImageIdKey] ?? '', entity);
+        const savedImageId = String(savedImageIdRaw ?? '').trim();
+        if (!savedImageId) return !!fallback;
+
+        const savedImage = app.savedImages?.find((item: any) => item?.id === savedImageId);
+        if (!savedImage) return !!fallback;
+
+        const savedSampling = normalizeSamplingBool(resolveField(savedImage, 'imageSamplingNearest', savedImage.imageSamplingNearest ?? undefined, savedImage));
+        if (savedSampling !== null) return savedSampling;
+
+        return !!fallback;
+    }
+
+    const fieldSamplingKey = `${field}SamplingNearest`;
+    const directSampling = normalizeSamplingBool(resolveField(entity, fieldSamplingKey, entity[fieldSamplingKey] ?? undefined, entity));
+    if (directSampling !== null) return directSampling;
+
+    return !!fallback;
+}
+
 /**
  * Return a shallow clone of an entity with any varExpressions applied.
  * This preserves the original "normal mode" values while providing runtime-resolved values.
@@ -4128,16 +4196,17 @@ export function resolveVarExpressions(entity: any): void {
 export function checkAllScriptRequirements(
     entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] },
     actMap: SvelteMap<string, ActivatedMap> = activatedMap,
-    contextEntity?: any
+    contextEntity?: any,
+    resolvingStates: Set<string> = new Set()
 ): boolean {
     entity = getExpressionProxy(entity);
     const reqContext = typeof contextEntity === 'undefined' ? entity : getExpressionProxy(contextEntity);
     if (entity.requirementScript) {
-        if (!checkScriptRequirement(entity.requirementScript, actMap, reqContext)) return false;
+        if (!checkScriptRequirement(entity.requirementScript, actMap, reqContext, resolvingStates)) return false;
     }
     if (entity.requirementScripts) {
         for (const rs of entity.requirementScripts) {
-            if (!checkScriptRequirement(rs, actMap, reqContext)) return false;
+            if (!checkScriptRequirement(rs, actMap, reqContext, resolvingStates)) return false;
         }
     }
     return true;
@@ -5580,6 +5649,34 @@ export function checkRequirements(requireds: Requireds[], actMap: SvelteMap<stri
     }
     return result;
 }
+export function extractYouTubeVideoId(raw: unknown): string {
+    const value = String(raw ?? '').trim();
+    if (!value) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(value)) return value;
+    try {
+        const parsed = new URL(value);
+        const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+        if (host === 'youtu.be') {
+            const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+            return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : '';
+        }
+        if (host.endsWith('youtube.com')) {
+            const fromQuery = parsed.searchParams.get('v') || '';
+            if (/^[A-Za-z0-9_-]{11}$/.test(fromQuery)) return fromQuery;
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            for (let i = 0; i < parts.length; i += 1) {
+                if ((parts[i] === 'embed' || parts[i] === 'shorts' || parts[i] === 'live') && parts[i + 1]) {
+                    const next = parts[i + 1];
+                    if (/^[A-Za-z0-9_-]{11}$/.test(next)) return next;
+                }
+            }
+        }
+    } catch (_error) {
+        const fallback = value.match(/(?:v=|\/)([A-Za-z0-9_-]{11})(?:[?&/]|$)/);
+        return fallback?.[1] || '';
+    }
+    return '';
+}
 export function wrapYoutubePlayer(player: YT.Player): MusicPlayer {
     return {
         type: 'youtube',
@@ -5953,7 +6050,7 @@ export async function initYoutubePlayer(localChoice: Choice | SelectableAddon) {
 export function initStyling(styling: any, oldVersion: boolean, isMain = false) {
     if (typeof styling !== 'undefined') {
         if (oldVersion) {
-            const keysToMultiply = ['addonBorderRadiusTopLeft', 'addonBorderRadiusTopRight', 'addonBorderRadiusBottomLeft', 'addonBorderRadiusBottomRight', 'addonImgBorderRadiusTopLeft', 'addonImgBorderRadiusTopRight', 'addonImgBorderRadiusBottomLeft', 'addonImgBorderRadiusBottomRight', 'objectBorderRadiusTopLeft', 'objectBorderRadiusTopRight', 'objectBorderRadiusBottomLeft', 'objectBorderRadiusBottomRight', 'objectImgBorderRadiusTopLeft', 'objectImgBorderRadiusTopRight', 'objectImgBorderRadiusBottomLeft', 'objectImgBorderRadiusBottomRight', 'rowBorderRadiusTopLeft', 'rowBorderRadiusTopRight', 'rowBorderRadiusBottomLeft', 'rowBorderRadiusBottomRight', 'rowImgBorderRadiusTopLeft', 'rowImgBorderRadiusTopRight', 'rowImgBorderRadiusBottomLeft', 'rowImgBorderRadiusBottomRight']
+            const keysToMultiply = ['addonBorderRadiusTopLeft', 'addonBorderRadiusTopRight', 'addonBorderRadiusBottomLeft', 'addonBorderRadiusBottomRight', 'addonImgBorderRadiusTopLeft', 'addonImgBorderRadiusTopRight', 'addonImgBorderRadiusBottomLeft', 'addonImgBorderRadiusBottomRight', 'objectBorderRadiusTopLeft', 'objectBorderRadiusTopRight', 'objectBorderRadiusBottomLeft', 'objectBorderRadiusBottomRight', 'objectImgBorderRadiusTopLeft', 'objectImgBorderRadiusTopRight', 'objectImgBorderRadiusBottomLeft', 'objectImgBorderRadiusBottomRight', 'rowBorderRadiusTopLeft', 'rowBorderRadiusTopRight', 'rowBorderRadiusBottomLeft', 'rowBorderRadiusBottomRight', 'rowContainerBorderRadiusTopLeft', 'rowContainerBorderRadiusTopRight', 'rowContainerBorderRadiusBottomLeft', 'rowContainerBorderRadiusBottomRight', 'rowImgBorderRadiusTopLeft', 'rowImgBorderRadiusTopRight', 'rowImgBorderRadiusBottomLeft', 'rowImgBorderRadiusBottomRight']
             
             for (let i = 0; i < keysToMultiply.length; i++) {
                 const key = keysToMultiply[i];
@@ -13505,8 +13602,20 @@ const rowStylingSchema = z.object({
     rowBodyMarginSides: z.coerce.number().optional(),
     rowBodyMarginTop: z.coerce.number().optional(),
     rowBodyMarginBottom: z.coerce.number().optional(),
+    rowContentMarginTopPx: z.coerce.number().optional(),
+    rowContentMarginBottomPx: z.coerce.number().optional(),
     rowTextPaddingY: z.coerce.number().optional(),
     rowTextPaddingX: z.coerce.number().optional(),
+    rowContainerBorderIsOn: z.coerce.boolean().optional(),
+    rowContainerBorderStyle: z.string().optional(),
+    rowContainerBorderWidth: z.coerce.number().optional(),
+    rowContainerBorderColor: z.string().optional(),
+    rowContainerBorderRadiusTopLeft: z.coerce.number().optional(),
+    rowContainerBorderRadiusTopRight: z.coerce.number().optional(),
+    rowContainerBorderRadiusBottomRight: z.coerce.number().optional(),
+    rowContainerBorderRadiusBottomLeft: z.coerce.number().optional(),
+    rowContainerBorderRadiusIsPixels: z.coerce.boolean().optional(),
+    rowContainerOverflowIsOn: z.coerce.boolean().optional(),
     rowDropShadowH: z.coerce.number().optional(),
     rowDropShadowV: z.coerce.number().optional(),
     rowDropShadowBlur: z.coerce.number().optional(),

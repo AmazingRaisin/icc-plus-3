@@ -1542,7 +1542,7 @@
     import VarField from '$lib/store/VarField.svelte';
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss } from '$lib/store/store.svelte';
+    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
     import { perfMeasure } from '$lib/store/perfMetrics';
@@ -3295,6 +3295,9 @@
             : { webkit: 'source-in', standard: 'intersect' };
 
         styles.push('display: block; width: 100%; position: relative; z-index: 0;');
+        if (getImageSamplingNearestForField(addon, 'image', false)) {
+            styles.push('image-rendering: crisp-edges; image-rendering: pixelated;');
+        }
         if (useDesign) {
             if (addonImageStyle.addonImgObjectFillIsOn) {
                 styles.push(`object-fit: ${addonImageStyle.addonImgObjectFillStyle};`);

@@ -669,8 +669,20 @@ export const rowStyling = {
     rowBodyMarginSides: 1,
     rowBodyMarginTop: 25,
     rowBodyMarginBottom: 25,
+    rowContentMarginTopPx: 0,
+    rowContentMarginBottomPx: 0,
     rowTextPaddingY: 5,
     rowTextPaddingX: 10,
+    rowContainerBorderIsOn: false,
+    rowContainerBorderStyle: 'solid',
+    rowContainerBorderWidth: 1,
+    rowContainerBorderColor: '#000000',
+    rowContainerBorderRadiusTopLeft: 0,
+    rowContainerBorderRadiusTopRight: 0,
+    rowContainerBorderRadiusBottomRight: 0,
+    rowContainerBorderRadiusBottomLeft: 0,
+    rowContainerBorderRadiusIsPixels: true,
+    rowContainerOverflowIsOn: true,
     rowOverflowIsOn: true,
     rowDropShadowH: 0,
     rowDropShadowV: 0,
@@ -1018,6 +1030,7 @@ export const app = $state<App>({
     customFonts: [],
     compressImageAuto: false,
     showResizePopupOnLargeImport: true,
+    nearestSamplingDefaultOnImport: false,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
@@ -1168,6 +1181,7 @@ export const defaultApp: App = {
     customFonts: [],
     compressImageAuto: false,
     showResizePopupOnLargeImport: true,
+    nearestSamplingDefaultOnImport: false,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
@@ -3099,7 +3113,11 @@ function countActiveChoicesInRow(row: Row, actMap: SvelteMap<string, ActivatedMa
     return count;
 }
 
-export function getElementState(id: string, actMap: SvelteMap<string, ActivatedMap> = activatedMap): number {
+export function getElementState(
+    id: string,
+    actMap: SvelteMap<string, ActivatedMap> = activatedMap,
+    resolvingStates: Set<string> = new Set()
+): number {
     // Check for group prefix
     if (id.startsWith('gid:')) {
         const groupId = id.substring(4);
@@ -3114,16 +3132,25 @@ export function getElementState(id: string, actMap: SvelteMap<string, ActivatedM
     const cMap = choiceMap.get(id);
     if (typeof cMap !== 'undefined') {
         const choice = cMap.choice;
-        const row = cMap.row;
         if (!checkRequirements(choice.requireds, actMap)) return 1; // disabled
+        const selectedState = actMap.has(choice.id) ? 4 : 3; // selected/unselected
+        if (resolvingStates.has(choice.id)) return selectedState;
+        resolvingStates.add(choice.id);
+        const scriptsMet = checkAllScriptRequirements(choice, actMap, undefined, resolvingStates);
+        resolvingStates.delete(choice.id);
+        if (!scriptsMet) return 1; // disabled by script requirements
         if (resolveHidden(choice) === '0') return 2; // hidden
-        if (actMap.has(choice.id)) return 4; // selected
-        return 3; // unselected
+        return selectedState;
     }
     // Check if it's a row
     const rMap = rowMap.get(id);
     if (typeof rMap !== 'undefined') {
         if (!checkRequirements(rMap.requireds, actMap)) return 1;
+        if (resolvingStates.has(rMap.id)) return 3;
+        resolvingStates.add(rMap.id);
+        const scriptsMet = checkAllScriptRequirements(rMap, actMap, undefined, resolvingStates);
+        resolvingStates.delete(rMap.id);
+        if (!scriptsMet) return 1;
         if (resolveHidden(rMap) === '0') return 2;
         return 3;
     }
@@ -3161,7 +3188,12 @@ export function isElementVisible(element: { hidden?: any; varExpressions?: Recor
 /**
  * Check a RequirementScript against the current state
  */
-export function checkScriptRequirement(reqScript: RequirementScript, actMap: SvelteMap<string, ActivatedMap> | undefined = activatedMap, contextEntity?: any): boolean {
+export function checkScriptRequirement(
+    reqScript: RequirementScript,
+    actMap: SvelteMap<string, ActivatedMap> | undefined = activatedMap,
+    contextEntity?: any,
+    resolvingStates: Set<string> = new Set()
+): boolean {
     if (!reqScript || !reqScript.script || reqScript.script.trim() === '') return true;
     const resolvedActMap = actMap ?? activatedMap;
     return evaluateScript(reqScript.script, {
@@ -3169,7 +3201,7 @@ export function checkScriptRequirement(reqScript: RequirementScript, actMap: Sve
             const point = pointTypeMap.get(id);
             return point ? point.startingSum : 0;
         },
-        getElementState: (id: string) => getElementState(id, resolvedActMap),
+        getElementState: (id: string) => getElementState(id, resolvedActMap, resolvingStates),
         getVariableValue: (id: string) => {
             const lookup = getScopedVariableLookup(id, contextEntity);
             if (!lookup) return '';
@@ -3912,6 +3944,44 @@ export function resolveField(entity: any, field: string, fallback: any = 0, cont
     return resolvedValue;
 }
 
+function normalizeSamplingBool(value: unknown): boolean | null {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (!normalized) return null;
+        return !['0', 'false', 'off', 'no', 'null', 'undefined'].includes(normalized);
+    }
+    return null;
+}
+
+export function getImageSamplingNearestForField(entity: any, field: string, fallback = false): boolean {
+    if (!entity || typeof entity !== 'object' || !field) return !!fallback;
+
+    const useSavedImageKey = `${field}UseSavedImage`;
+    const useSavedImage = normalizeSamplingBool(resolveField(entity, useSavedImageKey, entity[useSavedImageKey] ?? false, entity));
+    if (useSavedImage) {
+        const savedImageIdKey = `${field}SavedImageId`;
+        const savedImageIdRaw = resolveField(entity, savedImageIdKey, entity[savedImageIdKey] ?? '', entity);
+        const savedImageId = String(savedImageIdRaw ?? '').trim();
+        if (!savedImageId) return !!fallback;
+
+        const savedImage = app.savedImages?.find((item: any) => item?.id === savedImageId);
+        if (!savedImage) return !!fallback;
+
+        const savedSampling = normalizeSamplingBool(resolveField(savedImage, 'imageSamplingNearest', savedImage.imageSamplingNearest ?? undefined, savedImage));
+        if (savedSampling !== null) return savedSampling;
+
+        return !!fallback;
+    }
+
+    const fieldSamplingKey = `${field}SamplingNearest`;
+    const directSampling = normalizeSamplingBool(resolveField(entity, fieldSamplingKey, entity[fieldSamplingKey] ?? undefined, entity));
+    if (directSampling !== null) return directSampling;
+
+    return !!fallback;
+}
+
 /**
  * Return a shallow clone of an entity with any varExpressions applied.
  * This preserves the original "normal mode" values while providing runtime-resolved values.
@@ -4128,16 +4198,17 @@ export function resolveVarExpressions(entity: any): void {
 export function checkAllScriptRequirements(
     entity: { requirementScript?: RequirementScript; requirementScripts?: RequirementScript[] },
     actMap: SvelteMap<string, ActivatedMap> = activatedMap,
-    contextEntity?: any
+    contextEntity?: any,
+    resolvingStates: Set<string> = new Set()
 ): boolean {
     entity = getExpressionProxy(entity);
     const reqContext = typeof contextEntity === 'undefined' ? entity : getExpressionProxy(contextEntity);
     if (entity.requirementScript) {
-        if (!checkScriptRequirement(entity.requirementScript, actMap, reqContext)) return false;
+        if (!checkScriptRequirement(entity.requirementScript, actMap, reqContext, resolvingStates)) return false;
     }
     if (entity.requirementScripts) {
         for (const rs of entity.requirementScripts) {
-            if (!checkScriptRequirement(rs, actMap, reqContext)) return false;
+            if (!checkScriptRequirement(rs, actMap, reqContext, resolvingStates)) return false;
         }
     }
     return true;
@@ -5580,6 +5651,34 @@ export function checkRequirements(requireds: Requireds[], actMap: SvelteMap<stri
     }
     return result;
 }
+export function extractYouTubeVideoId(raw: unknown): string {
+    const value = String(raw ?? '').trim();
+    if (!value) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(value)) return value;
+    try {
+        const parsed = new URL(value);
+        const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+        if (host === 'youtu.be') {
+            const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+            return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : '';
+        }
+        if (host.endsWith('youtube.com')) {
+            const fromQuery = parsed.searchParams.get('v') || '';
+            if (/^[A-Za-z0-9_-]{11}$/.test(fromQuery)) return fromQuery;
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            for (let i = 0; i < parts.length; i += 1) {
+                if ((parts[i] === 'embed' || parts[i] === 'shorts' || parts[i] === 'live') && parts[i + 1]) {
+                    const next = parts[i + 1];
+                    if (/^[A-Za-z0-9_-]{11}$/.test(next)) return next;
+                }
+            }
+        }
+    } catch (_error) {
+        const fallback = value.match(/(?:v=|\/)([A-Za-z0-9_-]{11})(?:[?&/]|$)/);
+        return fallback?.[1] || '';
+    }
+    return '';
+}
 export function wrapYoutubePlayer(player: YT.Player): MusicPlayer {
     return {
         type: 'youtube',
@@ -5953,7 +6052,7 @@ export async function initYoutubePlayer(localChoice: Choice | SelectableAddon) {
 export function initStyling(styling: any, oldVersion: boolean, isMain = false) {
     if (typeof styling !== 'undefined') {
         if (oldVersion) {
-            const keysToMultiply = ['addonBorderRadiusTopLeft', 'addonBorderRadiusTopRight', 'addonBorderRadiusBottomLeft', 'addonBorderRadiusBottomRight', 'addonImgBorderRadiusTopLeft', 'addonImgBorderRadiusTopRight', 'addonImgBorderRadiusBottomLeft', 'addonImgBorderRadiusBottomRight', 'objectBorderRadiusTopLeft', 'objectBorderRadiusTopRight', 'objectBorderRadiusBottomLeft', 'objectBorderRadiusBottomRight', 'objectImgBorderRadiusTopLeft', 'objectImgBorderRadiusTopRight', 'objectImgBorderRadiusBottomLeft', 'objectImgBorderRadiusBottomRight', 'rowBorderRadiusTopLeft', 'rowBorderRadiusTopRight', 'rowBorderRadiusBottomLeft', 'rowBorderRadiusBottomRight', 'rowImgBorderRadiusTopLeft', 'rowImgBorderRadiusTopRight', 'rowImgBorderRadiusBottomLeft', 'rowImgBorderRadiusBottomRight']
+            const keysToMultiply = ['addonBorderRadiusTopLeft', 'addonBorderRadiusTopRight', 'addonBorderRadiusBottomLeft', 'addonBorderRadiusBottomRight', 'addonImgBorderRadiusTopLeft', 'addonImgBorderRadiusTopRight', 'addonImgBorderRadiusBottomLeft', 'addonImgBorderRadiusBottomRight', 'objectBorderRadiusTopLeft', 'objectBorderRadiusTopRight', 'objectBorderRadiusBottomLeft', 'objectBorderRadiusBottomRight', 'objectImgBorderRadiusTopLeft', 'objectImgBorderRadiusTopRight', 'objectImgBorderRadiusBottomLeft', 'objectImgBorderRadiusBottomRight', 'rowBorderRadiusTopLeft', 'rowBorderRadiusTopRight', 'rowBorderRadiusBottomLeft', 'rowBorderRadiusBottomRight', 'rowContainerBorderRadiusTopLeft', 'rowContainerBorderRadiusTopRight', 'rowContainerBorderRadiusBottomLeft', 'rowContainerBorderRadiusBottomRight', 'rowImgBorderRadiusTopLeft', 'rowImgBorderRadiusTopRight', 'rowImgBorderRadiusBottomLeft', 'rowImgBorderRadiusBottomRight']
             
             for (let i = 0; i < keysToMultiply.length; i++) {
                 const key = keysToMultiply[i];
@@ -13571,8 +13670,20 @@ const rowStylingSchema = z.object({
     rowBodyMarginSides: z.coerce.number().optional(),
     rowBodyMarginTop: z.coerce.number().optional(),
     rowBodyMarginBottom: z.coerce.number().optional(),
+    rowContentMarginTopPx: z.coerce.number().optional(),
+    rowContentMarginBottomPx: z.coerce.number().optional(),
     rowTextPaddingY: z.coerce.number().optional(),
     rowTextPaddingX: z.coerce.number().optional(),
+    rowContainerBorderIsOn: z.coerce.boolean().optional(),
+    rowContainerBorderStyle: z.string().optional(),
+    rowContainerBorderWidth: z.coerce.number().optional(),
+    rowContainerBorderColor: z.string().optional(),
+    rowContainerBorderRadiusTopLeft: z.coerce.number().optional(),
+    rowContainerBorderRadiusTopRight: z.coerce.number().optional(),
+    rowContainerBorderRadiusBottomRight: z.coerce.number().optional(),
+    rowContainerBorderRadiusBottomLeft: z.coerce.number().optional(),
+    rowContainerBorderRadiusIsPixels: z.coerce.boolean().optional(),
+    rowContainerOverflowIsOn: z.coerce.boolean().optional(),
     rowDropShadowH: z.coerce.number().optional(),
     rowDropShadowV: z.coerce.number().optional(),
     rowDropShadowBlur: z.coerce.number().optional(),
@@ -13837,6 +13948,7 @@ export const AppSchema = z.object({
     exportSiteHideScoresUpdated: z.coerce.boolean().optional(),
     enableSmoothImageSwap: z.coerce.boolean().optional(),
     disableFastMobilePressDetectionMode: z.coerce.boolean().optional(),
+    nearestSamplingDefaultOnImport: z.coerce.boolean().optional(),
     globalSprites: z.array(GlobalSpriteSchema).optional(),
     curVolume: z.coerce.number().optional(),
     fadeTransitionTime: z.coerce.number().optional(),
@@ -14556,6 +14668,158 @@ export function initializeApp(tempApp: any): boolean {
             isVersionLessThan(tempApp.projectVersion, '3.0.0') ||
             isVersionLessThan(tempApp.version, '3.0.0')
         );
+    const normalizeMusicTrackSourceType = (track: any): 'audio' | 'youtube' => {
+        const explicit = track?.sourceType;
+        if (explicit === 'audio' || explicit === 'youtube') return explicit;
+        const ytId = extractYouTubeVideoId(track?.data ?? '');
+        return ytId ? 'youtube' : 'audio';
+    };
+    const normalizeMusicTrackData = (track: any): string => {
+        const sourceType = normalizeMusicTrackSourceType(track);
+        const rawData = String(track?.data ?? '').trim();
+        if (sourceType === 'youtube') {
+            const ytId = extractYouTubeVideoId(rawData);
+            return ytId || rawData;
+        }
+        return rawData;
+    };
+    const ensureMusicSettings = (target: any) => {
+        if (!target.musicSettings || typeof target.musicSettings !== 'object') target.musicSettings = {};
+        const settings = target.musicSettings;
+        if (!Array.isArray(settings.tracks)) settings.tracks = [];
+        if (!Array.isArray(settings.soundEffects)) settings.soundEffects = [];
+        if (settings.playbackMode !== 'shuffle' && settings.playbackMode !== 'loop-one' && settings.playbackMode !== 'loop-all' && settings.playbackMode !== 'ordered') {
+            settings.playbackMode = 'loop-all';
+        }
+        if (typeof settings.autoPlay !== 'boolean') settings.autoPlay = false;
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            const track = settings.tracks[i];
+            if (!track || typeof track !== 'object') {
+                settings.tracks[i] = {
+                    id: generateObjectId(0, 8),
+                    name: `Track ${i + 1}`,
+                    data: '',
+                    sourceType: 'audio',
+                    volume: 100,
+                    pitch: 1,
+                    order: i,
+                    legacyBgmTargets: []
+                };
+                continue;
+            }
+            if (typeof track.id !== 'string' || track.id.trim() === '') track.id = generateObjectId(0, 8);
+            if (typeof track.name !== 'string' || track.name.trim() === '') track.name = `Track ${i + 1}`;
+            track.sourceType = normalizeMusicTrackSourceType(track);
+            track.data = normalizeMusicTrackData(track);
+            track.volume = Number.isFinite(Number(track.volume)) ? Number(track.volume) : 100;
+            track.pitch = Number.isFinite(Number(track.pitch)) ? Number(track.pitch) : 1;
+            track.order = i;
+            if (!Array.isArray(track.legacyBgmTargets)) track.legacyBgmTargets = [];
+            track.legacyBgmTargets = Array.from(new Set(track.legacyBgmTargets.filter((id: any) => typeof id === 'string' && id !== '')));
+        }
+        for (let i = 0; i < settings.soundEffects.length; i += 1) {
+            const sfx = settings.soundEffects[i];
+            if (!sfx || typeof sfx !== 'object') {
+                settings.soundEffects[i] = {
+                    id: `sfx_${generateObjectId(0, 8)}`,
+                    name: `SFX ${i + 1}`,
+                    data: '',
+                    volume: 100,
+                    pitch: 1
+                };
+                continue;
+            }
+            if (typeof sfx.id !== 'string' || sfx.id.trim() === '') sfx.id = `sfx_${generateObjectId(0, 8)}`;
+            if (typeof sfx.name !== 'string' || sfx.name.trim() === '') sfx.name = `SFX ${i + 1}`;
+            sfx.data = String(sfx.data ?? '');
+            sfx.volume = Number.isFinite(Number(sfx.volume)) ? Number(sfx.volume) : 100;
+            sfx.pitch = Number.isFinite(Number(sfx.pitch)) ? Number(sfx.pitch) : 1;
+        }
+        return settings;
+    };
+    type LegacyBgmRef = {
+        id: string;
+        name: string;
+        sourceType: 'audio' | 'youtube';
+        data: string;
+    };
+    const collectLegacyBgmRefsFromRows = (rows: any[] | undefined, refs: LegacyBgmRef[]) => {
+        if (!Array.isArray(rows)) return;
+        const pushRef = (entity: any) => {
+            if (!entity || typeof entity !== 'object') return;
+            if (!entity.setBgmIsOn || typeof entity.bgmId !== 'string' || entity.bgmId.trim() === '') return;
+            const id = typeof entity.id === 'string' ? entity.id : '';
+            if (!id) return;
+            const sourceType: 'audio' | 'youtube' = entity.useAudioURL ? 'audio' : 'youtube';
+            let data = String(entity.bgmId || '').trim();
+            if (sourceType === 'youtube') {
+                const ytId = extractYouTubeVideoId(data);
+                data = ytId || data;
+            }
+            if (!data) return;
+            const nameSource = String(entity.title || entity.debugTitle || entity.id || 'Legacy BGM').trim();
+            refs.push({
+                id,
+                name: nameSource || 'Legacy BGM',
+                sourceType,
+                data
+            });
+        };
+        for (let i = 0; i < rows.length; i += 1) {
+            const row = rows[i];
+            if (!row || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j += 1) {
+                const choice = row.objects[j];
+                pushRef(choice);
+                if (!choice || !Array.isArray(choice.addons)) continue;
+                for (let k = 0; k < choice.addons.length; k += 1) {
+                    pushRef(choice.addons[k]);
+                }
+            }
+        }
+    };
+    const migrateLegacyBgmRefsToMusicTracks = (target: any) => {
+        const settings = ensureMusicSettings(target);
+        const legacyRefs: LegacyBgmRef[] = [];
+        collectLegacyBgmRefsFromRows(target.rows, legacyRefs);
+        collectLegacyBgmRefsFromRows(target.backpack, legacyRefs);
+        if (legacyRefs.length === 0) return;
+        const trackLookup = new Map<string, any>();
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            const track = settings.tracks[i];
+            const sourceType = normalizeMusicTrackSourceType(track);
+            const data = normalizeMusicTrackData(track);
+            const key = `${sourceType}::${data}`;
+            trackLookup.set(key, track);
+        }
+        for (let i = 0; i < legacyRefs.length; i += 1) {
+            const legacy = legacyRefs[i];
+            const key = `${legacy.sourceType}::${legacy.data}`;
+            let track = trackLookup.get(key);
+            if (!track) {
+                track = {
+                    id: generateObjectId(0, 8),
+                    name: legacy.name || `Legacy BGM ${settings.tracks.length + 1}`,
+                    data: legacy.data,
+                    sourceType: legacy.sourceType,
+                    volume: 100,
+                    pitch: 1,
+                    order: settings.tracks.length,
+                    legacyBgmTargets: []
+                };
+                settings.tracks.push(track);
+                trackLookup.set(key, track);
+            }
+            if (!Array.isArray(track.legacyBgmTargets)) track.legacyBgmTargets = [];
+            if (!track.legacyBgmTargets.includes(legacy.id)) {
+                track.legacyBgmTargets.push(legacy.id);
+            }
+        }
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            settings.tracks[i].order = i;
+        }
+    };
+    migrateLegacyBgmRefsToMusicTracks(tempApp);
     if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
     tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
     if (typeof tempApp.exportSiteFavicon !== 'string') tempApp.exportSiteFavicon = '';
@@ -14564,6 +14828,7 @@ export function initializeApp(tempApp: any): boolean {
     if (typeof tempApp.exportSiteHideScoresUpdated !== 'boolean') tempApp.exportSiteHideScoresUpdated = true;
     if (typeof tempApp.enableSmoothImageSwap !== 'boolean') tempApp.enableSmoothImageSwap = true;
     if (typeof tempApp.disableFastMobilePressDetectionMode !== 'boolean') tempApp.disableFastMobilePressDetectionMode = false;
+    if (typeof tempApp.nearestSamplingDefaultOnImport !== 'boolean') tempApp.nearestSamplingDefaultOnImport = false;
     if (!Array.isArray(tempApp.globalSprites)) tempApp.globalSprites = [];
     if (typeof tempApp.viewerModeDefaultOn !== 'boolean') tempApp.viewerModeDefaultOn = false;
     if (typeof tempApp.showResizePopupOnLargeImport !== 'boolean') tempApp.showResizePopupOnLargeImport = true;

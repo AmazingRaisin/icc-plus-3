@@ -26,6 +26,9 @@
                         <Button variant="raised" onclickcapture={() => musicFileInput.click()}>
                             <Label>Upload Audio File</Label>
                         </Button>
+                        <Button variant="raised" onclickcapture={addYoutubeTrackFromPrompt}>
+                            <Label>Add YouTube Audio URL</Label>
+                        </Button>
                         <input bind:this={musicFileInput} type="file" accept="audio/*" onchange={handleMusicUpload} style="display:none" />
                         <FormField>
                             <Checkbox bind:checked={() => settings.autoPlay, (v) => settings.autoPlay = v} />
@@ -48,7 +51,7 @@
 
                 {#if settings.tracks.length === 0}
                     <div class="col-12 py-3" style="text-align: center; opacity: 0.6;">
-                        No music tracks added. Upload an audio file to get started.
+                        No music tracks added. Upload an audio file or add a YouTube URL to get started.
                     </div>
                 {/if}
 
@@ -62,6 +65,9 @@
                                     </div>
                                     <div class="col-sm-3 col-12">
                                         <Textfield bind:value={track.name} label="Track Name" variant="filled" class="w-100" />
+                                        <div class="pt-1" style="font-size: 12px; opacity: 0.72;">
+                                            Source: {getTrackSourceType(track) === 'youtube' ? 'YouTube' : 'Audio'}
+                                        </div>
                                     </div>
                                     <div class="col-sm-3 col-12">
                                         <div style="padding: 0 8px;">
@@ -76,16 +82,36 @@
                                         </div>
                                     </div>
                                     <div class="col-sm-2 col-12 d-row" style="gap: 4px; justify-content: flex-end;">
-                                        <IconButton class="mdi mdi-play" onclickcapture={() => previewTrack(track)} size="button" aria-label="Preview" />
+                                        <IconButton onclickcapture={() => previewTrack(track)} size="button" aria-label="Preview">
+                                            <i class="mdi mdi-play"></i>
+                                        </IconButton>
                                         {#if i > 0}
-                                            <IconButton class="mdi mdi-arrow-up" onclickcapture={() => moveTrack(i, -1)} size="button" aria-label="Move Up" />
+                                            <IconButton onclickcapture={() => moveTrack(i, -1)} size="button" aria-label="Move Up">
+                                                <i class="mdi mdi-chevron-up"></i>
+                                            </IconButton>
                                         {/if}
                                         {#if i < settings.tracks.length - 1}
-                                            <IconButton class="mdi mdi-arrow-down" onclickcapture={() => moveTrack(i, 1)} size="button" aria-label="Move Down" />
+                                            <IconButton onclickcapture={() => moveTrack(i, 1)} size="button" aria-label="Move Down">
+                                                <i class="mdi mdi-chevron-down"></i>
+                                            </IconButton>
                                         {/if}
-                                        <IconButton class="mdi mdi-delete" onclickcapture={() => removeTrack(i)} size="button" aria-label="Delete" />
+                                        <IconButton onclickcapture={() => removeTrack(i)} size="button" aria-label="Delete">
+                                            <i class="mdi mdi-delete-forever"></i>
+                                        </IconButton>
                                     </div>
                                 </div>
+                                {#if canEditTrackData(track)}
+                                    <div class="row mt-2">
+                                        <div class="col-12">
+                                            <Textfield
+                                                bind:value={() => getEditableTrackData(track), (v) => setEditableTrackData(track, v)}
+                                                label={getTrackSourceType(track) === 'youtube' ? 'YouTube Video URL or ID' : 'Audio File URL'}
+                                                variant="filled"
+                                                class="w-100"
+                                            />
+                                        </div>
+                                    </div>
+                                {/if}
                             </CardContent>
                         </Card>
                     </div>
@@ -130,8 +156,12 @@
                                         </div>
                                     </div>
                                     <div class="col-sm-2 col-12 d-row" style="gap: 4px; justify-content: flex-end;">
-                                        <IconButton class="mdi mdi-play" onclickcapture={() => previewSfx(sfx)} size="button" aria-label="Preview" />
-                                        <IconButton class="mdi mdi-delete" onclickcapture={() => removeSfx(i)} size="button" aria-label="Delete" />
+                                        <IconButton onclickcapture={() => previewSfx(sfx)} size="button" aria-label="Preview">
+                                            <i class="mdi mdi-play"></i>
+                                        </IconButton>
+                                        <IconButton onclickcapture={() => removeSfx(i)} size="button" aria-label="Delete">
+                                            <i class="mdi mdi-delete-forever"></i>
+                                        </IconButton>
                                     </div>
                                 </div>
                             </CardContent>
@@ -149,7 +179,7 @@
 </Dialog>
 
 <script lang="ts">
-    import { app } from '$lib/store/store.svelte';
+    import { app, extractYouTubeVideoId, snackbarVariables } from '$lib/store/store.svelte';
     import type { MusicTrack, SoundEffect } from '$lib/store/types';
     import Dialog, { Title, Content, Actions } from '@smui/dialog';
     import Button, { Label } from '@smui/button';
@@ -159,6 +189,7 @@
     import FormField from '@smui/form-field';
     import IconButton from '@smui/icon-button';
     import Slider from '@smui/slider';
+    import { untrack } from 'svelte';
 
     let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
@@ -178,8 +209,138 @@
     }
     let settings = app.musicSettings;
 
+    $effect(() => {
+        if (!open) return;
+        untrack(() => {
+            normalizeAllTracks();
+        });
+    });
+
     function generateId(): string {
         return Math.random().toString(36).substring(2, 10);
+    }
+
+    function getTrackSourceType(track: MusicTrack): 'audio' | 'youtube' {
+        if (track.sourceType === 'audio' || track.sourceType === 'youtube') return track.sourceType;
+        return extractYouTubeVideoId(track.data) ? 'youtube' : 'audio';
+    }
+
+    function normalizeTrackData(track: MusicTrack): string {
+        const sourceType = getTrackSourceType(track);
+        const raw = String(track.data ?? '').trim();
+        if (sourceType === 'youtube') {
+            return extractYouTubeVideoId(raw) || raw;
+        }
+        return raw;
+    }
+
+    function normalizeTrack(track: MusicTrack, index: number) {
+        track.sourceType = getTrackSourceType(track);
+        track.data = normalizeTrackData(track);
+        track.order = index;
+        track.volume = Number.isFinite(Number(track.volume)) ? Number(track.volume) : 100;
+        track.pitch = Number.isFinite(Number(track.pitch)) ? Number(track.pitch) : 1;
+        if (!Array.isArray(track.legacyBgmTargets)) track.legacyBgmTargets = [];
+        track.legacyBgmTargets = Array.from(new Set(track.legacyBgmTargets.filter((id) => typeof id === 'string' && id !== '')));
+    }
+
+    function normalizeAllTracks() {
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            normalizeTrack(settings.tracks[i], i);
+        }
+    }
+
+    function canEditTrackData(track: MusicTrack) {
+        const sourceType = getTrackSourceType(track);
+        if (sourceType === 'youtube') return true;
+        const data = String(track.data ?? '');
+        if (data.startsWith('data:') || data.startsWith('blob:')) return false;
+        return data.startsWith('http://') || data.startsWith('https://');
+    }
+
+    function getEditableTrackData(track: MusicTrack) {
+        if (getTrackSourceType(track) === 'youtube') {
+            const id = extractYouTubeVideoId(track.data);
+            return id || String(track.data ?? '');
+        }
+        return String(track.data ?? '');
+    }
+
+    function setEditableTrackData(track: MusicTrack, value: string) {
+        const sourceType = getTrackSourceType(track);
+        if (sourceType === 'youtube') {
+            const id = extractYouTubeVideoId(value);
+            track.data = id || String(value ?? '').trim();
+        } else {
+            track.data = String(value ?? '').trim();
+        }
+        syncLegacyTrackTargets(track);
+    }
+
+    function collectLegacyTargetEntityMap() {
+        const map = new Map<string, any>();
+        const scanRows = (rows: any[]) => {
+            for (let i = 0; i < rows.length; i += 1) {
+                const row = rows[i];
+                if (!row || !Array.isArray(row.objects)) continue;
+                for (let j = 0; j < row.objects.length; j += 1) {
+                    const choice = row.objects[j];
+                    if (choice && typeof choice.id === 'string') map.set(choice.id, choice);
+                    if (!choice || !Array.isArray(choice.addons)) continue;
+                    for (let k = 0; k < choice.addons.length; k += 1) {
+                        const addon = choice.addons[k];
+                        if (addon && typeof addon.id === 'string') map.set(addon.id, addon);
+                    }
+                }
+            }
+        };
+        scanRows(app.rows || []);
+        scanRows(app.backpack || []);
+        return map;
+    }
+
+    function syncLegacyTrackTargets(track: MusicTrack) {
+        if (!Array.isArray(track.legacyBgmTargets) || track.legacyBgmTargets.length === 0) return;
+        const sourceType = getTrackSourceType(track);
+        const data = normalizeTrackData(track);
+        if (!data) return;
+        track.sourceType = sourceType;
+        track.data = data;
+        const targetMap = collectLegacyTargetEntityMap();
+        for (let i = 0; i < track.legacyBgmTargets.length; i += 1) {
+            const targetId = track.legacyBgmTargets[i];
+            const target = targetMap.get(targetId);
+            if (!target) continue;
+            target.setBgmIsOn = true;
+            target.bgmId = data;
+            if (sourceType === 'audio') {
+                target.useAudioURL = true;
+            } else {
+                delete target.useAudioURL;
+            }
+        }
+    }
+
+    function addYoutubeTrackFromPrompt() {
+        const raw = window.prompt('Enter YouTube video URL or ID');
+        if (!raw) return;
+        const id = extractYouTubeVideoId(raw);
+        if (!id) {
+            snackbarVariables.labelText = 'Invalid YouTube URL/ID.';
+            snackbarVariables.isOpen = true;
+            return;
+        }
+        const track: MusicTrack = {
+            id: generateId(),
+            name: `YouTube ${id}`,
+            data: id,
+            sourceType: 'youtube',
+            legacyBgmTargets: [],
+            volume: 100,
+            pitch: 1.0,
+            order: settings.tracks.length,
+        };
+        settings.tracks.push(track);
     }
 
     function handleMusicUpload(e: Event) {
@@ -192,6 +353,8 @@
                 id: generateId(),
                 name: file.name.replace(/\.[^/.]+$/, ''),
                 data: reader.result as string,
+                sourceType: 'audio',
+                legacyBgmTargets: [],
                 volume: 100,
                 pitch: 1.0,
                 order: settings.tracks.length,
@@ -243,6 +406,17 @@
     }
 
     function previewTrack(track: MusicTrack) {
+        const sourceType = getTrackSourceType(track);
+        if (sourceType === 'youtube') {
+            const id = extractYouTubeVideoId(track.data);
+            if (!id) {
+                snackbarVariables.labelText = 'Invalid YouTube ID.';
+                snackbarVariables.isOpen = true;
+                return;
+            }
+            window.open(`https://www.youtube.com/watch?v=${id}`, '_blank', 'noopener,noreferrer');
+            return;
+        }
         stopPreview();
         previewAudio = new Audio(track.data);
         previewAudio.volume = Math.max(0, Math.min(1, track.volume / 100));

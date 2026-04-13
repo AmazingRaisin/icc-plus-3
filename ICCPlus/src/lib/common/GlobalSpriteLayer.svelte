@@ -20,6 +20,7 @@
                     draggable="false"
                     loading="lazy"
                     class="global-sprite-image"
+                    style={getSpriteImageStyle(sprite)}
                 />
             {:else if !editTempHidden && isEditMode}
                 <button type="button" class="global-sprite-placeholder" onclick={(e) => openImagePicker(e, sprite.id)}>
@@ -192,7 +193,7 @@
 <script lang="ts">
     import { stableImageSrc } from '$lib/common/stableImage';
     import type { GlobalSprite } from '$lib/store/types';
-    import { imgDialog } from '$lib/store/store.svelte';
+    import { imgDialog, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import VarField from '$lib/store/VarField.svelte';
 
     type SpriteMode = 'view' | 'edit' | 'hide';
@@ -656,6 +657,13 @@
             return `left: ${m.leftPx}px; bottom: ${bottomPx}px; width: ${m.widthPx}px; height: ${m.heightPx}px; z-index: ${m.z}; opacity: ${m.opacity}; pointer-events: ${pointerEvents};`;
         }
         return `left: ${m.leftPx}px; top: ${m.topPx}px; width: ${m.widthPx}px; height: ${m.heightPx}px; z-index: ${m.z}; opacity: ${m.opacity}; pointer-events: ${pointerEvents};`;
+    }
+
+    function getSpriteImageStyle(sprite: GlobalSprite) {
+        if (getImageSamplingNearestForField(sprite, 'image', false)) {
+            return 'image-rendering: crisp-edges; image-rendering: pixelated;';
+        }
+        return '';
     }
 
     function getSpriteExpr(sprite: GlobalSprite, field: string) {

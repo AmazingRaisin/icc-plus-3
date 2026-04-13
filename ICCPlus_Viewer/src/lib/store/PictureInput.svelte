@@ -5,6 +5,7 @@
       <div class="preview-container" style="max-width: {previewWidth}px; height: {previewHeight}px; border-radius: {radius}%;">
         <canvas bind:this={previewCanvas}
                 class="picture-preview {computedClasses}"
+                class:picture-preview-nearest={nearestNeighbor}
                 tabindex="0"
                 ondrag={(e) => { e.stopPropagation(); e.preventDefault(); }}
                 ondragover={(e) => { e.stopPropagation(); e.preventDefault(); }}
@@ -565,3 +566,10 @@
         });
     }
 </script>
+
+<style>
+    .picture-preview-nearest {
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+    }
+</style>

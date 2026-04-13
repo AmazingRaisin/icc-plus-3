@@ -42,7 +42,7 @@
                                             <IconButton class="mdi mdi-pencil" onclickcapture={() => {currentDialog = 'privateDesign', data = group}} />
                                         </Wrapper>
                                         <Wrapper text="Clone Design">
-                                            <IconButton class="mdi mdi-content-copy" onclickcapture={() => cloneDesign(group, i)} />
+                                            <IconButton class="mdi mdi-content-copy" onclickcapture={() => cloneDesign(group)} />
                                         </Wrapper>
                                         <Wrapper text="Move Down">
                                             <IconButton class="mdi mdi-chevron-right" onclickcapture={() => moveDesignDown(group, gRow.index * 3 + i)} />
@@ -218,14 +218,17 @@
         }
     }
 
-    function cloneDesign(group: RowDesignGroup | ObjectDesignGroup, num: number) {
+    function cloneDesign(group: RowDesignGroup | ObjectDesignGroup) {
         let id = generateDesignId(0, 4, isRow);
-        let clone = JSON.parse(JSON.stringify(designGroup));
+        let clone = JSON.parse(JSON.stringify(group));
         clone.id = id;
         let designMap = isRow ? rowDesignMap : objectDesignMap;
+        const insertAt = designGroup.indexOf(group);
+        const visibleIndex = catGroup.indexOf(group);
 
-        designGroup.splice(num + 1, 0, clone);
-        designMap.set(id, designGroup[num + 1]);
+        if (insertAt >= 0) designGroup.splice(insertAt + 1, 0, clone);
+        else designGroup.push(clone);
+        designMap.set(id, clone);
         let ori = designMap.get(group.id);
 
         if (typeof ori !== 'undefined') {
@@ -250,7 +253,9 @@
             count: rowCount()
         });
 
-        scrollToLastRow($virtualizer, virtualListEl, Math.floor(num / 3) + (num % 3 === 2 ? 1 : 0));
+        if (visibleIndex >= 0) {
+            scrollToLastRow($virtualizer, virtualListEl, Math.floor(visibleIndex / 3) + (visibleIndex % 3 === 2 ? 1 : 0));
+        }
     }
     
     function createNewDesignGroup() {

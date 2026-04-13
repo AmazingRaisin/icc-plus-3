@@ -108,7 +108,7 @@
                     >
                         {#if img.image}
                             <button type="button" class="image-btn" onclick={(e) => openImagePicker(e, img)}>
-                                <img src={img.image} alt="" style={`width: 100%; height: 100%; object-fit: ${(img.fitImage ?? false) ? 'fill' : 'contain'}; opacity: ${(img.opacity ?? 100) / 100};`} draggable="false" />
+                                <img src={img.image} alt="" style={`width: 100%; height: 100%; object-fit: ${(img.fitImage ?? false) ? 'fill' : 'contain'}; opacity: ${(img.opacity ?? 100) / 100};${(img as any).imageSamplingNearest ? ' image-rendering: crisp-edges; image-rendering: pixelated;' : ''}`} draggable="false" />
                             </button>
                         {:else}
                             <button type="button" class="placeholder" onclick={(e) => openImagePicker(e, img)}>
@@ -241,7 +241,7 @@
     let settingsImageId = $state<string | null>(null);
     let settingsX = $state(0);
     let settingsY = $state(0);
-    let zoomOutMode = $state(false);
+    let zoomOutMode = $state(true);
     let suppressImageOpenUntil = 0;
 
     let activeLayoutIndex = $derived.by(() => {
@@ -293,7 +293,8 @@
         if (!zoomOutMode) return 1;
         const baseWidth = Math.max(editorCanvasWidth, 1);
         const baseHeight = Math.max(activeContainerHeight, 1);
-        const availableWidth = Math.max((canvasHostWidth || baseWidth) - 6, 1);
+        const hostInnerWidth = Math.max((canvasHostWidth || baseWidth) - 16, 1);
+        const availableWidth = hostInnerWidth;
         const availableHeight = Math.max(Math.min((viewportHeight || 800) * 0.6, 900), 220);
         const scale = Math.min(1, availableWidth / baseWidth, availableHeight / baseHeight);
         return Number.isFinite(scale) && scale > 0 ? scale : 1;

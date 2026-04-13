@@ -67,7 +67,7 @@
     }
 
     function cloneImage(img: FreeFormImage): FreeFormImage {
-        return {
+        const cloned: any = {
             id: img.id,
             image: img.image ?? '',
             x: Number(img.x ?? 10),
@@ -80,6 +80,8 @@
             zIndex: Number(img.zIndex ?? 0),
             opacity: Number(img.opacity ?? 100)
         };
+        cloned.imageSamplingNearest = !!(img as any).imageSamplingNearest;
+        return cloned as FreeFormImage;
     }
 
     function normalizeLayouts(element: FreeFormElement): FreeFormLayout[] {
@@ -153,7 +155,8 @@
         const heightPx = toDisplayValue(img.height, sizeMode, getRelativeHeightPx());
         const leftPx = toDisplayValue(img.x, posMode, actualWidth);
         const topPx = toDisplayValue(img.y, posMode, getRelativeHeightPx());
-        return `position: absolute; left: ${leftPx}px; top: ${topPx}px; width: ${widthPx}px; height: ${heightPx}px; z-index: ${img.zIndex ?? i}; object-fit: ${(img.fitImage ?? false) ? 'fill' : 'contain'}; opacity: ${(img.opacity ?? 100) / 100};`;
+        const samplingStyle = (img as any).imageSamplingNearest ? ' image-rendering: crisp-edges; image-rendering: pixelated;' : '';
+        return `position: absolute; left: ${leftPx}px; top: ${topPx}px; width: ${widthPx}px; height: ${heightPx}px; z-index: ${img.zIndex ?? i}; object-fit: ${(img.fitImage ?? false) ? 'fill' : 'contain'}; opacity: ${(img.opacity ?? 100) / 100};${samplingStyle}`;
     }
 </script>
 

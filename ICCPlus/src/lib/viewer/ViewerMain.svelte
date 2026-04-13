@@ -227,7 +227,7 @@
     import Slider from '@smui/slider';
     import Tooltip from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, currentComponent, currentTheme, dlgVariables, bgmVariables, downloadAsImage, loadFromDisk, cleanActivated, checkPointEnable, hexToRgba, toBackgroundFillCss, musicPlayer, wordDialog, imgDialog, jumpchainDialog, isElementVisible, wrapAudioPlayer, getExpressionProxy, viewerSettings, applyThemeVariables } from '$lib/store/store.svelte';
+    import { app as appRaw, currentComponent, currentTheme, dlgVariables, bgmVariables, bgmPlayer, downloadAsImage, loadFromDisk, cleanActivated, checkPointEnable, hexToRgba, toBackgroundFillCss, musicPlayer, wordDialog, imgDialog, jumpchainDialog, isElementVisible, wrapAudioPlayer, wrapYoutubePlayer, loadYouTubeAPI, extractYouTubeVideoId, getExpressionProxy, viewerSettings, applyThemeVariables } from '$lib/store/store.svelte';
     import GlobalSpriteLayer from '$lib/common/GlobalSpriteLayer.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
@@ -289,7 +289,7 @@
     });
     let pointBarPosition = $derived(topPointBar ? app.showMusicPlayer ? 'top: 32px;' : 'top: 0;' : 'bottom: 0;');
     let viewerMenuStyle = $derived(topPointBar ? app.showMusicPlayer ? 'margin-top: 88px;' : 'margin-top: 56px;' : app.showMusicPlayer ? 'margin-top: 32px;' : '');
-    let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
+    let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; ${toBackgroundFillCss(app.fadeTransitionColor)} pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
     let dynamicBgImageSize = $state<{ width: number; height: number } | null>(null);
     let dynamicFgImageSize = $state<{ width: number; height: number } | null>(null);
@@ -1630,9 +1630,98 @@
     // Playlist integration for uploaded music tracks
     let playlistIndex = $state(0);
     let playlistAudio: HTMLAudioElement | null = null;
+    let playlistYoutubePlayer: any = null;
+    let playlistYoutubeInitPromise: Promise<any> | null = null;
+    let playlistActiveSourceType = $state<'audio' | 'youtube'>('audio');
+    let playlistIgnoreYoutubeEndedUntil = 0;
 
     function getPlaylistTracks() {
         return app.musicSettings?.tracks ?? [];
+    }
+
+    function getPlaylistTrackSourceType(track: any): 'audio' | 'youtube' {
+        if (track?.sourceType === 'audio' || track?.sourceType === 'youtube') return track.sourceType;
+        return extractYouTubeVideoId(track?.data ?? '') ? 'youtube' : 'audio';
+    }
+
+    function normalizePlaylistTrackData(track: any): string {
+        const sourceType = getPlaylistTrackSourceType(track);
+        const rawData = String(track?.data ?? '').trim();
+        if (sourceType === 'youtube') {
+            return extractYouTubeVideoId(rawData) || rawData;
+        }
+        return rawData;
+    }
+
+    async function ensurePlaylistYoutubePlayer() {
+        if (playlistYoutubePlayer) return playlistYoutubePlayer;
+        if (playlistYoutubeInitPromise) return playlistYoutubeInitPromise;
+        playlistYoutubeInitPromise = new Promise(async (resolve) => {
+            const YT = await loadYouTubeAPI();
+            const existingPlayer = get(bgmPlayer) as any;
+            if (existingPlayer?.destroy) {
+                try {
+                    existingPlayer.destroy();
+                } catch (_error) {
+                    // Ignore destroy failures.
+                }
+            }
+            const player = new YT.Player('bgm-player', {
+                width: 0,
+                height: 0,
+                events: {
+                    onReady: () => {
+                        playlistYoutubePlayer = player;
+                        bgmPlayer.set(player);
+                        resolve(player);
+                    },
+                    onStateChange: (event: any) => {
+                        if (playlistActiveSourceType !== 'youtube') return;
+                        if (Date.now() < playlistIgnoreYoutubeEndedUntil) return;
+                        if (event?.data === YT.PlayerState.ENDED) {
+                            onPlaylistTrackEnded();
+                        }
+                    }
+                }
+            });
+        });
+        const readyPlayer = await playlistYoutubeInitPromise;
+        playlistYoutubeInitPromise = null;
+        return readyPlayer;
+    }
+
+    function stopPlaylistAudioTrack() {
+        if (!playlistAudio) return;
+        playlistAudio.pause();
+        playlistAudio.removeEventListener('ended', onPlaylistTrackEnded);
+        playlistAudio = null;
+    }
+
+    function stopPlaylistYoutubeTrack() {
+        if (!playlistYoutubePlayer || typeof playlistYoutubePlayer.stopVideo !== 'function') return;
+        try {
+            playlistYoutubePlayer.stopVideo();
+        } catch (_error) {
+            // Ignore stop failures.
+        }
+    }
+
+    function startPlaylistProgressTicker(getCurrentTime: () => number, getDuration: () => number, isPlaying: () => boolean) {
+        if (bgmVariables.bgmPlayInterval !== 0) {
+            clearInterval(bgmVariables.bgmPlayInterval);
+        }
+        bgmVariables.bgmPlayInterval = window.setInterval(() => {
+            if (!bgmVariables.isSeeking && isPlaying()) {
+                const current = Number(getCurrentTime());
+                const duration = Number(getDuration());
+                if (Number.isFinite(current) && current >= 0) {
+                    bgmVariables.curBgmTime = Math.floor(current);
+                }
+                if (Number.isFinite(duration) && duration > 0) {
+                    bgmVariables.curBgmLength = Math.floor(duration);
+                }
+            }
+        }, 1000);
     }
 
     function startPlaylist() {
@@ -1645,22 +1734,62 @@
         } else {
             playlistIndex = 0;
         }
-        loadPlaylistTrack(playlistIndex);
+        void loadPlaylistTrack(playlistIndex);
     }
 
-    function loadPlaylistTrack(index: number) {
+    async function loadPlaylistTrack(index: number) {
         const tracks = getPlaylistTracks();
         if (index < 0 || index >= tracks.length) return;
 
         const track = tracks[index];
-        if (!track.data) return;
+        if (!track) return;
+        const sourceType = getPlaylistTrackSourceType(track);
+        const trackData = normalizePlaylistTrackData(track);
+        if (!trackData) return;
 
-        if (playlistAudio) {
-            playlistAudio.pause();
-            playlistAudio.removeEventListener('ended', onPlaylistTrackEnded);
+        track.sourceType = sourceType;
+        track.data = trackData;
+        playlistActiveSourceType = sourceType;
+
+        if (sourceType === 'youtube') {
+            stopPlaylistAudioTrack();
+            const mode = app.musicSettings?.playbackMode ?? 'loop-all';
+            const loopThisVideo = mode === 'loop-one';
+            const player = await ensurePlaylistYoutubePlayer();
+            const wrapped = wrapYoutubePlayer(player);
+            musicPlayer.set(wrapped);
+            wrapped.load(trackData, { loop: loopThisVideo });
+            const mixedVolume = Math.max(0, Math.min(100, (track.volume ?? 100) * (app.curVolume / 100)));
+            wrapped.setVolume(mixedVolume);
+            if (app.isMute) wrapped.mute();
+            else wrapped.unMute();
+            if (typeof player.setPlaybackRate === 'function') {
+                try {
+                    player.setPlaybackRate(track.pitch ?? 1);
+                } catch (_error) {
+                    // Ignore unsupported playback rates.
+                }
+            }
+            app.showMusicPlayer = true;
+            bgmVariables.bgmTitle = track.name || `YouTube ${trackData}`;
+            bgmVariables.curBgmTime = 0;
+            playlistIgnoreYoutubeEndedUntil = Date.now() + 450;
+            Promise.resolve(wrapped.play())
+                .then(() => {
+                    bgmVariables.bgmIsPlaying = true;
+                    startPlaylistProgressTicker(
+                        () => wrapped.getCurrentTime(),
+                        () => wrapped.getDuration(),
+                        () => wrapped.isPlaying()
+                    );
+                })
+                .catch((e) => console.warn('Playlist YouTube playback failed:', e));
+            return;
         }
 
-        playlistAudio = new Audio(track.data);
+        stopPlaylistYoutubeTrack();
+        stopPlaylistAudioTrack();
+        playlistAudio = new Audio(trackData);
         playlistAudio.volume = Math.max(0, Math.min(1, (track.volume ?? 100) / 100 * (app.curVolume / 100)));
         playlistAudio.playbackRate = track.pitch ?? 1.0;
         playlistAudio.addEventListener('ended', onPlaylistTrackEnded);
@@ -1670,17 +1799,15 @@
 
         app.showMusicPlayer = true;
         bgmVariables.bgmTitle = track.name;
+        bgmVariables.curBgmTime = 0;
 
         playlistAudio.play().then(() => {
             bgmVariables.bgmIsPlaying = true;
-            if (bgmVariables.bgmPlayInterval !== 0) {
-                clearInterval(bgmVariables.bgmPlayInterval);
-            }
-            bgmVariables.bgmPlayInterval = window.setInterval(() => {
-                if (!bgmVariables.isSeeking && playlistAudio && !playlistAudio.paused) {
-                    bgmVariables.curBgmTime = Math.floor(playlistAudio.currentTime);
-                }
-            }, 1000);
+            startPlaylistProgressTicker(
+                () => playlistAudio?.currentTime ?? 0,
+                () => playlistAudio?.duration ?? 0,
+                () => !!playlistAudio && !playlistAudio.paused
+            );
         }).catch(e => console.warn('Playlist playback failed:', e));
     }
 
@@ -1689,18 +1816,18 @@
         const mode = app.musicSettings?.playbackMode ?? 'loop-all';
 
         if (mode === 'loop-one') {
-            loadPlaylistTrack(playlistIndex);
+            void loadPlaylistTrack(playlistIndex);
         } else if (mode === 'shuffle') {
             playlistIndex = Math.floor(Math.random() * tracks.length);
-            loadPlaylistTrack(playlistIndex);
+            void loadPlaylistTrack(playlistIndex);
         } else if (mode === 'loop-all') {
             playlistIndex = (playlistIndex + 1) % tracks.length;
-            loadPlaylistTrack(playlistIndex);
+            void loadPlaylistTrack(playlistIndex);
         } else {
             // ordered - stop at end
             if (playlistIndex + 1 < tracks.length) {
                 playlistIndex++;
-                loadPlaylistTrack(playlistIndex);
+                void loadPlaylistTrack(playlistIndex);
             } else {
                 bgmVariables.bgmIsPlaying = false;
                 if (bgmVariables.bgmPlayInterval !== 0) {

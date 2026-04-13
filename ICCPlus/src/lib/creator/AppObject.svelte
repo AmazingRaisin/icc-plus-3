@@ -1710,7 +1710,7 @@
     import { perfMeasure } from '$lib/store/perfMetrics';
     import { buildInverseFilterDeclaration } from '$lib/viewer/filterBypass';
 	import type { Addon, BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '$lib/store/types';
-	import { app as appRaw, checkDupId, choiceMap, groupMap, getChoiceLabel, getRowLabel, getGroupLabel, getStyling, getPointTypeLabel, objectWidths, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateObjectId, dlgVariables, snackbarVariables, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, objectDesignMap, winWidth, generateScoreId, scoreSet, getBackpackChoices, getBackpackRows, hexToRgba, toBackgroundFillCss, menuVariables, removeAnchor, pasteObject, clearClipboard, deleteDiscount, exportData, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, closestByClassPrefix, getSelectables, getBackpackSelectables, resolveField, getExpressionProxy, getBatchVariableModificationIds, isElementVisible, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, cloneWithoutTransientImageLoadingState, buildColorOrGradientTextCss } from '$lib/store/store.svelte';
+	import { app as appRaw, checkDupId, choiceMap, groupMap, getChoiceLabel, getRowLabel, getGroupLabel, getStyling, getPointTypeLabel, objectWidths, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateObjectId, dlgVariables, snackbarVariables, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, objectDesignMap, winWidth, generateScoreId, scoreSet, getBackpackChoices, getBackpackRows, hexToRgba, toBackgroundFillCss, menuVariables, removeAnchor, pasteObject, clearClipboard, deleteDiscount, exportData, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, closestByClassPrefix, getSelectables, getBackpackSelectables, resolveField, getExpressionProxy, getBatchVariableModificationIds, isElementVisible, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, cloneWithoutTransientImageLoadingState, buildColorOrGradientTextCss, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import { tick } from 'svelte';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 
@@ -4250,6 +4250,9 @@
             : { webkit: 'source-in', standard: 'intersect' };
 
         styles.push('display: block; width: 100%;');
+        if (getImageSamplingNearestForField(choice, 'image', false)) {
+            styles.push('image-rendering: crisp-edges; image-rendering: pixelated;');
+        }
         if (objectImageStyle.objectImgObjectFillIsOn) {
             styles.push(`object-fit: ${objectImageStyle.objectImgObjectFillStyle};`);
             const imgHeight = row.objectImgObjectFillHeight || objectImageStyle.objectImgObjectFillHeight;

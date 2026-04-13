@@ -37,6 +37,12 @@
                 {#if !getUseSavedImage() && !imgIsUrl}
                     <div class="col-lg-6 col-12 image-upload-top-search">
                         <div class="image-search-top-row">
+                            <Button onclick={openImagePaintMenu} variant="raised" class="image-search-top-btn image-search-top-btn--icon" title="Paint">
+                                <Label>🖌</Label>
+                            </Button>
+                            <Button onclick={openImageCutMenu} variant="raised" class="image-search-top-btn image-search-top-btn--cut">
+                                <Label>Cut</Label>
+                            </Button>
                             <input
                                 id="image-search-query-top"
                                 type="text"
@@ -74,7 +80,7 @@
                     </div>
                     <div class="col col-lg-6" class:image-upload-controls-locked={isImageSearchAddInProgress}>
                         {#if getImage(imgObject, imgProp)}
-                            <img class="d-block w-100" src={getImage(imgObject, imgProp)} alt="Saved Image" loading="lazy" oncontextmenu={openImagePreviewContextMenu}>
+                            <img class="d-block w-100" style={imageSamplingImageStyle} src={getImage(imgObject, imgProp)} alt="Saved Image" loading="lazy" oncontextmenu={openImagePreviewContextMenu}>
                         {:else}
                             <div class="border rounded p-4 text-center image-upload-saved-id-empty">
                                 No saved image matches this ID.
@@ -90,7 +96,7 @@
                     </div>
                     <div class="col col-lg-8" class:image-upload-controls-locked={isImageSearchAddInProgress}>
                         {#if (typeof getImage(imgObject, imgProp) !== 'undefined' && getImage(imgObject, imgProp) !== '')}
-                            <img class="d-block w-100" src={getImage(imgObject, imgProp)} alt="Converted" loading="lazy" oncontextmenu={openImagePreviewContextMenu}>
+                            <img class="d-block w-100" style={imageSamplingImageStyle} src={getImage(imgObject, imgProp)} alt="Converted" loading="lazy" oncontextmenu={openImagePreviewContextMenu}>
                             <Button onclick={() => {setImage(imgObject, imgProp, ''); delete imgObject.imageLink}} variant="raised" class="my-3" disabled={isImageSearchAddInProgress}>
                                 <Label>Remove Photo</Label>
                             </Button>
@@ -110,6 +116,7 @@
                                     class="d-block w-100 image-upload-loading-preview"
                                     src={imageSearchLoadingPreviewUrl}
                                     alt="Loading image..."
+                                    style={imageSamplingImageStyle}
                                 >
                                 <div class="image-upload-loading-preview__hint">Loading image... click preview to cancel</div>
                             </button>
@@ -119,6 +126,7 @@
                                     hideChangeButton={true}
                                     removable={true}
                                     crop={false}
+                                    nearestNeighbor={imageSamplingIsNearest}
                                     prefill={isDataURL(getUploadPreviewImage()) ? getUploadPreviewImage() : ''}
                                     onchange={(e) => {
                                         if (isImageSearchAddInProgress) return;
@@ -137,14 +145,25 @@
                         <Textfield bind:value={() => imgObject?.imageSourceTooltip || '', (e) => {imgObject.imageSourceTooltip = e}} label="Tooltip That Shows When Hovering over it" variant="filled" disabled={isImageSearchAddInProgress} />
                         <div class="row g-2 mt-2">
                             <div class="col-8">
-                                <Button
-                                    onclick={toggleTransformImagePreview}
-                                    variant="raised"
-                                    style="width: 100%;"
-                                    disabled={!getImage(imgObject, imgProp) || isImageSearchAddInProgress}
-                                >
-                                    <Label>{showTransformPreviewInUpload ? 'Original Image' : 'Preview Image Transforms'}</Label>
-                                </Button>
+                                <div class="image-upload-transform-preview-row">
+                                    <button
+                                        type="button"
+                                        class="image-upload-sampling-toggle-btn"
+                                        onclick={toggleCurrentImageSamplingMode}
+                                        disabled={isImageSearchAddInProgress}
+                                        title={imageSamplingIsNearest ? 'Nearest Sampling (N)' : 'Smooth Sampling (S)'}
+                                    >
+                                        {imageSamplingModeLabel}
+                                    </button>
+                                    <Button
+                                        onclick={toggleTransformImagePreview}
+                                        variant="raised"
+                                        style="width: 100%;"
+                                        disabled={!getImage(imgObject, imgProp) || isImageSearchAddInProgress}
+                                    >
+                                        <Label>{showTransformPreviewInUpload ? 'Original Image' : 'Preview Image Transforms'}</Label>
+                                    </Button>
+                                </div>
                             </div>
                             <div class="col-4">
                                 <Button
@@ -192,8 +211,8 @@
                                     </Button>
                                 </div>
                                 {#if (isDataURL(getImage(imgObject, imgProp)))}
-                                    <div>
-                                        <img bind:this={imageElement} alt="Cropper" src={getImage(imgObject, imgProp)} loading="lazy" class="cropper-image">
+                                    <div class:image-upload-cropper-nearest={imageSamplingIsNearest}>
+                                        <img bind:this={imageElement} alt="Cropper" src={getImage(imgObject, imgProp)} loading="lazy" class="cropper-image" style={imageSamplingImageStyle}>
                                     </div>
                                 {/if}
                             </PaperContent>
@@ -214,7 +233,7 @@
                                     </div>
                                     {#if (isDataURL(getImage(imgObject, imgProp)))}
                                         <div class="pt-3 col col-12">
-                                            <img class="d-block w-100" alt="Compress" src={getImage(imgObject, imgProp)} loading="lazy">
+                                            <img class="d-block w-100" style={imageSamplingImageStyle} alt="Compress" src={getImage(imgObject, imgProp)} loading="lazy">
                                         </div>
                                     {/if}
                                 </div>
@@ -744,6 +763,129 @@
                                                         step="1"
                                                         value={operation.shiftY ?? 0}
                                                         oninput={(e) => updateTransformOperationNumber(operation.id, 'shiftY', (e.currentTarget as HTMLInputElement).value, -4096, 4096)}
+                                                    >
+                                                </div>
+                                            {/if}
+
+                                            {#if operation.type === 'tile'}
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-seam-width-${operation.id}`}>Seam Width (px)</label>
+                                                        <input
+                                                            id={`transform-tile-seam-width-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="1"
+                                                            max="1024"
+                                                            step="1"
+                                                            value={operation.tileSeamWidth ?? 64}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileSeamWidth', (e.currentTarget as HTMLInputElement).value, 1, 1024)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="1"
+                                                        max="1024"
+                                                        step="1"
+                                                        value={operation.tileSeamWidth ?? 64}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileSeamWidth', (e.currentTarget as HTMLInputElement).value, 1, 1024)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-feather-${operation.id}`}>Feather (px)</label>
+                                                        <input
+                                                            id={`transform-tile-feather-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="512"
+                                                            step="1"
+                                                            value={operation.tileFeather ?? 20}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileFeather', (e.currentTarget as HTMLInputElement).value, 0, 512)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="512"
+                                                        step="1"
+                                                        value={operation.tileFeather ?? 20}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileFeather', (e.currentTarget as HTMLInputElement).value, 0, 512)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-detail-${operation.id}`}>Detail Preserve (%)</label>
+                                                        <input
+                                                            id={`transform-tile-detail-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="100"
+                                                            step="1"
+                                                            value={operation.tileDetailPreserve ?? 35}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileDetailPreserve', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="1"
+                                                        value={operation.tileDetailPreserve ?? 35}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileDetailPreserve', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-edge-match-${operation.id}`}>Edge Match (%)</label>
+                                                        <input
+                                                            id={`transform-tile-edge-match-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="100"
+                                                            step="1"
+                                                            value={operation.tileEdgeMatch ?? 55}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileEdgeMatch', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="1"
+                                                        value={operation.tileEdgeMatch ?? 55}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileEdgeMatch', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-count-${operation.id}`}>Tile Count (N x N)</label>
+                                                        <input
+                                                            id={`transform-tile-count-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="1"
+                                                            max="8"
+                                                            step="1"
+                                                            value={operation.tileCount ?? 1}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileCount', (e.currentTarget as HTMLInputElement).value, 1, 8)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="1"
+                                                        max="8"
+                                                        step="1"
+                                                        value={operation.tileCount ?? 1}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileCount', (e.currentTarget as HTMLInputElement).value, 1, 8)}
                                                     >
                                                 </div>
                                             {/if}
@@ -3065,6 +3207,33 @@
                                                     >
                                                 </div>
                                             {/if}
+
+                                            {#if operation.type === 'removeAlpha'}
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-remove-alpha-${operation.id}`}>Minimum Alpha Allowed</label>
+                                                        <input
+                                                            id={`transform-remove-alpha-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="255"
+                                                            step="1"
+                                                            value={operation.removeAlphaMin ?? 1}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'removeAlphaMin', (e.currentTarget as HTMLInputElement).value, 0, 255)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="255"
+                                                        step="1"
+                                                        value={operation.removeAlphaMin ?? 1}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'removeAlphaMin', (e.currentTarget as HTMLInputElement).value, 0, 255)}
+                                                    >
+                                                </div>
+                                            {/if}
                                                 </div>
                                             {/each}
                                         {/if}
@@ -3097,7 +3266,7 @@
                         Close
                     </button>
                     <div class="image-preview-overlay__panel">
-                        <img class="image-preview-overlay__image" src={getUploadPreviewImage()} alt="Preview">
+                        <img class="image-preview-overlay__image" style={imageSamplingImageStyle} src={getUploadPreviewImage()} alt="Preview">
                     </div>
                 </div>
             {/if}
@@ -3537,6 +3706,502 @@
                     {/if}
                 </div>
             {/if}
+            {#if imageCutMenuOpen}
+                <div
+                    class="image-cut-overlay"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={(e) => {
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            closeImageCutMenu();
+                        }
+                    }}
+                >
+                    <div class="image-cut-modal" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
+                        <input
+                            bind:this={imageCutFileInput}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            style="display: none;"
+                            onchange={(e) => {
+                                void addImageCutFilesFromInputEvent(e);
+                            }}
+                        />
+                        <div class="image-cut-sidebar">
+                            <div class="image-cut-sidebar-buttons">
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={closeImageCutMenu} variant="raised">
+                                        <Label>Exit</Label>
+                                    </Button>
+                                    <Button onclick={goBackFromImageCutEditor} variant="raised" disabled={imageCutViewMode === 'grid'}>
+                                        <Label>Back</Label>
+                                    </Button>
+                                </div>
+                                <Button onclick={openImageCutFilePicker} variant="raised">
+                                    <Label>Upload Image</Label>
+                                </Button>
+                                <Button onclick={clearImageCutCropBox} variant="raised" disabled={!imageCutCropBox}>
+                                    <Label>Cancel</Label>
+                                </Button>
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={() => zoomImageCutByFactor(1.15)} variant="raised" disabled={imageCutViewMode !== 'editor' || !imageCutActiveItem}>
+                                        <Label>Zoom In</Label>
+                                    </Button>
+                                    <Button onclick={() => zoomImageCutByFactor(1 / 1.15)} variant="raised" disabled={imageCutViewMode !== 'editor' || !imageCutActiveItem}>
+                                        <Label>Zoom Out</Label>
+                                    </Button>
+                                </div>
+                                <Button onclick={confirmImageCutSelection} variant="raised" disabled={!canConfirmImageCutSelection}>
+                                    <Label>Confirm</Label>
+                                </Button>
+                                <Button onclick={toggleImageCutPreviewExpanded} variant="raised" disabled={!imageCutPreviewDataUrl}>
+                                    <Label>Zoom</Label>
+                                </Button>
+                            </div>
+                            <div class="image-cut-preview-wrap">
+                                <div class="image-cut-preview-title-row">
+                                    <div class="image-cut-preview-meta">
+                                        <div class="image-cut-preview-title">Image Preview</div>
+                                        <div class="image-cut-preview-size">{imageCutCropPixelSizeText}</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="image-cut-preview-mode-btn"
+                                        title={imageCutPreviewModeTooltip}
+                                        onclick={cycleImageCutPreviewMode}
+                                    >
+                                        {imageCutPreviewModeLabel}
+                                    </button>
+                                </div>
+                                <div class="image-cut-preview-box">
+                                    {#if imageCutPreviewDataUrl}
+                                        <img src={imageCutPreviewDataUrl} style={imageSamplingImageStyle} alt="Crop Preview" loading="lazy">
+                                    {:else}
+                                        <div class="image-cut-preview-empty">No crop selected.</div>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="image-cut-main">
+                            {#if imageCutViewMode === 'grid'}
+                                <div
+                                    class="image-cut-grid-dropzone"
+                                    ondragover={(event) => {
+                                        event.preventDefault();
+                                    }}
+                                    ondrop={(event) => {
+                                        event.preventDefault();
+                                        void addImageCutFilesFromDropEvent(event);
+                                    }}
+                                >
+                                    {#if imageCutItems.length === 0}
+                                        <div class="image-cut-empty-state">
+                                            <b>No images added yet.</b>
+                                            <div>Use "Upload Image" or drag/drop image files here.</div>
+                                        </div>
+                                    {:else}
+                                        <div class="image-cut-grid">
+                                            {#each imageCutItems as cutItem (cutItem.id)}
+                                                <button type="button" class="image-cut-thumb" onclick={() => openImageCutItem(cutItem.id)}>
+                                                    <div class="image-cut-thumb-image-wrap">
+                                                        <img src={imageSamplingIsNearest ? cutItem.src : (cutItem.thumbSrc || cutItem.src)} style={imageSamplingImageStyle} alt={cutItem.name || 'Cut Image'} loading="lazy">
+                                                    </div>
+                                                    <div class="image-cut-thumb-footer">
+                                                        <div class="image-cut-thumb-name">{cutItem.name || 'Image'}</div>
+                                                        <span
+                                                            role="button"
+                                                            tabindex="0"
+                                                            class="image-cut-thumb-delete"
+                                                            title="Delete image"
+                                                            onclick={(event) => {
+                                                                event.stopPropagation();
+                                                                removeImageCutItem(cutItem.id);
+                                                            }}
+                                                            onkeydown={(event) => {
+                                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                                    event.preventDefault();
+                                                                    event.stopPropagation();
+                                                                    removeImageCutItem(cutItem.id);
+                                                                }
+                                                            }}
+                                                        >✕</span>
+                                                    </div>
+                                                </button>
+                                            {/each}
+                                        </div>
+                                    {/if}
+                                </div>
+                            {:else}
+                                <div class="image-cut-editor-wrap">
+                                    {#if imageCutActiveItem}
+                                        <div
+                                            bind:this={imageCutStageElement}
+                                            bind:clientWidth={imageCutStageClientWidth}
+                                            bind:clientHeight={imageCutStageClientHeight}
+                                            class="image-cut-stage"
+                                            onwheel={onImageCutStageWheel}
+                                            onpointerdown={onImageCutStagePointerDown}
+                                            ondblclick={onImageCutStageDoubleClick}
+                                        >
+                                            <img
+                                                class="image-cut-stage-image"
+                                                src={imageCutActiveItem.src}
+                                                alt={imageCutActiveItem.name || 'Cut Target'}
+                                                style={`${imageCutStageImageStyle}${imageSamplingImageStyle}`}
+                                                draggable="false"
+                                            >
+                                            {#if imageCutCropBox && imageCutCropBoxStyle}
+                                                <div class="image-cut-crop-box" style={imageCutCropBoxStyle} onpointerdown={onImageCutCropPointerDown}>
+                                                    <div class="image-cut-crop-box-handle" onpointerdown={onImageCutCropResizePointerDown}></div>
+                                                </div>
+                                            {/if}
+                                        </div>
+                                    {:else}
+                                        <div class="image-cut-empty-state">
+                                            <b>No image selected.</b>
+                                            <div>Go back and pick an image thumbnail.</div>
+                                        </div>
+                                    {/if}
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+
+                {#if imageCutPreviewExpandedOpen && imageCutPreviewDataUrl}
+                    <div class="image-cut-preview-expanded-overlay" ondblclick={closeImageCutPreviewExpanded}>
+                        <button type="button" class="image-cut-preview-expanded-close" onclick={closeImageCutPreviewExpanded}>×</button>
+                        <img src={imageCutPreviewDataUrl} style={imageSamplingImageStyle} alt="Crop Preview Expanded" loading="lazy">
+                    </div>
+                {/if}
+            {/if}
+            {#if imagePaintMenuOpen}
+                <div
+                    class="image-cut-overlay image-paint-overlay"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={(e) => {
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            void closeImagePaintMenu();
+                        }
+                    }}
+                >
+                    <div class="image-cut-modal image-paint-modal" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
+                        <div class="image-cut-sidebar image-paint-sidebar">
+                            <div class="image-cut-sidebar-buttons">
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={closeImagePaintMenu} variant="raised" title="Close">
+                                        <Label>×</Label>
+                                    </Button>
+                                    <Button onclick={applyImagePaintChanges} variant="raised" title="Apply to image" disabled={!canApplyImagePaintChanges}>
+                                        <Label>✓</Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={() => adjustImagePaintBrushSize(1)} variant="raised" disabled={!imagePaintActiveItem}>
+                                        <Label>+b</Label>
+                                    </Button>
+                                    <Button onclick={() => adjustImagePaintBrushSize(-1)} variant="raised" disabled={!imagePaintActiveItem}>
+                                        <Label>-b</Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={() => zoomImagePaintByFactor(1.15)} variant="raised" disabled={!imagePaintActiveItem}>
+                                        <Label>+z</Label>
+                                    </Button>
+                                    <Button onclick={() => zoomImagePaintByFactor(1 / 1.15)} variant="raised" disabled={!imagePaintActiveItem}>
+                                        <Label>-z</Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row">
+                                    <Button
+                                        onclick={() => setImagePaintTool('picker')}
+                                        variant="raised"
+                                        class={imagePaintTool === 'picker' ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Dropper"
+                                    >
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconDropper} alt=""></Label>
+                                    </Button>
+                                    <Button
+                                        onclick={toggleImagePaintColorPickerPanel}
+                                        variant="raised"
+                                        class={imagePaintColorPickerOpen ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Color"
+                                    >
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconPalette} alt=""></Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row">
+                                    <Button
+                                        onclick={() => setImagePaintTool('brush')}
+                                        variant="raised"
+                                        class={imagePaintTool === 'brush' ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Brush"
+                                    >
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconBrush} alt=""></Label>
+                                    </Button>
+                                    <Button
+                                        onclick={() => setImagePaintTool('eraser')}
+                                        variant="raised"
+                                        class={imagePaintTool === 'eraser' ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Eraser"
+                                    >
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconEraser} alt=""></Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row image-cut-btn-row--single">
+                                    <Button onclick={toggleImagePaintShape} variant="raised" disabled={!imagePaintActiveItem} title="Brush Shape">
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintBrushShape === 'circle' ? imagePaintIconCircle : imagePaintIconSquare} alt=""></Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row image-cut-btn-row--single">
+                                    <Button
+                                        onclick={toggleImagePaintPixelPerfect}
+                                        variant="raised"
+                                        class={imagePaintPixelPerfect ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Clamp brush strokes to pixel grid"
+                                    >
+                                        <Label>Pixel</Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row image-cut-btn-row--single">
+                                    <Button
+                                        onclick={toggleImagePaintAliasing}
+                                        variant="raised"
+                                        class={imagePaintAliased ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Disable anti-aliasing for brush and eraser"
+                                    >
+                                        <Label>Alias</Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row">
+                                    <Button onclick={undoImagePaint} variant="raised" disabled={!canUndoImagePaint} title="Undo">
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconUndo} alt=""></Label>
+                                    </Button>
+                                    <Button onclick={redoImagePaint} variant="raised" disabled={!canRedoImagePaint} title="Redo">
+                                        <Label><img class="image-paint-btn-icon" src={imagePaintIconRedo} alt=""></Label>
+                                    </Button>
+                                </div>
+                                <div class="image-cut-btn-row image-cut-btn-row--single">
+                                    <Button
+                                        onclick={toggleImagePaintExpandPanel}
+                                        variant="raised"
+                                        class={imagePaintExpandPanelOpen ? 'image-paint-tool-active' : ''}
+                                        disabled={!imagePaintActiveItem}
+                                        title="Expand or shrink image bounds"
+                                    >
+                                        <Label>Expand</Label>
+                                    </Button>
+                                </div>
+                                {#if imagePaintColorPickerOpen && imagePaintActiveItem}
+                                    <div class="image-paint-color-panel-wrap">
+                                        <ColorPicker
+                                            bind:hex={imagePaintPickerColor}
+                                            components={ChromeVariant}
+                                            sliderDirection="horizontal"
+                                            isDialog={false}
+                                            onInput={(color) => applyImagePaintColorPickerInput(color?.hex)}
+                                            --picker-width="248px"
+                                            --picker-height="168px"
+                                        />
+                                    </div>
+                                {/if}
+                                {#if imagePaintExpandPanelOpen && imagePaintActiveItem}
+                                    <div class="image-paint-expand-panel-wrap">
+                                        <div class="image-paint-expand-grid">
+                                            <label class="transform-param-label" for="image-paint-expand-up">Up</label>
+                                            <input
+                                                id="image-paint-expand-up"
+                                                type="number"
+                                                class="form-control image-search-input"
+                                                step="1"
+                                                bind:value={imagePaintExpandUp}
+                                            >
+                                            <label class="transform-param-label" for="image-paint-expand-down">Down</label>
+                                            <input
+                                                id="image-paint-expand-down"
+                                                type="number"
+                                                class="form-control image-search-input"
+                                                step="1"
+                                                bind:value={imagePaintExpandDown}
+                                            >
+                                            <label class="transform-param-label" for="image-paint-expand-right">Right</label>
+                                            <input
+                                                id="image-paint-expand-right"
+                                                type="number"
+                                                class="form-control image-search-input"
+                                                step="1"
+                                                bind:value={imagePaintExpandRight}
+                                            >
+                                            <label class="transform-param-label" for="image-paint-expand-left">Left</label>
+                                            <input
+                                                id="image-paint-expand-left"
+                                                type="number"
+                                                class="form-control image-search-input"
+                                                step="1"
+                                                bind:value={imagePaintExpandLeft}
+                                            >
+                                        </div>
+                                        <div class="image-paint-expand-actions">
+                                            <Button onclick={() => (imagePaintExpandPanelOpen = false)} variant="raised">
+                                                <Label>Cancel</Label>
+                                            </Button>
+                                            <Button onclick={confirmImagePaintExpand} variant="raised">
+                                                <Label>Confirm</Label>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                {/if}
+                            </div>
+                        </div>
+                        <div class="image-cut-main">
+                            <div class="image-cut-editor-wrap">
+                                {#if imagePaintActiveItem}
+                                    <div
+                                        bind:this={imagePaintStageElement}
+                                        bind:clientWidth={imagePaintStageClientWidth}
+                                        bind:clientHeight={imagePaintStageClientHeight}
+                                        class="image-cut-stage image-paint-stage"
+                                        style={imagePaintStageCursorStyle}
+                                        onwheel={onImagePaintStageWheel}
+                                        onpointerdown={onImagePaintStagePointerDown}
+                                        onpointermove={onImagePaintStagePointerMove}
+                                        onpointerleave={onImagePaintStagePointerLeave}
+                                        oncontextmenu={preventImagePaintStageContextMenu}
+                                    >
+                                        <img
+                                            class="image-cut-stage-image image-paint-stage-image"
+                                            src={imagePaintActiveItem.src}
+                                            alt={imagePaintActiveItem.name || 'Paint Target'}
+                                            style={`${imagePaintStageImageStyle}${imagePaintSamplingImageStyle}${imagePaintCanvasReady ? 'opacity: 0;' : ''}`}
+                                            draggable="false"
+                                        >
+                                        <canvas
+                                            bind:this={imagePaintCanvasElement}
+                                            class="image-cut-stage-image image-paint-stage-canvas"
+                                            style={`${imagePaintStageImageStyle}${imagePaintSamplingImageStyle}`}
+                                        ></canvas>
+                                        <div class="image-paint-image-bounds" style={imagePaintStageImageStyle}></div>
+                                        {#if imagePaintBrushCursorStyle}
+                                            <div class="image-paint-brush-cursor" style={imagePaintBrushCursorStyle}>
+                                                <div class="image-paint-brush-center-dot"></div>
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {:else}
+                                    <div class="image-cut-empty-state">
+                                        <b>No image selected.</b>
+                                        <div>Upload/select an image first, then open Paint.</div>
+                                    </div>
+                                {/if}
+                            </div>
+                        </div>
+                    </div>
+                    {#if imagePaintClosePromptOpen}
+                        <div
+                            class="image-paint-close-prompt-overlay"
+                            role="button"
+                            tabindex="0"
+                            onclick={(e) => {
+                                if (e.target === e.currentTarget) {
+                                    imagePaintClosePromptOpen = false;
+                                }
+                            }}
+                            onkeydown={(e) => {
+                                if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    imagePaintClosePromptOpen = false;
+                                }
+                            }}
+                        >
+                            <div class="image-paint-close-prompt-card" role="dialog" aria-modal="true" tabindex="0">
+                                <div class="image-paint-close-prompt-title">Apply paint changes before closing?</div>
+                                <div class="image-paint-close-prompt-text">You can apply the current drawing, discard it, or continue editing.</div>
+                                <div class="image-paint-close-prompt-actions">
+                                    <Button onclick={() => (imagePaintClosePromptOpen = false)} variant="raised">
+                                        <Label>Cancel</Label>
+                                    </Button>
+                                    <Button onclick={discardImagePaintAndClose} variant="raised">
+                                        <Label>Discard</Label>
+                                    </Button>
+                                    <Button onclick={applyImagePaintAndCloseFromPrompt} variant="raised">
+                                        <Label>Apply</Label>
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            {/if}
+            {#if imagePaintCreatePromptOpen}
+                <div
+                    class="image-paint-create-prompt-overlay"
+                    role="button"
+                    tabindex="0"
+                    onclick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            imagePaintCreatePromptOpen = false;
+                        }
+                    }}
+                    onkeydown={(e) => {
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            imagePaintCreatePromptOpen = false;
+                            return;
+                        }
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void createBlankImageForPaintAndOpenMenu();
+                        }
+                    }}
+                >
+                    <div class="image-paint-create-prompt-card" role="dialog" aria-modal="true" tabindex="0">
+                        <div class="image-paint-create-prompt-title">Create New Image</div>
+                        <div class="image-paint-create-prompt-text">No image is currently uploaded. Create a blank image to start painting.</div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="transform-param-label" for="image-paint-create-width">Width</label>
+                                <input
+                                    id="image-paint-create-width"
+                                    type="number"
+                                    class="form-control image-search-input"
+                                    min="1"
+                                    max="8192"
+                                    bind:value={imagePaintCreateWidth}
+                                >
+                            </div>
+                            <div class="col-6">
+                                <label class="transform-param-label" for="image-paint-create-height">Height</label>
+                                <input
+                                    id="image-paint-create-height"
+                                    type="number"
+                                    class="form-control image-search-input"
+                                    min="1"
+                                    max="8192"
+                                    bind:value={imagePaintCreateHeight}
+                                >
+                            </div>
+                        </div>
+                        <div class="image-paint-create-prompt-actions mt-3">
+                            <Button onclick={() => (imagePaintCreatePromptOpen = false)} variant="raised">
+                                <Label>Cancel</Label>
+                            </Button>
+                            <Button onclick={createBlankImageForPaintAndOpenMenu} variant="raised">
+                                <Label>Create</Label>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            {/if}
             {#if largeImageResizePromptOpen}
                 <div class="large-import-prompt-overlay" role="dialog" aria-modal="true">
                     <div class="large-import-prompt-card text-left">
@@ -3665,10 +4330,19 @@
     import Tab, { Label as TabLabel } from '@smui/tab';
     import TabBar from '@smui/tab-bar';
     import Textfield from '$lib/custom/textfield';
+    import ColorPicker, { ChromeVariant } from '$lib/custom/svelte-awesome-color-picker';
     import VarField from '$lib/store/VarField.svelte';
+    import imagePaintIconDropper from '$lib/assets/paint-icons/eyedropper.svg';
+    import imagePaintIconPalette from '$lib/assets/paint-icons/palette-fill.svg';
+    import imagePaintIconBrush from '$lib/assets/paint-icons/brush.svg';
+    import imagePaintIconEraser from '$lib/assets/paint-icons/eraser.svg';
+    import imagePaintIconUndo from '$lib/assets/paint-icons/arrow-counterclockwise.svg';
+    import imagePaintIconRedo from '$lib/assets/paint-icons/arrow-clockwise.svg';
+    import imagePaintIconCircle from '$lib/assets/paint-icons/circle-fill.svg';
+    import imagePaintIconSquare from '$lib/assets/paint-icons/square-fill.svg';
     import type { CommonImage } from '$lib/store/types';
     import 'cropperjs/dist/cropper.min.css';
-	import { app, choiceMap, getDataURL, isDataURL, resolveField, rowMap } from './store.svelte';
+	import { app, choiceMap, getDataURL, isDataURL, resolveField, rowMap, getImageSamplingNearestForField } from './store.svelte';
     import { onMount, tick } from 'svelte';
     
     let { open, onclose, imgObject, imgProp, canHaveURL = true, isDeselect = false, closeHandler = (e: CustomEvent<{ action: string }>) => {}, escapeKeyAction = 'close', scrimClickAction = 'close' }: { open: boolean; onclose: () => void; imgObject: CommonImage; imgProp: string; canHaveURL?: boolean; isDeselect?: boolean; closeHandler?: (e: CustomEvent<{ action: string }>) => void; escapeKeyAction?: string; scrimClickAction?: string } = $props();
@@ -3735,6 +4409,47 @@
         controller: AbortController;
         timeoutHandle: ReturnType<typeof setTimeout> | null;
     };
+    type ImageCutItem = {
+        id: string;
+        name: string;
+        src: string;
+        thumbSrc: string;
+        width: number;
+        height: number;
+    };
+    type ImageCutCropBox = {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+    type ImageCutDragMode = 'none' | 'pan' | 'crop-move' | 'crop-resize';
+    type ImageCutRuntimeState = {
+        items: ImageCutItem[];
+        activeImageId: string;
+        viewMode: 'grid' | 'editor';
+        zoom: number;
+        panX: number;
+        panY: number;
+        cropBox: ImageCutCropBox | null;
+        previewMode: 1 | 2 | 3;
+    };
+    type ImageCutDrawPlan = {
+        outputWidth: number;
+        outputHeight: number;
+        hasIntersection: boolean;
+        sx: number;
+        sy: number;
+        sw: number;
+        sh: number;
+        dx: number;
+        dy: number;
+        dw: number;
+        dh: number;
+    };
+    type ImagePaintTool = 'brush' | 'eraser' | 'picker';
+    type ImagePaintShape = 'circle' | 'square';
+    type ImagePaintDragMode = 'none' | 'pan' | 'draw';
     const imageSearchProviders: Array<{ id: ImageSearchProviderId; label: string; requiresAuth: boolean }> = [
         { id: 'wikimedia', label: 'Wikimedia', requiresAuth: false },
         { id: 'danbooru', label: 'Danbooru', requiresAuth: true },
@@ -3755,6 +4470,8 @@
     const imageSearchAddTimeoutMs = 3 * 60 * 1000;
     const imageSearchLoadingPreviewUrl = `${import.meta.env.BASE_URL || '/'}assets/image-search-loading.gif`;
     const imageSearchUploadRuntimeStateKey = '__iccImageUploadRuntimeStateV1';
+    const imageCutRuntimeStateKey = '__iccImageCutRuntimeStateV1';
+    const imagePaintNearestSamplingStyle = 'image-rendering: crisp-edges; image-rendering: pixelated;';
     const imageUploadPreviewClipboardKey = '__iccImageUploadPreviewClipboardV1';
     const imageSearchAllOriginsRawProxyPrefix = 'https://api.allorigins.win/raw?url=';
     const imageSearchAllOriginsGetProxyPrefix = 'https://api.allorigins.win/get?url=';
@@ -3823,6 +4540,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         | 'rotate'
         | 'scale'
         | 'shift'
+        | 'tile'
         | 'blur'
         | 'gaussianBlur'
         | 'motionBlur'
@@ -3855,6 +4573,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         | 'glow'
         | 'colorShift'
         | 'colorMultiply'
+        | 'removeAlpha'
         | 'alphaCutoff';
     type TransformOperation = {
         id: string;
@@ -3872,6 +4591,11 @@ Anyways, that is all. Now that you have read everything, click the close button.
         scaleCenterYPercent?: number;
         shiftX?: number;
         shiftY?: number;
+        tileSeamWidth?: number;
+        tileFeather?: number;
+        tileDetailPreserve?: number;
+        tileEdgeMatch?: number;
+        tileCount?: number;
         blur?: number;
         glowRadius?: number;
         glowBrightness?: number;
@@ -3967,6 +4691,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         temperatureValue?: number;
         tintValue?: number;
         embossAngle?: number;
+        removeAlphaMin?: number;
         alphaCutoff?: number;
     };
     type TransformPreset = {
@@ -4095,6 +4820,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 { value: 'rotate', label: 'Rotate' },
                 { value: 'scale', label: 'Scale' },
                 { value: 'shift', label: 'Shift' },
+                { value: 'tile', label: 'Tile' },
             ],
         },
         {
@@ -4113,6 +4839,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
             label: 'Alpha',
             items: [
                 { value: 'opacity', label: 'Opacity Reduce' },
+                { value: 'removeAlpha', label: 'Remove Alpha' },
                 { value: 'alphaCutoff', label: 'Alpha Cutoff' },
             ],
         },
@@ -4203,6 +4930,57 @@ Anyways, that is all. Now that you have read everything, click the close button.
     let imageSearchDisclaimerOpen = $state(false);
     let imageSearchDisclaimerSeen = false;
     let imageSearchSettingsMenuOpen = $state(false);
+    let imageCutMenuOpen = $state(false);
+    let imageCutViewMode = $state<'grid' | 'editor'>('grid');
+    let imageCutItems = $state<ImageCutItem[]>([]);
+    let imageCutActiveImageId = $state('');
+    let imageCutZoom = $state(1);
+    let imageCutPanX = $state(0);
+    let imageCutPanY = $state(0);
+    let imageCutCropBox = $state<ImageCutCropBox | null>(null);
+    let imageCutPreviewMode = $state<1 | 2 | 3>(3);
+    let imageCutRuntimeRestored = $state(false);
+    let imageCutPreviewDataUrl = $state('');
+    let imageCutPreviewExpandedOpen = $state(false);
+    let imageCutStageElement = $state<HTMLDivElement | null>(null);
+    let imageCutStageClientWidth = $state(0);
+    let imageCutStageClientHeight = $state(0);
+    let imageCutFileInput = $state<HTMLInputElement | null>(null);
+    let imagePaintMenuOpen = $state(false);
+    let imagePaintActiveItem = $state<ImageCutItem | null>(null);
+    let imagePaintZoom = $state(1);
+    let imagePaintPanX = $state(0);
+    let imagePaintPanY = $state(0);
+    let imagePaintStageElement = $state<HTMLDivElement | null>(null);
+    let imagePaintStageClientWidth = $state(0);
+    let imagePaintStageClientHeight = $state(0);
+    let imagePaintCanvasElement = $state<HTMLCanvasElement | null>(null);
+    let imagePaintBrushColor = $state('#ff00aa');
+    let imagePaintPickerColor = $state('#ff00aaff');
+    let imagePaintColorPickerOpen = $state(false);
+    let imagePaintExpandPanelOpen = $state(false);
+    let imagePaintExpandUp = $state(0);
+    let imagePaintExpandDown = $state(0);
+    let imagePaintExpandRight = $state(0);
+    let imagePaintExpandLeft = $state(0);
+    let imagePaintClosePromptOpen = $state(false);
+    let imagePaintCreatePromptOpen = $state(false);
+    let imagePaintCreateWidth = $state(512);
+    let imagePaintCreateHeight = $state(512);
+    let imagePaintBrushSize = $state(12);
+    let imagePaintStrength = $state(100);
+    let imagePaintBrushShape = $state<ImagePaintShape>('circle');
+    let imagePaintTool = $state<ImagePaintTool>('brush');
+    let imagePaintPixelPerfect = $state(false);
+    let imagePaintAliased = $state(false);
+    let imagePaintDirty = $state(false);
+    let imagePaintLoadedSource = $state('');
+    let imagePaintCanvasReady = $state(false);
+    let imagePaintHistorySnapshots = $state<string[]>([]);
+    let imagePaintHistoryIndex = $state(-1);
+    let imagePaintCursorVisible = $state(false);
+    let imagePaintCursorImageX = $state(0);
+    let imagePaintCursorImageY = $state(0);
     let imageSearchShowExplicit = $state(false);
     let imageSearchAppendNoVideoTag = $state(false);
     let imageSearchShowAttribution = $state(true);
@@ -4240,13 +5018,147 @@ Anyways, that is all. Now that you have read everything, click the close button.
     let imageSearchSafeBooruThumbRunToken = 0;
     let imageSearchSafeBooruThumbTimer: ReturnType<typeof setTimeout> | null = null;
     let imageSearchCachePruneInFlight = false;
+    let imageCutDragMode: ImageCutDragMode = 'none';
+    let imageCutDragStartClientX = 0;
+    let imageCutDragStartClientY = 0;
+    let imageCutDragStartPanX = 0;
+    let imageCutDragStartPanY = 0;
+    let imageCutDragStartCrop: ImageCutCropBox | null = null;
+    let imageCutPreviewFrameRequest: number | null = null;
+    let imageCutPreviewThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+    let imageCutPreviewPending = false;
+    let imageCutPreviewThrottleUntil = 0;
+    let imagePaintDragMode: ImagePaintDragMode = 'none';
+    let imagePaintDragPointerId: number | null = null;
+    let imagePaintDragStartClientX = 0;
+    let imagePaintDragStartClientY = 0;
+    let imagePaintDragStartPanX = 0;
+    let imagePaintDragStartPanY = 0;
+    let imagePaintLastDrawPoint: { x: number; y: number } | null = null;
+    let imagePaintCurrentStrokeTouchedPixels: Set<number> | null = null;
+    let imagePaintCurrentStrokeCoverage: Map<number, number> | null = null;
+    let imagePaintCurrentStrokeBaseData: Uint8ClampedArray | null = null;
+    let imagePaintCurrentStrokeBaseWidth = 0;
+    let imagePaintCurrentStrokeBaseHeight = 0;
+    let imagePaintCurrentStrokeUsedFastSoftOpaque = false;
+    const imageCutLoadedImageCache = new Map<string, HTMLImageElement>();
     let activeTransformTypeCategory = $derived.by(() => {
         const exact = transformTypeCategories.find((category) => category.id === openTransformTypeCategoryId);
         if (exact) return exact;
         return findTransformTypeCategoryForType(newTransformType) || transformTypeCategories[0];
     });
     let activeImageSearchState = $derived.by(() => imageSearchStates[imageSearchActiveProvider]);
+    let imageCutActiveItem = $derived.by(() => imageCutItems.find((entry) => entry.id === imageCutActiveImageId) || null);
+    let imageCutViewportMetrics = $derived.by(() => {
+        if (!imageCutActiveItem) return null;
+        const stageWidth = Number(imageCutStageClientWidth || 0);
+        const stageHeight = Number(imageCutStageClientHeight || 0);
+        const sourceWidth = Number(imageCutActiveItem.width || 0);
+        const sourceHeight = Number(imageCutActiveItem.height || 0);
+        if (!(stageWidth > 0 && stageHeight > 0 && sourceWidth > 0 && sourceHeight > 0)) return null;
+        const baseScale = Math.min(stageWidth / sourceWidth, stageHeight / sourceHeight);
+        const totalScale = baseScale * Math.max(0.1, imageCutZoom);
+        const renderWidth = sourceWidth * totalScale;
+        const renderHeight = sourceHeight * totalScale;
+        const imageLeft = ((stageWidth - renderWidth) / 2) + imageCutPanX;
+        const imageTop = ((stageHeight - renderHeight) / 2) + imageCutPanY;
+        return {
+            stageWidth,
+            stageHeight,
+            sourceWidth,
+            sourceHeight,
+            baseScale,
+            totalScale,
+            renderWidth,
+            renderHeight,
+            imageLeft,
+            imageTop
+        };
+    });
+    let imageCutStageImageStyle = $derived.by(() => {
+        const metrics = imageCutViewportMetrics;
+        if (!metrics) return 'display: none;';
+        return `left: ${metrics.imageLeft}px; top: ${metrics.imageTop}px; width: ${metrics.renderWidth}px; height: ${metrics.renderHeight}px;`;
+    });
+    let imageCutCropBoxStyle = $derived.by(() => {
+        const metrics = imageCutViewportMetrics;
+        const crop = imageCutCropBox;
+        if (!metrics || !crop) return '';
+        const left = metrics.imageLeft + (crop.x * metrics.totalScale);
+        const top = metrics.imageTop + (crop.y * metrics.totalScale);
+        const width = Math.max(1, crop.width * metrics.totalScale);
+        const height = Math.max(1, crop.height * metrics.totalScale);
+        return `left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`;
+    });
+    let imageCutCropPixelSizeText = $derived.by(() => {
+        if (!imageCutActiveItem || !imageCutCropBox) return '';
+        const sourceWidth = Math.max(1, Number(imageCutActiveItem.width || 0));
+        const sourceHeight = Math.max(1, Number(imageCutActiveItem.height || 0));
+        const drawPlan = buildImageCutDrawPlan(imageCutCropBox, sourceWidth, sourceHeight);
+        return `${drawPlan.outputWidth} x ${drawPlan.outputHeight}`;
+    });
+    let canConfirmImageCutSelection = $derived.by(() => !!imageCutActiveItem && !!imageCutCropBox && imageCutCropBox.width > 0 && imageCutCropBox.height > 0);
+    let imageCutPreviewModeLabel = $derived.by(() => `M${imageCutPreviewMode}`);
+    let imageCutPreviewModeTooltip = $derived.by(() => {
+        if (imageCutPreviewMode === 1) return 'Preview Mode 1: Fast (updates while moving)';
+        if (imageCutPreviewMode === 2) return 'Preview Mode 2: 1-second updates while moving + final update on release';
+        return 'Preview Mode 3: Update only when movement stops';
+    });
+    let imagePaintViewportMetrics = $derived.by(() => {
+        if (!imagePaintActiveItem) return null;
+        const stageWidth = Number(imagePaintStageClientWidth || 0);
+        const stageHeight = Number(imagePaintStageClientHeight || 0);
+        const sourceWidth = Number(imagePaintActiveItem.width || 0);
+        const sourceHeight = Number(imagePaintActiveItem.height || 0);
+        if (!(stageWidth > 0 && stageHeight > 0 && sourceWidth > 0 && sourceHeight > 0)) return null;
+        const baseScale = Math.min(stageWidth / sourceWidth, stageHeight / sourceHeight);
+        const totalScale = baseScale * Math.max(0.1, imagePaintZoom);
+        const renderWidth = sourceWidth * totalScale;
+        const renderHeight = sourceHeight * totalScale;
+        const imageLeft = ((stageWidth - renderWidth) / 2) + imagePaintPanX;
+        const imageTop = ((stageHeight - renderHeight) / 2) + imagePaintPanY;
+        return {
+            stageWidth,
+            stageHeight,
+            sourceWidth,
+            sourceHeight,
+            baseScale,
+            totalScale,
+            renderWidth,
+            renderHeight,
+            imageLeft,
+            imageTop
+        };
+    });
+    let imagePaintStageImageStyle = $derived.by(() => {
+        const metrics = imagePaintViewportMetrics;
+        if (!metrics) return 'display: none;';
+        return `left: ${metrics.imageLeft}px; top: ${metrics.imageTop}px; width: ${metrics.renderWidth}px; height: ${metrics.renderHeight}px;`;
+    });
+    let imagePaintSamplingImageStyle = $derived.by(() => imagePaintNearestSamplingStyle);
+    let imagePaintStrengthAlpha = $derived.by(() => clampNumber(Number(imagePaintStrength || 0) / 100, 0.01, 1));
+    let imagePaintStageCursorStyle = $derived.by(() => {
+        if (!imagePaintActiveItem) return '';
+        if (imagePaintTool === 'picker') return 'cursor: copy;';
+        if (imagePaintTool === 'eraser') return 'cursor: none;';
+        return 'cursor: none;';
+    });
+    let imagePaintBrushCursorStyle = $derived.by(() => {
+        const metrics = imagePaintViewportMetrics;
+        if (!metrics || !imagePaintActiveItem || !imagePaintCursorVisible || imagePaintTool === 'picker') return '';
+        const size = Math.max(1, Number(imagePaintBrushSize || 1)) * metrics.totalScale;
+        const left = metrics.imageLeft + (imagePaintCursorImageX * metrics.totalScale) - (size / 2);
+        const top = metrics.imageTop + (imagePaintCursorImageY * metrics.totalScale) - (size / 2);
+        const radius = imagePaintBrushShape === 'circle' ? '50%' : '4px';
+        return `left:${left}px; top:${top}px; width:${size}px; height:${size}px; border:1px solid rgba(255,255,255,0.95); border-radius:${radius}; box-shadow:0 0 0 1px rgba(0,0,0,0.95);`;
+    });
+    let canApplyImagePaintChanges = $derived.by(() => !!imagePaintActiveItem && !!imagePaintCanvasElement && imagePaintCanvasReady);
+    let canUndoImagePaint = $derived.by(() => imagePaintHistoryIndex > 0);
+    let canRedoImagePaint = $derived.by(() => imagePaintHistoryIndex >= 0 && imagePaintHistoryIndex < (imagePaintHistorySnapshots.length - 1));
     let isImageSearchAddInProgress = $derived.by(() => !!imageSearchAddReservation || String(getImage(imgObject, imgProp) || '').trim() === imageSearchLoadingPreviewUrl);
+    let imageSamplingIsNearest = $derived.by(() => getImageSamplingNearestForProp(imgObject, imgProp));
+    let imageSamplingModeLabel = $derived.by(() => imageSamplingIsNearest ? 'N' : 'S');
+    let imageSamplingImageStyle = $derived.by(() => imageSamplingIsNearest ? 'image-rendering: crisp-edges; image-rendering: pixelated;' : '');
     let cachedBackgroundRemovalModelSizeText = $derived.by(() => {
         if (!cachedBackgroundRemovalModelSize || cachedBackgroundRemovalModelSize <= 0) return '';
         const mb = cachedBackgroundRemovalModelSize / (1024 * 1024);
@@ -4329,6 +5241,35 @@ Anyways, that is all. Now that you have read everything, click the close button.
         schedulePersistImageSearchSession();
     });
 
+    $effect(() => {
+        imageCutMenuOpen;
+        imageCutActiveImageId;
+        imageCutCropBox;
+        if (!imageCutMenuOpen) return;
+        scheduleImageCutPreviewRefresh();
+    });
+
+    $effect(() => {
+        imageCutItems;
+        imageCutActiveImageId;
+        imageCutViewMode;
+        imageCutZoom;
+        imageCutPanX;
+        imageCutPanY;
+        imageCutCropBox;
+        imageCutPreviewMode;
+        if (!imageCutRuntimeRestored) return;
+        persistImageCutRuntimeState();
+    });
+
+    $effect(() => {
+        imagePaintMenuOpen;
+        imagePaintActiveItem;
+        if (!imagePaintMenuOpen) return;
+        if (!imagePaintActiveItem) return;
+        void ensureImagePaintCanvasReady();
+    });
+
     function syncLocalImageSearchAddReservation() {
         const key = getCurrentImageUploadReservationKey();
         if (!key) {
@@ -4340,6 +5281,1822 @@ Anyways, that is all. Now that you have read everything, click the close button.
         const shared = getSharedImageUploadReservation(key);
         imageSearchAddReservation = shared;
         imageSearchApplyingResultId = shared?.resultId || '';
+    }
+
+    function cloneImageCutCrop(crop: ImageCutCropBox | null): ImageCutCropBox | null {
+        if (!crop) return null;
+        return {
+            x: crop.x,
+            y: crop.y,
+            width: crop.width,
+            height: crop.height
+        };
+    }
+
+    function normalizeImageCutPreviewMode(value: unknown): 1 | 2 | 3 {
+        const n = Number(value);
+        if (n === 1 || n === 2 || n === 3) return n as 1 | 2 | 3;
+        return 3;
+    }
+
+    function cycleImageCutPreviewMode() {
+        imageCutPreviewMode = imageCutPreviewMode === 3 ? 1 : ((imageCutPreviewMode + 1) as 1 | 2 | 3);
+        scheduleImageCutPreviewRefresh(true);
+    }
+
+    function getImageCutRuntimeStateHost() {
+        if (typeof window === 'undefined') return null;
+        const host = window as any;
+        if (!host[imageCutRuntimeStateKey] || typeof host[imageCutRuntimeStateKey] !== 'object') {
+            host[imageCutRuntimeStateKey] = {};
+        }
+        return host[imageCutRuntimeStateKey] as Partial<ImageCutRuntimeState>;
+    }
+
+    function persistImageCutRuntimeState() {
+        const host = getImageCutRuntimeStateHost();
+        if (!host) return;
+        const items = Array.isArray(imageCutItems) ? imageCutItems.map((item) => ({
+            id: String(item?.id || ''),
+            name: String(item?.name || ''),
+            src: String(item?.src || ''),
+            thumbSrc: String(item?.thumbSrc || ''),
+            width: Math.max(1, Number(item?.width || 1)),
+            height: Math.max(1, Number(item?.height || 1)),
+        })).filter((item) => !!item.id && !!item.src) : [];
+        host.items = items;
+        host.activeImageId = String(imageCutActiveImageId || '');
+        host.viewMode = imageCutViewMode === 'editor' ? 'editor' : 'grid';
+        host.zoom = Number.isFinite(imageCutZoom) ? imageCutZoom : 1;
+        host.panX = Number.isFinite(imageCutPanX) ? imageCutPanX : 0;
+        host.panY = Number.isFinite(imageCutPanY) ? imageCutPanY : 0;
+        host.cropBox = cloneImageCutCrop(imageCutCropBox);
+        host.previewMode = normalizeImageCutPreviewMode(imageCutPreviewMode);
+    }
+
+    function restoreImageCutRuntimeState() {
+        const host = getImageCutRuntimeStateHost();
+        if (!host) {
+            imageCutRuntimeRestored = true;
+            return;
+        }
+        const restoredItems = Array.isArray(host.items)
+            ? host.items.map((item: any) => ({
+                id: String(item?.id || ''),
+                name: String(item?.name || ''),
+                src: String(item?.src || ''),
+                thumbSrc: String(item?.thumbSrc || ''),
+                width: Math.max(1, Number(item?.width || 1)),
+                height: Math.max(1, Number(item?.height || 1)),
+            })).filter((item) => !!item.id && !!item.src)
+            : [];
+        imageCutItems = restoredItems;
+        imageCutActiveImageId = String(host.activeImageId || '');
+        imageCutViewMode = host.viewMode === 'editor' ? 'editor' : 'grid';
+        imageCutZoom = Number.isFinite(Number(host.zoom)) ? Number(host.zoom) : 1;
+        imageCutPanX = Number.isFinite(Number(host.panX)) ? Number(host.panX) : 0;
+        imageCutPanY = Number.isFinite(Number(host.panY)) ? Number(host.panY) : 0;
+        imageCutCropBox = cloneImageCutCrop((host.cropBox as ImageCutCropBox | null) || null);
+        imageCutPreviewMode = normalizeImageCutPreviewMode((host as any).previewMode);
+        if (!imageCutItems.some((item) => item.id === imageCutActiveImageId)) {
+            imageCutActiveImageId = imageCutItems[0]?.id || '';
+            if (!imageCutActiveImageId) {
+                imageCutViewMode = 'grid';
+                imageCutCropBox = null;
+            }
+        }
+        imageCutRuntimeRestored = true;
+    }
+
+    async function ensureImageCutLoadedImage(source: string) {
+        const key = String(source || '').trim();
+        if (!key) return null;
+        const cached = imageCutLoadedImageCache.get(key);
+        if (cached && cached.complete && cached.naturalWidth > 0 && cached.naturalHeight > 0) {
+            return cached;
+        }
+        const loaded = await loadImageForImport(key).catch(() => null);
+        if (!loaded) return null;
+        imageCutLoadedImageCache.set(key, loaded);
+        return loaded;
+    }
+
+    async function createImageCutThumbnail(source: string, width: number, height: number) {
+        const safeWidth = Math.max(1, Math.floor(Number(width || 0)));
+        const safeHeight = Math.max(1, Math.floor(Number(height || 0)));
+        const longest = Math.max(safeWidth, safeHeight);
+        if (longest <= 360) return source;
+        const loaded = await ensureImageCutLoadedImage(source);
+        if (!loaded) return source;
+        const scale = 360 / longest;
+        const nextWidth = Math.max(1, Math.round(safeWidth * scale));
+        const nextHeight = Math.max(1, Math.round(safeHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        const context = canvas.getContext('2d');
+        if (!context) return source;
+        applyImageSamplingToCanvasContext(context);
+        context.drawImage(loaded, 0, 0, nextWidth, nextHeight);
+        return canvas.toDataURL('image/webp', 0.88);
+    }
+
+    function createImageCutId() {
+        const rand = Math.random().toString(36).slice(2, 9);
+        return `image-cut-${Date.now()}-${rand}`;
+    }
+
+    async function addImageCutSource(source: string, name = 'Image') {
+        const dataUrl = String(source || '').trim();
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
+        const dimensions = await getImportImageDimensions(dataUrl);
+        if (!dimensions) return;
+        const thumbSrc = await createImageCutThumbnail(dataUrl, dimensions.width, dimensions.height);
+        const item: ImageCutItem = {
+            id: createImageCutId(),
+            name: String(name || 'Image').trim() || 'Image',
+            src: dataUrl,
+            thumbSrc,
+            width: dimensions.width,
+            height: dimensions.height
+        };
+        imageCutItems = [...imageCutItems, item];
+        if (!imageCutActiveImageId) {
+            imageCutActiveImageId = item.id;
+            imageCutViewMode = 'grid';
+        }
+    }
+
+    async function addImageCutFiles(files: FileList | File[] | null | undefined) {
+        if (!files) return;
+        const list = Array.from(files);
+        for (let i = 0; i < list.length; i += 1) {
+            const file = list[i];
+            if (!(file instanceof File)) continue;
+            if (!String(file.type || '').startsWith('image/')) continue;
+            const source = await blobToDataUrl(file).catch(() => '');
+            if (!source) continue;
+            await addImageCutSource(source, file.name || `Image ${i + 1}`);
+        }
+    }
+
+    async function addImageCutFilesFromInputEvent(event: Event) {
+        const input = event.currentTarget as HTMLInputElement | null;
+        if (!input) return;
+        await addImageCutFiles(input.files);
+        input.value = '';
+    }
+
+    async function addImageCutFilesFromDropEvent(event: DragEvent) {
+        const files = event.dataTransfer?.files;
+        await addImageCutFiles(files || null);
+    }
+
+    function openImageCutFilePicker() {
+        imageCutFileInput?.click();
+    }
+
+    function openImageCutMenu() {
+        imageCutMenuOpen = true;
+        scheduleImageCutPreviewRefresh();
+    }
+
+    function closeImageCutMenu() {
+        imageCutMenuOpen = false;
+        imageCutPreviewExpandedOpen = false;
+        imageCutDragMode = 'none';
+        imageCutPreviewPending = false;
+        imageCutPreviewThrottleUntil = 0;
+        if (imageCutPreviewThrottleTimer !== null) {
+            clearTimeout(imageCutPreviewThrottleTimer);
+            imageCutPreviewThrottleTimer = null;
+        }
+    }
+
+    function goBackFromImageCutEditor() {
+        imageCutViewMode = 'grid';
+        imageCutPreviewExpandedOpen = false;
+        imageCutDragMode = 'none';
+    }
+
+    function openImageCutItem(itemId: string) {
+        const nextId = String(itemId || '').trim();
+        if (!nextId) return;
+        if (!imageCutItems.some((entry) => entry.id === nextId)) return;
+        if (imageCutActiveImageId !== nextId) {
+            imageCutZoom = 1;
+            imageCutPanX = 0;
+            imageCutPanY = 0;
+            imageCutCropBox = null;
+            imageCutPreviewDataUrl = '';
+        }
+        imageCutActiveImageId = nextId;
+        imageCutViewMode = 'editor';
+    }
+
+    function removeImageCutItem(itemId: string) {
+        const targetId = String(itemId || '').trim();
+        if (!targetId) return;
+        const idx = imageCutItems.findIndex((entry) => entry.id === targetId);
+        if (idx < 0) return;
+        const nextItems = imageCutItems.filter((entry) => entry.id !== targetId);
+        imageCutItems = nextItems;
+        if (imagePaintActiveItem?.id === targetId) {
+            imagePaintActiveItem = nextItems[Math.max(0, idx - 1)] || nextItems[0] || null;
+            imagePaintZoom = 1;
+            imagePaintPanX = 0;
+            imagePaintPanY = 0;
+            imagePaintLoadedSource = '';
+            imagePaintDirty = false;
+            imagePaintHistorySnapshots = [];
+            imagePaintHistoryIndex = -1;
+            resetImagePaintInteractionState();
+        }
+        if (imageCutActiveImageId === targetId) {
+            imageCutActiveImageId = nextItems[Math.max(0, idx - 1)]?.id || nextItems[0]?.id || '';
+            imageCutZoom = 1;
+            imageCutPanX = 0;
+            imageCutPanY = 0;
+            imageCutCropBox = null;
+            imageCutPreviewDataUrl = '';
+            if (!imageCutActiveImageId) {
+                imageCutViewMode = 'grid';
+            }
+        }
+        if (nextItems.length === 0) {
+            imageCutPreviewExpandedOpen = false;
+        }
+    }
+
+    function closeImageCutPreviewExpanded() {
+        imageCutPreviewExpandedOpen = false;
+    }
+
+    function toggleImageCutPreviewExpanded() {
+        if (!imageCutPreviewDataUrl) return;
+        imageCutPreviewExpandedOpen = !imageCutPreviewExpandedOpen;
+    }
+
+    function clearImageCutCropBox() {
+        imageCutCropBox = null;
+        imageCutPreviewDataUrl = '';
+    }
+
+    function getImageCutImagePoint(clientX: number, clientY: number) {
+        const stage = imageCutStageElement;
+        const metrics = imageCutViewportMetrics;
+        if (!stage || !metrics) return null;
+        const rect = stage.getBoundingClientRect();
+        const localX = clientX - rect.left;
+        const localY = clientY - rect.top;
+        const imageX = (localX - metrics.imageLeft) / metrics.totalScale;
+        const imageY = (localY - metrics.imageTop) / metrics.totalScale;
+        return { imageX, imageY, localX, localY };
+    }
+
+    function isImageCutCropInteractionActive() {
+        return imageCutDragMode === 'crop-move' || imageCutDragMode === 'crop-resize';
+    }
+
+    function getImageCutZoomBounds(metrics: typeof imageCutViewportMetrics = imageCutViewportMetrics) {
+        const minZoom = 0.02;
+        if (!metrics || !(metrics.baseScale > 0)) {
+            return { minZoom, maxZoom: 4096 };
+        }
+        // Ensure very large images can be zoomed to at least "single source pixel ~= 1 screen pixel".
+        const singlePixelZoom = 1 / metrics.baseScale;
+        const maxZoom = Math.max(64, singlePixelZoom * 32);
+        return { minZoom, maxZoom };
+    }
+
+    function applyImageCutZoom(nextZoom: number, originLocalX?: number, originLocalY?: number) {
+        const metrics = imageCutViewportMetrics;
+        if (!metrics) {
+            const bounds = getImageCutZoomBounds(null);
+            imageCutZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+            return;
+        }
+        const bounds = getImageCutZoomBounds(metrics);
+        const clampedZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+        const oldZoom = Math.max(0.0001, imageCutZoom);
+        if (Math.abs(clampedZoom - oldZoom) < 0.0001) return;
+
+        const originX = Number.isFinite(originLocalX as number) ? Number(originLocalX) : metrics.stageWidth / 2;
+        const originY = Number.isFinite(originLocalY as number) ? Number(originLocalY) : metrics.stageHeight / 2;
+        const oldTotalScale = metrics.baseScale * oldZoom;
+        const nextTotalScale = metrics.baseScale * clampedZoom;
+        if (!(oldTotalScale > 0 && nextTotalScale > 0)) {
+            imageCutZoom = clampedZoom;
+            return;
+        }
+
+        const imageCoordX = (originX - metrics.imageLeft) / oldTotalScale;
+        const imageCoordY = (originY - metrics.imageTop) / oldTotalScale;
+        const centeredLeft = (metrics.stageWidth - (metrics.sourceWidth * nextTotalScale)) / 2;
+        const centeredTop = (metrics.stageHeight - (metrics.sourceHeight * nextTotalScale)) / 2;
+        const nextPanX = originX - (imageCoordX * nextTotalScale) - centeredLeft;
+        const nextPanY = originY - (imageCoordY * nextTotalScale) - centeredTop;
+
+        imageCutZoom = clampedZoom;
+        imageCutPanX = nextPanX;
+        imageCutPanY = nextPanY;
+    }
+
+    function zoomImageCutByFactor(factor: number) {
+        const metrics = imageCutViewportMetrics;
+        const nextZoom = imageCutZoom * factor;
+        if (metrics) {
+            applyImageCutZoom(nextZoom, metrics.stageWidth / 2, metrics.stageHeight / 2);
+        } else {
+            const bounds = getImageCutZoomBounds(null);
+            imageCutZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+        }
+    }
+
+    function onImageCutStageWheel(event: WheelEvent) {
+        if (imageCutViewMode !== 'editor' || !imageCutActiveItem) return;
+        event.preventDefault();
+        const stage = imageCutStageElement;
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const localX = event.clientX - rect.left;
+        const localY = event.clientY - rect.top;
+        const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+        applyImageCutZoom(imageCutZoom * factor, localX, localY);
+    }
+
+    function onImageCutStageDoubleClick(event: MouseEvent) {
+        if (imageCutViewMode !== 'editor' || !imageCutActiveItem || !imageCutViewportMetrics) return;
+        const pointer = getImageCutImagePoint(event.clientX, event.clientY);
+        if (!pointer) return;
+        const metrics = imageCutViewportMetrics;
+        const insideImage =
+            pointer.imageX >= 0
+            && pointer.imageY >= 0
+            && pointer.imageX <= metrics.sourceWidth
+            && pointer.imageY <= metrics.sourceHeight;
+        if (!insideImage) return;
+        const defaultSize = Math.max(24, Math.min(metrics.sourceWidth, metrics.sourceHeight) * 0.22);
+        const width = Math.max(0.5, defaultSize);
+        const height = Math.max(0.5, defaultSize);
+        const x = pointer.imageX - (width / 2);
+        const y = pointer.imageY - (height / 2);
+        imageCutCropBox = { x, y, width, height };
+        scheduleImageCutPreviewRefresh();
+    }
+
+    function onImageCutStagePointerDown(event: PointerEvent) {
+        if (imageCutViewMode !== 'editor' || !imageCutActiveItem) return;
+        if (event.button !== 0 && event.button !== 1) return;
+        if (event.button === 1) {
+            event.preventDefault();
+        }
+        imageCutDragMode = 'pan';
+        imageCutDragStartClientX = event.clientX;
+        imageCutDragStartClientY = event.clientY;
+        imageCutDragStartPanX = imageCutPanX;
+        imageCutDragStartPanY = imageCutPanY;
+        imageCutDragStartCrop = cloneImageCutCrop(imageCutCropBox);
+        imageCutStageElement?.setPointerCapture?.(event.pointerId);
+    }
+
+    function onImageCutCropPointerDown(event: PointerEvent) {
+        if (!imageCutCropBox || imageCutViewMode !== 'editor') return;
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        imageCutDragMode = 'crop-move';
+        imageCutDragStartClientX = event.clientX;
+        imageCutDragStartClientY = event.clientY;
+        imageCutDragStartCrop = cloneImageCutCrop(imageCutCropBox);
+    }
+
+    function onImageCutCropResizePointerDown(event: PointerEvent) {
+        if (!imageCutCropBox || imageCutViewMode !== 'editor') return;
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        imageCutDragMode = 'crop-resize';
+        imageCutDragStartClientX = event.clientX;
+        imageCutDragStartClientY = event.clientY;
+        imageCutDragStartCrop = cloneImageCutCrop(imageCutCropBox);
+    }
+
+    function onImageCutWindowPointerMove(event: PointerEvent) {
+        if (imageCutDragMode === 'none') return;
+        const metrics = imageCutViewportMetrics;
+        if (!metrics) return;
+        const dx = event.clientX - imageCutDragStartClientX;
+        const dy = event.clientY - imageCutDragStartClientY;
+        if (imageCutDragMode === 'pan') {
+            imageCutPanX = imageCutDragStartPanX + dx;
+            imageCutPanY = imageCutDragStartPanY + dy;
+            return;
+        }
+        if (!imageCutDragStartCrop || !imageCutCropBox) return;
+        const deltaImageX = dx / metrics.totalScale;
+        const deltaImageY = dy / metrics.totalScale;
+        if (imageCutDragMode === 'crop-move') {
+            const width = imageCutDragStartCrop.width;
+            const height = imageCutDragStartCrop.height;
+            const x = imageCutDragStartCrop.x + deltaImageX;
+            const y = imageCutDragStartCrop.y + deltaImageY;
+            imageCutCropBox = { x, y, width, height };
+            scheduleImageCutPreviewRefresh();
+            return;
+        }
+        if (imageCutDragMode === 'crop-resize') {
+            const x = imageCutDragStartCrop.x;
+            const y = imageCutDragStartCrop.y;
+            const width = Math.max(0.5, imageCutDragStartCrop.width + deltaImageX);
+            const height = Math.max(0.5, imageCutDragStartCrop.height + deltaImageY);
+            imageCutCropBox = { x, y, width, height };
+            scheduleImageCutPreviewRefresh();
+        }
+    }
+
+    function onImageCutWindowPointerUp() {
+        if (imageCutDragMode === 'none') return;
+        const wasCropInteraction = isImageCutCropInteractionActive();
+        imageCutDragMode = 'none';
+        if (wasCropInteraction) {
+            scheduleImageCutPreviewRefresh(true);
+        }
+    }
+
+    function buildImageCutDrawPlan(crop: ImageCutCropBox, sourceWidth: number, sourceHeight: number): ImageCutDrawPlan {
+        const rawX = Number.isFinite(crop?.x) ? Number(crop.x) : 0;
+        const rawY = Number.isFinite(crop?.y) ? Number(crop.y) : 0;
+        const rawWidth = Number.isFinite(crop?.width) ? Number(crop.width) : 0;
+        const rawHeight = Number.isFinite(crop?.height) ? Number(crop.height) : 0;
+
+        const requestX = rawWidth >= 0 ? rawX : rawX + rawWidth;
+        const requestY = rawHeight >= 0 ? rawY : rawY + rawHeight;
+        const requestWidth = Math.max(0.5, Math.abs(rawWidth));
+        const requestHeight = Math.max(0.5, Math.abs(rawHeight));
+        const outputWidth = Math.max(1, Math.round(requestWidth));
+        const outputHeight = Math.max(1, Math.round(requestHeight));
+        const scaleX = outputWidth / requestWidth;
+        const scaleY = outputHeight / requestHeight;
+
+        const sx0 = Math.max(0, requestX);
+        const sy0 = Math.max(0, requestY);
+        const sx1 = Math.min(sourceWidth, requestX + requestWidth);
+        const sy1 = Math.min(sourceHeight, requestY + requestHeight);
+        const sw = Math.max(0, sx1 - sx0);
+        const sh = Math.max(0, sy1 - sy0);
+        const hasIntersection = sw > 0 && sh > 0;
+
+        if (!hasIntersection) {
+            return {
+                outputWidth,
+                outputHeight,
+                hasIntersection: false,
+                sx: 0,
+                sy: 0,
+                sw: 0,
+                sh: 0,
+                dx: 0,
+                dy: 0,
+                dw: 0,
+                dh: 0,
+            };
+        }
+
+        const dx = (sx0 - requestX) * scaleX;
+        const dy = (sy0 - requestY) * scaleY;
+        const dw = sw * scaleX;
+        const dh = sh * scaleY;
+
+        return {
+            outputWidth,
+            outputHeight,
+            hasIntersection: true,
+            sx: sx0,
+            sy: sy0,
+            sw,
+            sh,
+            dx,
+            dy,
+            dw,
+            dh,
+        };
+    }
+
+    async function refreshImageCutPreview() {
+        if (!imageCutActiveItem || !imageCutCropBox) {
+            imageCutPreviewDataUrl = '';
+            return;
+        }
+        const loaded = await ensureImageCutLoadedImage(imageCutActiveItem.src);
+        if (!loaded) {
+            imageCutPreviewDataUrl = '';
+            return;
+        }
+        const sourceWidth = Math.max(1, imageCutActiveItem.width);
+        const sourceHeight = Math.max(1, imageCutActiveItem.height);
+        const drawPlan = buildImageCutDrawPlan(imageCutCropBox, sourceWidth, sourceHeight);
+        const maxPreviewLongest = 1400;
+        const longestSide = Math.max(drawPlan.outputWidth, drawPlan.outputHeight);
+        const previewScale = longestSide > maxPreviewLongest ? (maxPreviewLongest / longestSide) : 1;
+        const previewWidth = Math.max(1, Math.round(drawPlan.outputWidth * previewScale));
+        const previewHeight = Math.max(1, Math.round(drawPlan.outputHeight * previewScale));
+        const canvas = document.createElement('canvas');
+        canvas.width = previewWidth;
+        canvas.height = previewHeight;
+        const context = canvas.getContext('2d');
+        if (!context) {
+            imageCutPreviewDataUrl = '';
+            return;
+        }
+        applyImageSamplingToCanvasContext(context);
+        if (drawPlan.hasIntersection) {
+            context.drawImage(
+                loaded,
+                drawPlan.sx,
+                drawPlan.sy,
+                drawPlan.sw,
+                drawPlan.sh,
+                drawPlan.dx * previewScale,
+                drawPlan.dy * previewScale,
+                drawPlan.dw * previewScale,
+                drawPlan.dh * previewScale
+            );
+        }
+        imageCutPreviewDataUrl = canvas.toDataURL('image/png');
+    }
+
+    function queueImageCutPreviewRefreshFrame() {
+        if (typeof window === 'undefined') return;
+        if (imageCutPreviewFrameRequest !== null) {
+            window.cancelAnimationFrame(imageCutPreviewFrameRequest);
+        }
+        imageCutPreviewFrameRequest = window.requestAnimationFrame(() => {
+            imageCutPreviewFrameRequest = null;
+            void refreshImageCutPreview();
+        });
+    }
+
+    function scheduleImageCutPreviewRefresh(force = false) {
+        if (typeof window === 'undefined') return;
+        const mode = normalizeImageCutPreviewMode(imageCutPreviewMode);
+        if (force || mode === 1) {
+            imageCutPreviewPending = false;
+            imageCutPreviewThrottleUntil = 0;
+            if (imageCutPreviewThrottleTimer !== null) {
+                clearTimeout(imageCutPreviewThrottleTimer);
+                imageCutPreviewThrottleTimer = null;
+            }
+            queueImageCutPreviewRefreshFrame();
+            return;
+        }
+        const cropInteractionActive = isImageCutCropInteractionActive();
+        if (!cropInteractionActive) {
+            imageCutPreviewPending = false;
+            imageCutPreviewThrottleUntil = 0;
+            if (imageCutPreviewThrottleTimer !== null) {
+                clearTimeout(imageCutPreviewThrottleTimer);
+                imageCutPreviewThrottleTimer = null;
+            }
+            queueImageCutPreviewRefreshFrame();
+            return;
+        }
+        if (mode === 3) {
+            imageCutPreviewPending = true;
+            return;
+        }
+
+        const now = Date.now();
+        if (now >= imageCutPreviewThrottleUntil) {
+            imageCutPreviewThrottleUntil = now + 1000;
+            imageCutPreviewPending = false;
+            queueImageCutPreviewRefreshFrame();
+            return;
+        }
+
+        imageCutPreviewPending = true;
+        if (imageCutPreviewThrottleTimer === null) {
+            const delay = Math.max(0, imageCutPreviewThrottleUntil - now);
+            imageCutPreviewThrottleTimer = setTimeout(() => {
+                imageCutPreviewThrottleTimer = null;
+                if (!imageCutPreviewPending) return;
+                imageCutPreviewPending = false;
+                if (isImageCutCropInteractionActive()) {
+                    imageCutPreviewThrottleUntil = Date.now() + 1000;
+                } else {
+                    imageCutPreviewThrottleUntil = 0;
+                }
+                queueImageCutPreviewRefreshFrame();
+            }, delay);
+        }
+    }
+
+    async function confirmImageCutSelection() {
+        if (!imageCutActiveItem || !imageCutCropBox) return;
+        const loaded = await ensureImageCutLoadedImage(imageCutActiveItem.src);
+        if (!loaded) return;
+        const sourceWidth = Math.max(1, imageCutActiveItem.width);
+        const sourceHeight = Math.max(1, imageCutActiveItem.height);
+        const drawPlan = buildImageCutDrawPlan(imageCutCropBox, sourceWidth, sourceHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = drawPlan.outputWidth;
+        canvas.height = drawPlan.outputHeight;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        applyImageSamplingToCanvasContext(context);
+        if (drawPlan.hasIntersection) {
+            context.drawImage(
+                loaded,
+                drawPlan.sx,
+                drawPlan.sy,
+                drawPlan.sw,
+                drawPlan.sh,
+                drawPlan.dx,
+                drawPlan.dy,
+                drawPlan.dw,
+                drawPlan.dh
+            );
+        }
+        const cropped = canvas.toDataURL('image/png');
+        await importImageWithPolicies(cropped);
+        imgIsUrl = false;
+        if (imgObject) {
+            imgObject.imageLink = '';
+        }
+        closeImageCutMenu();
+    }
+
+    async function buildImagePaintItemFromCurrentImage() {
+        const source = String(getImage(imgObject, imgProp) || '').trim();
+        if (!source) return null;
+        const dimensions = await getImportImageDimensions(source).catch(() => null);
+        if (!dimensions) {
+            const loaded = await ensureImageCutLoadedImage(source);
+            if (!loaded) return null;
+            return {
+                id: `image-paint-${Date.now()}`,
+                name: 'Current Image',
+                src: source,
+                thumbSrc: source,
+                width: Math.max(1, Number(loaded.naturalWidth || 1)),
+                height: Math.max(1, Number(loaded.naturalHeight || 1)),
+            } satisfies ImageCutItem;
+        }
+        return {
+            id: `image-paint-${Date.now()}`,
+            name: 'Current Image',
+            src: source,
+            thumbSrc: source,
+            width: dimensions.width,
+            height: dimensions.height,
+        } satisfies ImageCutItem;
+    }
+
+    async function openImagePaintMenu() {
+        const paintItem = await buildImagePaintItemFromCurrentImage();
+        if (!paintItem) {
+            imageSearchGlobalError = '';
+            imagePaintCreateWidth = 512;
+            imagePaintCreateHeight = 512;
+            imagePaintCreatePromptOpen = true;
+            return;
+        }
+        imagePaintCreatePromptOpen = false;
+        await initializeImagePaintMenuForItem(paintItem);
+    }
+
+    function normalizeImagePaintCreateDimension(value: unknown, fallback = 512) {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.max(1, Math.min(8192, Math.round(parsed)));
+    }
+
+    async function createBlankImageForPaintAndOpenMenu() {
+        const width = normalizeImagePaintCreateDimension(imagePaintCreateWidth, 512);
+        const height = normalizeImagePaintCreateDimension(imagePaintCreateHeight, 512);
+        imagePaintCreateWidth = width;
+        imagePaintCreateHeight = height;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, width, height);
+
+        const createdDataUrl = canvas.toDataURL('image/png');
+        await importImageWithPolicies(createdDataUrl);
+        imgIsUrl = false;
+        if (imgObject) {
+            imgObject.imageLink = '';
+        }
+
+        const paintItem = await buildImagePaintItemFromCurrentImage();
+        if (!paintItem) {
+            imageSearchGlobalError = 'Unable to create image for Paint.';
+            return;
+        }
+
+        imageSearchGlobalError = '';
+        imagePaintCreatePromptOpen = false;
+        await initializeImagePaintMenuForItem(paintItem);
+    }
+
+    async function initializeImagePaintMenuForItem(paintItem: ImageCutItem) {
+        imagePaintActiveItem = paintItem;
+        imagePaintZoom = 1;
+        imagePaintPanX = 0;
+        imagePaintPanY = 0;
+        imagePaintLoadedSource = '';
+        imagePaintCanvasReady = false;
+        imagePaintDirty = false;
+        imagePaintHistorySnapshots = [];
+        imagePaintHistoryIndex = -1;
+        imagePaintColorPickerOpen = false;
+        imagePaintExpandPanelOpen = false;
+        imagePaintExpandUp = 0;
+        imagePaintExpandDown = 0;
+        imagePaintExpandRight = 0;
+        imagePaintExpandLeft = 0;
+        imagePaintClosePromptOpen = false;
+        updateImagePaintPickerFromBrushState();
+        resetImagePaintInteractionState();
+        imagePaintMenuOpen = true;
+        await ensureImagePaintCanvasReady(true);
+    }
+
+    function resetImagePaintInteractionState() {
+        imagePaintDragMode = 'none';
+        imagePaintDragPointerId = null;
+        imagePaintLastDrawPoint = null;
+        imagePaintCurrentStrokeTouchedPixels = null;
+        imagePaintCurrentStrokeCoverage = null;
+        imagePaintCurrentStrokeBaseData = null;
+        imagePaintCurrentStrokeBaseWidth = 0;
+        imagePaintCurrentStrokeBaseHeight = 0;
+        imagePaintCurrentStrokeUsedFastSoftOpaque = false;
+        imagePaintCursorVisible = false;
+    }
+
+    function closeImagePaintMenuImmediate() {
+        imagePaintMenuOpen = false;
+        imagePaintActiveItem = null;
+        imagePaintLoadedSource = '';
+        imagePaintCanvasReady = false;
+        imagePaintDirty = false;
+        imagePaintColorPickerOpen = false;
+        imagePaintExpandPanelOpen = false;
+        imagePaintExpandUp = 0;
+        imagePaintExpandDown = 0;
+        imagePaintExpandRight = 0;
+        imagePaintExpandLeft = 0;
+        imagePaintClosePromptOpen = false;
+        imagePaintCreatePromptOpen = false;
+        resetImagePaintInteractionState();
+    }
+
+    async function closeImagePaintMenu() {
+        if (imagePaintDirty) {
+            imagePaintClosePromptOpen = true;
+            return;
+        }
+        closeImagePaintMenuImmediate();
+    }
+
+    function discardImagePaintAndClose() {
+        imagePaintClosePromptOpen = false;
+        closeImagePaintMenuImmediate();
+    }
+
+    async function applyImagePaintAndCloseFromPrompt() {
+        imagePaintClosePromptOpen = false;
+        await applyImagePaintChanges({ closeAfter: true });
+    }
+
+    function setImagePaintTool(tool: ImagePaintTool) {
+        imagePaintTool = tool;
+    }
+
+    function toggleImagePaintShape() {
+        imagePaintBrushShape = imagePaintBrushShape === 'circle' ? 'square' : 'circle';
+    }
+
+    function toggleImagePaintPixelPerfect() {
+        imagePaintPixelPerfect = !imagePaintPixelPerfect;
+    }
+
+    function toggleImagePaintAliasing() {
+        imagePaintAliased = !imagePaintAliased;
+    }
+
+    function toggleImagePaintColorPickerPanel() {
+        const nextOpen = !imagePaintColorPickerOpen;
+        if (nextOpen) {
+            updateImagePaintPickerFromBrushState();
+            imagePaintExpandPanelOpen = false;
+        }
+        imagePaintColorPickerOpen = nextOpen;
+    }
+
+    function normalizeImagePaintExpandValue(value: unknown) {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return 0;
+        return Math.trunc(clampNumber(parsed, -16384, 16384));
+    }
+
+    function toggleImagePaintExpandPanel() {
+        if (!imagePaintActiveItem) return;
+        const nextOpen = !imagePaintExpandPanelOpen;
+        imagePaintExpandPanelOpen = nextOpen;
+        if (nextOpen) {
+            imagePaintColorPickerOpen = false;
+            imagePaintExpandUp = 0;
+            imagePaintExpandDown = 0;
+            imagePaintExpandRight = 0;
+            imagePaintExpandLeft = 0;
+        }
+    }
+
+    function applyImagePaintExpandStep(
+        sourceCanvas: HTMLCanvasElement,
+        direction: 'up' | 'down' | 'right' | 'left',
+        deltaRaw: number,
+    ) {
+        const delta = normalizeImagePaintExpandValue(deltaRaw);
+        if (!delta) return sourceCanvas;
+
+        const sourceWidth = Math.max(1, sourceCanvas.width);
+        const sourceHeight = Math.max(1, sourceCanvas.height);
+
+        let targetWidth = sourceWidth;
+        let targetHeight = sourceHeight;
+        let sx = 0;
+        let sy = 0;
+        let sw = sourceWidth;
+        let sh = sourceHeight;
+        let dx = 0;
+        let dy = 0;
+
+        if (direction === 'up') {
+            if (delta > 0) {
+                targetHeight = sourceHeight + delta;
+                dy = delta;
+            } else {
+                const shrink = Math.min(sourceHeight - 1, -delta);
+                if (shrink <= 0) return sourceCanvas;
+                targetHeight = sourceHeight - shrink;
+                sy = shrink;
+                sh = targetHeight;
+            }
+        } else if (direction === 'down') {
+            if (delta > 0) {
+                targetHeight = sourceHeight + delta;
+            } else {
+                const shrink = Math.min(sourceHeight - 1, -delta);
+                if (shrink <= 0) return sourceCanvas;
+                targetHeight = sourceHeight - shrink;
+                sh = targetHeight;
+            }
+        } else if (direction === 'right') {
+            if (delta > 0) {
+                targetWidth = sourceWidth + delta;
+            } else {
+                const shrink = Math.min(sourceWidth - 1, -delta);
+                if (shrink <= 0) return sourceCanvas;
+                targetWidth = sourceWidth - shrink;
+                sw = targetWidth;
+            }
+        } else {
+            if (delta > 0) {
+                targetWidth = sourceWidth + delta;
+                dx = delta;
+            } else {
+                const shrink = Math.min(sourceWidth - 1, -delta);
+                if (shrink <= 0) return sourceCanvas;
+                targetWidth = sourceWidth - shrink;
+                sx = shrink;
+                sw = targetWidth;
+            }
+        }
+
+        if (targetWidth === sourceWidth && targetHeight === sourceHeight && sx === 0 && sy === 0 && dx === 0 && dy === 0) {
+            return sourceCanvas;
+        }
+
+        const nextCanvas = document.createElement('canvas');
+        nextCanvas.width = Math.max(1, targetWidth);
+        nextCanvas.height = Math.max(1, targetHeight);
+        const nextContext = nextCanvas.getContext('2d');
+        if (!nextContext) return sourceCanvas;
+        nextContext.imageSmoothingEnabled = false;
+        nextContext.imageSmoothingQuality = 'low';
+        nextContext.fillStyle = '#ffffff';
+        nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+        nextContext.drawImage(sourceCanvas, sx, sy, sw, sh, dx, dy, sw, sh);
+        return nextCanvas;
+    }
+
+    async function confirmImagePaintExpand() {
+        if (!imagePaintActiveItem) return;
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing) return;
+
+        const up = normalizeImagePaintExpandValue(imagePaintExpandUp);
+        const down = normalizeImagePaintExpandValue(imagePaintExpandDown);
+        const right = normalizeImagePaintExpandValue(imagePaintExpandRight);
+        const left = normalizeImagePaintExpandValue(imagePaintExpandLeft);
+        if (!(up || down || right || left)) {
+            imagePaintExpandPanelOpen = false;
+            return;
+        }
+
+        let workingCanvas = document.createElement('canvas');
+        workingCanvas.width = drawing.canvas.width;
+        workingCanvas.height = drawing.canvas.height;
+        const workingContext = workingCanvas.getContext('2d');
+        if (!workingContext) return;
+        workingContext.imageSmoothingEnabled = false;
+        workingContext.imageSmoothingQuality = 'low';
+        workingContext.drawImage(drawing.canvas, 0, 0);
+
+        // Required operation order: up -> down -> right -> left.
+        workingCanvas = applyImagePaintExpandStep(workingCanvas, 'up', up);
+        workingCanvas = applyImagePaintExpandStep(workingCanvas, 'down', down);
+        workingCanvas = applyImagePaintExpandStep(workingCanvas, 'right', right);
+        workingCanvas = applyImagePaintExpandStep(workingCanvas, 'left', left);
+
+        drawing.canvas.width = Math.max(1, workingCanvas.width);
+        drawing.canvas.height = Math.max(1, workingCanvas.height);
+        const targetContext = drawing.canvas.getContext('2d');
+        if (!targetContext) return;
+        targetContext.imageSmoothingEnabled = false;
+        targetContext.imageSmoothingQuality = 'low';
+        targetContext.clearRect(0, 0, drawing.canvas.width, drawing.canvas.height);
+        targetContext.drawImage(workingCanvas, 0, 0);
+
+        const snapshot = drawing.canvas.toDataURL('image/png');
+        imagePaintActiveItem = {
+            ...imagePaintActiveItem,
+            src: snapshot,
+            thumbSrc: snapshot,
+            width: drawing.canvas.width,
+            height: drawing.canvas.height,
+        };
+        imagePaintLoadedSource = snapshot;
+        imagePaintCanvasReady = true;
+        imagePaintDirty = true;
+        imagePaintExpandPanelOpen = false;
+        imagePaintExpandUp = 0;
+        imagePaintExpandDown = 0;
+        imagePaintExpandRight = 0;
+        imagePaintExpandLeft = 0;
+        resetImagePaintInteractionState();
+        await tick();
+        commitImagePaintHistorySnapshot();
+    }
+
+    function updateImagePaintPickerFromBrushState() {
+        const parsed = parseImagePaintBrushColor(imagePaintBrushColor) ?? { r: 255, g: 0, b: 170 };
+        const alpha = clampNumber(Math.round((clampNumber(Number(imagePaintStrength || 100), 1, 100) / 100) * 255), 0, 255);
+        imagePaintPickerColor = `#${toHexColor(parsed.r)}${toHexColor(parsed.g)}${toHexColor(parsed.b)}${toHexColor(alpha)}`;
+    }
+
+    function applyImagePaintColorPickerInput(hex: string | null | undefined) {
+        const parsed = parseHexColor(String(hex || ''), { r: 255, g: 0, b: 170, a: 255 });
+        imagePaintBrushColor = `#${toHexColor(parsed.r)}${toHexColor(parsed.g)}${toHexColor(parsed.b)}`;
+        imagePaintStrength = clampNumber(Math.round((parsed.a / 255) * 100), 1, 100);
+    }
+
+    function adjustImagePaintBrushSize(delta: number) {
+        const direction = delta >= 0 ? 1 : -1;
+        const current = Math.max(1, Number(imagePaintBrushSize || 1));
+        const next = clampNumber(current + direction, 1, 1024);
+        imagePaintBrushSize = Math.round(next);
+    }
+
+    function getImagePaintZoomBounds(metrics: typeof imagePaintViewportMetrics = imagePaintViewportMetrics) {
+        const minZoom = 0.02;
+        if (!metrics || !(metrics.baseScale > 0)) {
+            return { minZoom, maxZoom: 4096 };
+        }
+        const singlePixelZoom = 1 / metrics.baseScale;
+        const maxZoom = Math.max(64, singlePixelZoom * 32);
+        return { minZoom, maxZoom };
+    }
+
+    function applyImagePaintZoom(nextZoom: number, originLocalX?: number, originLocalY?: number) {
+        const metrics = imagePaintViewportMetrics;
+        if (!metrics) {
+            const bounds = getImagePaintZoomBounds(null);
+            imagePaintZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+            return;
+        }
+        const bounds = getImagePaintZoomBounds(metrics);
+        const clampedZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+        const oldZoom = Math.max(0.0001, imagePaintZoom);
+        if (Math.abs(clampedZoom - oldZoom) < 0.0001) return;
+
+        const originX = Number.isFinite(originLocalX as number) ? Number(originLocalX) : metrics.stageWidth / 2;
+        const originY = Number.isFinite(originLocalY as number) ? Number(originLocalY) : metrics.stageHeight / 2;
+        const oldTotalScale = metrics.baseScale * oldZoom;
+        const nextTotalScale = metrics.baseScale * clampedZoom;
+        if (!(oldTotalScale > 0 && nextTotalScale > 0)) {
+            imagePaintZoom = clampedZoom;
+            return;
+        }
+
+        const imageCoordX = (originX - metrics.imageLeft) / oldTotalScale;
+        const imageCoordY = (originY - metrics.imageTop) / oldTotalScale;
+        const centeredLeft = (metrics.stageWidth - (metrics.sourceWidth * nextTotalScale)) / 2;
+        const centeredTop = (metrics.stageHeight - (metrics.sourceHeight * nextTotalScale)) / 2;
+        const nextPanX = originX - (imageCoordX * nextTotalScale) - centeredLeft;
+        const nextPanY = originY - (imageCoordY * nextTotalScale) - centeredTop;
+
+        imagePaintZoom = clampedZoom;
+        imagePaintPanX = nextPanX;
+        imagePaintPanY = nextPanY;
+    }
+
+    function zoomImagePaintByFactor(factor: number) {
+        const metrics = imagePaintViewportMetrics;
+        const nextZoom = imagePaintZoom * factor;
+        if (metrics) {
+            applyImagePaintZoom(nextZoom, metrics.stageWidth / 2, metrics.stageHeight / 2);
+        } else {
+            const bounds = getImagePaintZoomBounds(null);
+            imagePaintZoom = clampNumber(nextZoom, bounds.minZoom, bounds.maxZoom);
+        }
+    }
+
+    function getImagePaintImagePoint(clientX: number, clientY: number) {
+        const stage = imagePaintStageElement;
+        const metrics = imagePaintViewportMetrics;
+        if (!stage || !metrics) return null;
+        const rect = stage.getBoundingClientRect();
+        const localX = clientX - rect.left;
+        const localY = clientY - rect.top;
+        const imageX = (localX - metrics.imageLeft) / metrics.totalScale;
+        const imageY = (localY - metrics.imageTop) / metrics.totalScale;
+        return { imageX, imageY, localX, localY };
+    }
+
+    function updateImagePaintCursorFromClient(clientX: number, clientY: number) {
+        const point = getImagePaintImagePoint(clientX, clientY);
+        const metrics = imagePaintViewportMetrics;
+        if (!point || !metrics) {
+            imagePaintCursorVisible = false;
+            return null;
+        }
+        imagePaintCursorVisible = true;
+        imagePaintCursorImageX = point.imageX;
+        imagePaintCursorImageY = point.imageY;
+        return {
+            imageX: point.imageX,
+            imageY: point.imageY,
+            localX: point.localX,
+            localY: point.localY,
+        };
+    }
+
+    function onImagePaintStagePointerMove(event: PointerEvent) {
+        if (!imagePaintActiveItem) return;
+        if (!imagePaintCanvasReady) {
+            imagePaintCursorVisible = false;
+            return;
+        }
+        updateImagePaintCursorFromClient(event.clientX, event.clientY);
+    }
+
+    function onImagePaintStagePointerLeave(event: PointerEvent) {
+        if (!imagePaintActiveItem || !imagePaintCanvasReady) {
+            imagePaintCursorVisible = false;
+            return;
+        }
+        updateImagePaintCursorFromClient(event.clientX, event.clientY);
+    }
+
+    function preventImagePaintStageContextMenu(event: MouseEvent) {
+        event.preventDefault();
+    }
+
+    function onImagePaintStageWheel(event: WheelEvent) {
+        if (!imagePaintActiveItem) return;
+        event.preventDefault();
+        if (event.shiftKey) {
+            adjustImagePaintBrushSize(event.deltaY < 0 ? 1 : -1);
+            return;
+        }
+        const stage = imagePaintStageElement;
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const localX = event.clientX - rect.left;
+        const localY = event.clientY - rect.top;
+        const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+        applyImagePaintZoom(imagePaintZoom * factor, localX, localY);
+    }
+
+    async function ensureImagePaintCanvasReady(force = false) {
+        if (!imagePaintMenuOpen || !imagePaintActiveItem) return;
+        await tick();
+        const canvas = imagePaintCanvasElement;
+        if (!canvas || !imagePaintActiveItem) return;
+        if (!force && imagePaintLoadedSource === imagePaintActiveItem.src && canvas.width > 0 && canvas.height > 0) {
+            imagePaintCanvasReady = true;
+            return;
+        }
+
+        imagePaintCanvasReady = false;
+
+        const loaded = await ensureImageCutLoadedImage(imagePaintActiveItem.src);
+        if (!loaded) return;
+
+        const width = Math.max(1, Number(imagePaintActiveItem.width || loaded.naturalWidth || 1));
+        const height = Math.max(1, Number(imagePaintActiveItem.height || loaded.naturalHeight || 1));
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        context.imageSmoothingEnabled = false;
+        context.imageSmoothingQuality = 'low';
+        context.clearRect(0, 0, width, height);
+        context.drawImage(loaded, 0, 0, width, height);
+        imagePaintLoadedSource = imagePaintActiveItem.src;
+        imagePaintDirty = false;
+        imagePaintHistorySnapshots = [canvas.toDataURL('image/png')];
+        imagePaintHistoryIndex = 0;
+        imagePaintCanvasReady = true;
+        resetImagePaintInteractionState();
+    }
+
+    function getImagePaintCanvasContext() {
+        const canvas = imagePaintCanvasElement;
+        if (!canvas) return null;
+        const context = canvas.getContext('2d');
+        if (!context) return null;
+        return { canvas, context };
+    }
+
+    function parseImagePaintBrushColor(hex: string) {
+        const value = String(hex || '').trim();
+        const shortMatch = /^#([0-9a-fA-F]{3})$/.exec(value);
+        if (shortMatch) {
+            const s = shortMatch[1];
+            return {
+                r: Number.parseInt(`${s[0]}${s[0]}`, 16),
+                g: Number.parseInt(`${s[1]}${s[1]}`, 16),
+                b: Number.parseInt(`${s[2]}${s[2]}`, 16),
+            };
+        }
+        const fullMatch = /^#([0-9a-fA-F]{6})$/.exec(value);
+        if (!fullMatch) return null;
+        const n = Number.parseInt(fullMatch[1], 16);
+        return {
+            r: (n >> 16) & 255,
+            g: (n >> 8) & 255,
+            b: n & 255,
+        };
+    }
+
+    function getImagePaintStrokeBounds(
+        canvas: HTMLCanvasElement,
+        fromPoint: { x: number; y: number } | null,
+        toPoint: { x: number; y: number },
+        size: number,
+    ) {
+        const half = Math.max(0.5, size / 2);
+        const minSourceX = Math.min(fromPoint ? fromPoint.x : toPoint.x, toPoint.x);
+        const minSourceY = Math.min(fromPoint ? fromPoint.y : toPoint.y, toPoint.y);
+        const maxSourceX = Math.max(fromPoint ? fromPoint.x : toPoint.x, toPoint.x);
+        const maxSourceY = Math.max(fromPoint ? fromPoint.y : toPoint.y, toPoint.y);
+        const x = clampNumber(Math.floor(minSourceX - half - 2), 0, Math.max(0, canvas.width - 1));
+        const y = clampNumber(Math.floor(minSourceY - half - 2), 0, Math.max(0, canvas.height - 1));
+        const maxX = clampNumber(Math.ceil(maxSourceX + half + 2), 0, Math.max(0, canvas.width - 1));
+        const maxY = clampNumber(Math.ceil(maxSourceY + half + 2), 0, Math.max(0, canvas.height - 1));
+        const width = Math.max(1, (maxX - x) + 1);
+        const height = Math.max(1, (maxY - y) + 1);
+        return { x, y, width, height };
+    }
+
+    function nudgeLowStrengthBrushTowardTarget(
+        context: CanvasRenderingContext2D,
+        bounds: { x: number; y: number; width: number; height: number },
+        beforeData: Uint8ClampedArray,
+        targetColor: { r: number; g: number; b: number },
+    ) {
+        const afterImage = context.getImageData(bounds.x, bounds.y, bounds.width, bounds.height);
+        const data = afterImage.data;
+        let touched = false;
+        for (let i = 0; i < data.length; i += 4) {
+            const changed =
+                data[i] !== beforeData[i]
+                || data[i + 1] !== beforeData[i + 1]
+                || data[i + 2] !== beforeData[i + 2]
+                || data[i + 3] !== beforeData[i + 3];
+            if (!changed) continue;
+            if (data[i + 3] <= 0) continue;
+            touched = true;
+            if (data[i] !== targetColor.r) data[i] = data[i] < targetColor.r ? data[i] + 1 : data[i] - 1;
+            if (data[i + 1] !== targetColor.g) data[i + 1] = data[i + 1] < targetColor.g ? data[i + 1] + 1 : data[i + 1] - 1;
+            if (data[i + 2] !== targetColor.b) data[i + 2] = data[i + 2] < targetColor.b ? data[i + 2] + 1 : data[i + 2] - 1;
+        }
+        if (touched) {
+            context.putImageData(afterImage, bounds.x, bounds.y);
+        }
+    }
+
+    function normalizeImagePaintPoint(point: { x: number; y: number }, canvas: HTMLCanvasElement) {
+        let x = Number(point?.x ?? 0);
+        let y = Number(point?.y ?? 0);
+        if (imagePaintPixelPerfect) {
+            x = Math.floor(x) + 0.5;
+            y = Math.floor(y) + 0.5;
+        }
+        return { x, y };
+    }
+
+    function applyAliasedBrushPixel(
+        data: Uint8ClampedArray,
+        index: number,
+        pixelIndex: number,
+        alpha: number,
+        eraser: boolean,
+        color: { r: number; g: number; b: number } | null,
+        strokeTouchedPixels: Set<number> | null,
+    ) {
+        if (strokeTouchedPixels) {
+            if (strokeTouchedPixels.has(pixelIndex)) return;
+            strokeTouchedPixels.add(pixelIndex);
+        }
+        if (eraser) {
+            const dstA = data[index + 3] / 255;
+            if (dstA <= 0) return;
+            const outA = dstA * (1 - alpha);
+            data[index + 3] = Math.round(clampNumber(outA * 255, 0, 255));
+            return;
+        }
+        if (!color) return;
+        const dstA = data[index + 3] / 255;
+        const srcA = alpha;
+        const outA = srcA + (dstA * (1 - srcA));
+        if (outA <= 0) {
+            data[index] = 0;
+            data[index + 1] = 0;
+            data[index + 2] = 0;
+            data[index + 3] = 0;
+            return;
+        }
+        const dstR = data[index];
+        const dstG = data[index + 1];
+        const dstB = data[index + 2];
+        const outR = ((color.r * srcA) + (dstR * dstA * (1 - srcA))) / outA;
+        const outG = ((color.g * srcA) + (dstG * dstA * (1 - srcA))) / outA;
+        const outB = ((color.b * srcA) + (dstB * dstA * (1 - srcA))) / outA;
+        data[index] = Math.round(clampNumber(outR, 0, 255));
+        data[index + 1] = Math.round(clampNumber(outG, 0, 255));
+        data[index + 2] = Math.round(clampNumber(outB, 0, 255));
+        data[index + 3] = Math.round(clampNumber(outA * 255, 0, 255));
+    }
+
+    function applyAliasedBrushStampToData(
+        data: Uint8ClampedArray,
+        width: number,
+        height: number,
+        centerX: number,
+        centerY: number,
+        size: number,
+        shape: ImagePaintShape,
+        alpha: number,
+        eraser: boolean,
+        color: { r: number; g: number; b: number } | null,
+        strokeTouchedPixels: Set<number> | null,
+    ) {
+        const side = Math.max(1, Math.round(size));
+        const half = side / 2;
+        const minX = Math.max(0, Math.ceil(centerX - half - 0.5));
+        const minY = Math.max(0, Math.ceil(centerY - half - 0.5));
+        const maxX = Math.min(width - 1, Math.ceil(centerX + half - 0.5) - 1);
+        const maxY = Math.min(height - 1, Math.ceil(centerY + half - 0.5) - 1);
+        if (maxX < minX || maxY < minY) return;
+
+        if (shape === 'square') {
+            for (let y = minY; y <= maxY; y += 1) {
+                let pixelIndex = (y * width) + minX;
+                let idx = ((y * width) + minX) * 4;
+                for (let x = minX; x <= maxX; x += 1) {
+                    applyAliasedBrushPixel(data, idx, pixelIndex, alpha, eraser, color, strokeTouchedPixels);
+                    idx += 4;
+                    pixelIndex += 1;
+                }
+            }
+            return;
+        }
+
+        const radius = Math.max(0.5, side / 2);
+        const radiusSq = radius * radius;
+        for (let y = minY; y <= maxY; y += 1) {
+            const py = y + 0.5;
+            for (let x = minX; x <= maxX; x += 1) {
+                const px = x + 0.5;
+                const dx = px - centerX;
+                const dy = py - centerY;
+                if ((dx * dx) + (dy * dy) > radiusSq) continue;
+                const idx = ((y * width) + x) * 4;
+                const pixelIndex = (y * width) + x;
+                applyAliasedBrushPixel(data, idx, pixelIndex, alpha, eraser, color, strokeTouchedPixels);
+            }
+        }
+    }
+
+    function applyAliasedBrushLineToData(
+        data: Uint8ClampedArray,
+        width: number,
+        height: number,
+        fromPoint: { x: number; y: number } | null,
+        toPoint: { x: number; y: number },
+        size: number,
+        shape: ImagePaintShape,
+        alpha: number,
+        eraser: boolean,
+        color: { r: number; g: number; b: number } | null,
+        strokeTouchedPixels: Set<number> | null,
+    ) {
+        if (!fromPoint) {
+            applyAliasedBrushStampToData(data, width, height, toPoint.x, toPoint.y, size, shape, alpha, eraser, color, strokeTouchedPixels);
+            return;
+        }
+        const dx = toPoint.x - fromPoint.x;
+        const dy = toPoint.y - fromPoint.y;
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2));
+        for (let i = 0; i <= steps; i += 1) {
+            const t = i / steps;
+            const x = fromPoint.x + (dx * t);
+            const y = fromPoint.y + (dy * t);
+            applyAliasedBrushStampToData(data, width, height, x, y, size, shape, alpha, eraser, color, strokeTouchedPixels);
+        }
+    }
+
+    function blendStrokePixelFromBase(
+        baseData: Uint8ClampedArray,
+        outputData: Uint8ClampedArray,
+        index: number,
+        coverage: number,
+        eraser: boolean,
+        color: { r: number; g: number; b: number } | null,
+    ) {
+        const srcA = clampNumber(coverage, 0, 1);
+        const baseA = baseData[index + 3] / 255;
+        const baseR = baseData[index];
+        const baseG = baseData[index + 1];
+        const baseB = baseData[index + 2];
+
+        if (eraser) {
+            const outA = baseA * (1 - srcA);
+            outputData[index] = baseR;
+            outputData[index + 1] = baseG;
+            outputData[index + 2] = baseB;
+            outputData[index + 3] = Math.round(clampNumber(outA * 255, 0, 255));
+            return;
+        }
+        if (!color) return;
+        const outA = srcA + (baseA * (1 - srcA));
+        if (outA <= 0) {
+            outputData[index] = 0;
+            outputData[index + 1] = 0;
+            outputData[index + 2] = 0;
+            outputData[index + 3] = 0;
+            return;
+        }
+        const outR = ((color.r * srcA) + (baseR * baseA * (1 - srcA))) / outA;
+        const outG = ((color.g * srcA) + (baseG * baseA * (1 - srcA))) / outA;
+        const outB = ((color.b * srcA) + (baseB * baseA * (1 - srcA))) / outA;
+        outputData[index] = Math.round(clampNumber(outR, 0, 255));
+        outputData[index + 1] = Math.round(clampNumber(outG, 0, 255));
+        outputData[index + 2] = Math.round(clampNumber(outB, 0, 255));
+        outputData[index + 3] = Math.round(clampNumber(outA * 255, 0, 255));
+    }
+
+    function getSoftBrushCoverage(distance: number, innerRadius: number, outerRadius: number) {
+        if (distance <= innerRadius) return 1;
+        if (distance >= outerRadius) return 0;
+        const span = Math.max(0.0001, outerRadius - innerRadius);
+        const t = clampNumber((distance - innerRadius) / span, 0, 1);
+        return 1 - (t * t * (3 - (2 * t)));
+    }
+
+    function accumulateSoftBrushStampCoverage(
+        width: number,
+        height: number,
+        centerX: number,
+        centerY: number,
+        size: number,
+        shape: ImagePaintShape,
+        hardness: number,
+        strokeCoverage: Map<number, number>,
+        changedPixels: Set<number>,
+    ) {
+        const side = Math.max(1, size);
+        const half = side / 2;
+        const minX = Math.max(0, Math.floor(centerX - half - 1));
+        const minY = Math.max(0, Math.floor(centerY - half - 1));
+        const maxX = Math.min(width - 1, Math.ceil(centerX + half + 1));
+        const maxY = Math.min(height - 1, Math.ceil(centerY + half + 1));
+        if (maxX < minX || maxY < minY) return;
+
+        const outerRadius = Math.max(0.5, side / 2);
+        const clampedHardness = clampNumber(hardness, 0.01, 1);
+        const featherRadius = Math.max(0.5, (1 - clampedHardness) * outerRadius);
+        const innerRadius = Math.max(0, outerRadius - featherRadius);
+
+        for (let y = minY; y <= maxY; y += 1) {
+            const py = y + 0.5;
+            for (let x = minX; x <= maxX; x += 1) {
+                const px = x + 0.5;
+                const dx = px - centerX;
+                const dy = py - centerY;
+                const dist = shape === 'square'
+                    ? Math.max(Math.abs(dx), Math.abs(dy))
+                    : Math.hypot(dx, dy);
+                const coverage = getSoftBrushCoverage(dist, innerRadius, outerRadius);
+                if (coverage <= 0) continue;
+                const pixelIndex = (y * width) + x;
+                const previousCoverage = strokeCoverage.get(pixelIndex) || 0;
+                if (coverage <= previousCoverage) continue;
+                strokeCoverage.set(pixelIndex, coverage);
+                changedPixels.add(pixelIndex);
+            }
+        }
+    }
+
+    function accumulateSoftBrushLineCoverage(
+        width: number,
+        height: number,
+        fromPoint: { x: number; y: number } | null,
+        toPoint: { x: number; y: number },
+        size: number,
+        shape: ImagePaintShape,
+        hardness: number,
+        strokeCoverage: Map<number, number>,
+        changedPixels: Set<number>,
+    ) {
+        if (!fromPoint) {
+            accumulateSoftBrushStampCoverage(width, height, toPoint.x, toPoint.y, size, shape, hardness, strokeCoverage, changedPixels);
+            return;
+        }
+        const dx = toPoint.x - fromPoint.x;
+        const dy = toPoint.y - fromPoint.y;
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2));
+        for (let i = 0; i <= steps; i += 1) {
+            const t = i / steps;
+            const x = fromPoint.x + (dx * t);
+            const y = fromPoint.y + (dy * t);
+            accumulateSoftBrushStampCoverage(width, height, x, y, size, shape, hardness, strokeCoverage, changedPixels);
+        }
+    }
+
+    function drawImagePaintStroke(fromPoint: { x: number; y: number } | null, toPoint: { x: number; y: number }) {
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing) return;
+        const { context, canvas } = drawing;
+        const strength = imagePaintStrengthAlpha;
+        const rawSize = Math.max(1, Number(imagePaintBrushSize || 1));
+        const size = (imagePaintAliased || imagePaintPixelPerfect) ? Math.max(1, Math.round(rawSize)) : rawSize;
+        const normalizedToPoint = normalizeImagePaintPoint(toPoint, canvas);
+        const normalizedFromPoint = fromPoint ? normalizeImagePaintPoint(fromPoint, canvas) : null;
+        const useAliasedStroke = imagePaintAliased;
+        const targetBrushColor = imagePaintTool === 'brush' ? parseImagePaintBrushColor(imagePaintBrushColor) : null;
+        const useFastOpaqueSoftPath = !useAliasedStroke && strength >= 0.999;
+
+        if (useFastOpaqueSoftPath) {
+            context.save();
+            context.globalAlpha = 1;
+            if (imagePaintTool === 'eraser') {
+                context.globalCompositeOperation = 'destination-out';
+                context.fillStyle = 'rgba(0, 0, 0, 1)';
+                context.strokeStyle = 'rgba(0, 0, 0, 1)';
+            } else {
+                context.globalCompositeOperation = 'source-over';
+                context.fillStyle = imagePaintBrushColor;
+                context.strokeStyle = imagePaintBrushColor;
+            }
+            context.beginPath();
+            context.rect(0, 0, canvas.width, canvas.height);
+            context.clip();
+            if (imagePaintBrushShape === 'circle') {
+                context.lineCap = 'round';
+                context.lineJoin = 'round';
+                context.lineWidth = size;
+                if (!normalizedFromPoint) {
+                    context.beginPath();
+                    context.arc(normalizedToPoint.x, normalizedToPoint.y, size / 2, 0, Math.PI * 2);
+                    context.fill();
+                } else {
+                    context.beginPath();
+                    context.moveTo(normalizedFromPoint.x, normalizedFromPoint.y);
+                    context.lineTo(normalizedToPoint.x, normalizedToPoint.y);
+                    context.stroke();
+                }
+            } else {
+                const half = size / 2;
+                if (!normalizedFromPoint) {
+                    context.fillRect(normalizedToPoint.x - half, normalizedToPoint.y - half, size, size);
+                } else {
+                    context.lineCap = 'butt';
+                    context.lineJoin = 'miter';
+                    context.lineWidth = size;
+                    context.beginPath();
+                    context.moveTo(normalizedFromPoint.x, normalizedFromPoint.y);
+                    context.lineTo(normalizedToPoint.x, normalizedToPoint.y);
+                    context.stroke();
+                    context.fillRect(normalizedFromPoint.x - half, normalizedFromPoint.y - half, size, size);
+                    context.fillRect(normalizedToPoint.x - half, normalizedToPoint.y - half, size, size);
+                }
+            }
+            context.restore();
+            imagePaintCurrentStrokeUsedFastSoftOpaque = true;
+            imagePaintDirty = true;
+            return;
+        }
+
+        if (!useAliasedStroke && imagePaintCurrentStrokeUsedFastSoftOpaque) {
+            const strokeBaseImage = context.getImageData(0, 0, canvas.width, canvas.height);
+            imagePaintCurrentStrokeBaseData = strokeBaseImage.data.slice();
+            imagePaintCurrentStrokeBaseWidth = canvas.width;
+            imagePaintCurrentStrokeBaseHeight = canvas.height;
+            imagePaintCurrentStrokeCoverage = new Map<number, number>();
+            imagePaintCurrentStrokeUsedFastSoftOpaque = false;
+        }
+
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        if (useAliasedStroke) {
+            const aliasedColor = imagePaintTool === 'brush' ? targetBrushColor : null;
+            applyAliasedBrushLineToData(
+                imageData.data,
+                canvas.width,
+                canvas.height,
+                normalizedFromPoint,
+                normalizedToPoint,
+                size,
+                imagePaintBrushShape,
+                strength,
+                imagePaintTool === 'eraser',
+                aliasedColor,
+                imagePaintCurrentStrokeTouchedPixels,
+            );
+        } else {
+            const brushColor = imagePaintTool === 'brush' ? targetBrushColor : null;
+            if (!imagePaintCurrentStrokeBaseData
+                || imagePaintCurrentStrokeBaseWidth !== canvas.width
+                || imagePaintCurrentStrokeBaseHeight !== canvas.height) {
+                imagePaintCurrentStrokeBaseData = imageData.data.slice();
+                imagePaintCurrentStrokeBaseWidth = canvas.width;
+                imagePaintCurrentStrokeBaseHeight = canvas.height;
+            }
+            if (!imagePaintCurrentStrokeCoverage) {
+                imagePaintCurrentStrokeCoverage = new Map<number, number>();
+            }
+            const changedPixels = new Set<number>();
+            accumulateSoftBrushLineCoverage(
+                canvas.width,
+                canvas.height,
+                normalizedFromPoint,
+                normalizedToPoint,
+                size,
+                imagePaintBrushShape,
+                strength,
+                imagePaintCurrentStrokeCoverage,
+                changedPixels,
+            );
+            const baseData = imagePaintCurrentStrokeBaseData;
+            if (baseData && changedPixels.size > 0) {
+                for (const pixelIndex of changedPixels) {
+                    const coverage = imagePaintCurrentStrokeCoverage.get(pixelIndex) || 0;
+                    if (coverage <= 0) continue;
+                    const idx = pixelIndex * 4;
+                    blendStrokePixelFromBase(
+                        baseData,
+                        imageData.data,
+                        idx,
+                        coverage,
+                        imagePaintTool === 'eraser',
+                        brushColor,
+                    );
+                }
+            }
+        }
+        context.putImageData(imageData, 0, 0);
+        imagePaintDirty = true;
+    }
+
+    function toHexColor(value: number) {
+        return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0');
+    }
+
+    function sampleImagePaintColorAt(clientX: number, clientY: number) {
+        const point = updateImagePaintCursorFromClient(clientX, clientY);
+        if (!point) return;
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing) return;
+        const x = clampNumber(Math.floor(point.imageX), 0, drawing.canvas.width - 1);
+        const y = clampNumber(Math.floor(point.imageY), 0, drawing.canvas.height - 1);
+        const pixel = drawing.context.getImageData(x, y, 1, 1).data;
+        imagePaintBrushColor = `#${toHexColor(pixel[0])}${toHexColor(pixel[1])}${toHexColor(pixel[2])}`;
+        updateImagePaintPickerFromBrushState();
+        imagePaintTool = 'brush';
+    }
+
+    function onImagePaintStagePointerDown(event: PointerEvent) {
+        if (!imagePaintActiveItem) return;
+        if (!imagePaintCanvasReady) return;
+        if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
+        if (event.button === 1 || event.button === 2) {
+            event.preventDefault();
+            imagePaintDragMode = 'pan';
+            imagePaintDragPointerId = event.pointerId;
+            imagePaintDragStartClientX = event.clientX;
+            imagePaintDragStartClientY = event.clientY;
+            imagePaintDragStartPanX = imagePaintPanX;
+            imagePaintDragStartPanY = imagePaintPanY;
+            imagePaintStageElement?.setPointerCapture?.(event.pointerId);
+            return;
+        }
+        if (event.button !== 0) return;
+        event.preventDefault();
+        if (imagePaintTool === 'picker') {
+            sampleImagePaintColorAt(event.clientX, event.clientY);
+            return;
+        }
+        const point = updateImagePaintCursorFromClient(event.clientX, event.clientY);
+        if (!point) return;
+        imagePaintDragMode = 'draw';
+        imagePaintDragPointerId = event.pointerId;
+        imagePaintCurrentStrokeUsedFastSoftOpaque = false;
+        imagePaintCurrentStrokeTouchedPixels = imagePaintAliased ? new Set<number>() : null;
+        if (imagePaintAliased) {
+            imagePaintCurrentStrokeCoverage = null;
+            imagePaintCurrentStrokeBaseData = null;
+            imagePaintCurrentStrokeBaseWidth = 0;
+            imagePaintCurrentStrokeBaseHeight = 0;
+        } else {
+            if (imagePaintStrengthAlpha >= 0.999) {
+                imagePaintCurrentStrokeBaseData = null;
+                imagePaintCurrentStrokeBaseWidth = 0;
+                imagePaintCurrentStrokeBaseHeight = 0;
+                imagePaintCurrentStrokeCoverage = null;
+            } else {
+                const drawing = getImagePaintCanvasContext();
+                if (drawing) {
+                    const strokeBaseImage = drawing.context.getImageData(0, 0, drawing.canvas.width, drawing.canvas.height);
+                    imagePaintCurrentStrokeBaseData = strokeBaseImage.data.slice();
+                    imagePaintCurrentStrokeBaseWidth = drawing.canvas.width;
+                    imagePaintCurrentStrokeBaseHeight = drawing.canvas.height;
+                } else {
+                    imagePaintCurrentStrokeBaseData = null;
+                    imagePaintCurrentStrokeBaseWidth = 0;
+                    imagePaintCurrentStrokeBaseHeight = 0;
+                }
+                imagePaintCurrentStrokeCoverage = new Map<number, number>();
+            }
+        }
+        imagePaintLastDrawPoint = { x: point.imageX, y: point.imageY };
+        drawImagePaintStroke(null, imagePaintLastDrawPoint);
+        imagePaintStageElement?.setPointerCapture?.(event.pointerId);
+    }
+
+    function onImagePaintWindowPointerMove(event: PointerEvent) {
+        if (imagePaintDragMode === 'none') return;
+        if (imagePaintDragPointerId !== null && event.pointerId !== imagePaintDragPointerId) return;
+        const point = updateImagePaintCursorFromClient(event.clientX, event.clientY);
+        if (imagePaintDragMode === 'pan') {
+            const dx = event.clientX - imagePaintDragStartClientX;
+            const dy = event.clientY - imagePaintDragStartClientY;
+            imagePaintPanX = imagePaintDragStartPanX + dx;
+            imagePaintPanY = imagePaintDragStartPanY + dy;
+            return;
+        }
+        if (imagePaintDragMode !== 'draw' || !point) return;
+        const current = { x: point.imageX, y: point.imageY };
+        if (!imagePaintAliased && imagePaintLastDrawPoint) {
+            const lastPixelX = Math.floor(imagePaintLastDrawPoint.x);
+            const lastPixelY = Math.floor(imagePaintLastDrawPoint.y);
+            const currentPixelX = Math.floor(current.x);
+            const currentPixelY = Math.floor(current.y);
+            if (currentPixelX === lastPixelX && currentPixelY === lastPixelY) return;
+        }
+        drawImagePaintStroke(imagePaintLastDrawPoint, current);
+        imagePaintLastDrawPoint = current;
+    }
+
+    function commitImagePaintHistorySnapshot() {
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing) return;
+        const snapshot = drawing.canvas.toDataURL('image/png');
+        const existing = imagePaintHistorySnapshots;
+        const base = existing.slice(0, Math.max(0, imagePaintHistoryIndex + 1));
+        if (base.length > 0 && base[base.length - 1] === snapshot) return;
+        base.push(snapshot);
+        if (base.length > 30) {
+            base.shift();
+        }
+        imagePaintHistorySnapshots = base;
+        imagePaintHistoryIndex = base.length - 1;
+    }
+
+    function onImagePaintWindowPointerUp(event?: PointerEvent) {
+        if (imagePaintDragMode === 'none') return;
+        if (event && imagePaintDragPointerId !== null && event.pointerId !== imagePaintDragPointerId) return;
+        const wasDrawing = imagePaintDragMode === 'draw';
+        resetImagePaintInteractionState();
+        if (event) {
+            updateImagePaintCursorFromClient(event.clientX, event.clientY);
+        }
+        if (wasDrawing) {
+            commitImagePaintHistorySnapshot();
+        }
+    }
+
+    async function loadImagePaintSnapshotAt(index: number) {
+        const snapshot = imagePaintHistorySnapshots[index];
+        if (!snapshot) return;
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing) return;
+        const loaded = await ensureImageCutLoadedImage(snapshot);
+        if (!loaded) return;
+        const targetWidth = Math.max(1, Number(loaded.naturalWidth || 1));
+        const targetHeight = Math.max(1, Number(loaded.naturalHeight || 1));
+        if (drawing.canvas.width !== targetWidth || drawing.canvas.height !== targetHeight) {
+            drawing.canvas.width = targetWidth;
+            drawing.canvas.height = targetHeight;
+        }
+        const context = drawing.canvas.getContext('2d');
+        if (!context) return;
+        context.imageSmoothingEnabled = false;
+        context.imageSmoothingQuality = 'low';
+        context.clearRect(0, 0, drawing.canvas.width, drawing.canvas.height);
+        context.drawImage(loaded, 0, 0, drawing.canvas.width, drawing.canvas.height);
+        if (imagePaintActiveItem) {
+            imagePaintActiveItem = {
+                ...imagePaintActiveItem,
+                src: snapshot,
+                thumbSrc: snapshot,
+                width: drawing.canvas.width,
+                height: drawing.canvas.height,
+            };
+        }
+        imagePaintLoadedSource = snapshot;
+        imagePaintHistoryIndex = index;
+        imagePaintDirty = index > 0;
+    }
+
+    async function undoImagePaint() {
+        if (!canUndoImagePaint) return;
+        await loadImagePaintSnapshotAt(imagePaintHistoryIndex - 1);
+    }
+
+    async function redoImagePaint() {
+        if (!canRedoImagePaint) return;
+        await loadImagePaintSnapshotAt(imagePaintHistoryIndex + 1);
+    }
+
+    async function applyImagePaintChanges(options: { closeAfter?: boolean } = {}) {
+        if (!imagePaintCanvasReady) {
+            await ensureImagePaintCanvasReady(true);
+        }
+        const drawing = getImagePaintCanvasContext();
+        if (!drawing || !imagePaintActiveItem) return;
+        const paintedSource = drawing.canvas.toDataURL('image/png');
+        await importImageWithPolicies(paintedSource);
+        imgIsUrl = false;
+        if (imgObject) {
+            imgObject.imageLink = '';
+        }
+        const appliedSource = String(getImage(imgObject, imgProp) || paintedSource || '').trim();
+        if (appliedSource.startsWith('data:image/')) {
+            const dimensions = await getImportImageDimensions(appliedSource);
+            if (dimensions) {
+                imagePaintActiveItem = {
+                    ...imagePaintActiveItem,
+                    src: appliedSource,
+                    thumbSrc: appliedSource,
+                    width: dimensions.width,
+                    height: dimensions.height,
+                };
+            } else {
+                imagePaintActiveItem = {
+                    ...imagePaintActiveItem,
+                    src: appliedSource,
+                    thumbSrc: appliedSource,
+                    width: drawing.canvas.width,
+                    height: drawing.canvas.height,
+                };
+            }
+            imagePaintLoadedSource = '';
+            await ensureImagePaintCanvasReady(true);
+        }
+        imagePaintDirty = false;
+        if (options.closeAfter) {
+            closeImagePaintMenuImmediate();
+        }
     }
 
     function destroyCropper() {
@@ -4432,7 +7189,18 @@ Anyways, that is all. Now that you have read everything, click the close button.
         const onWindowMouseDown = (event: MouseEvent) => {
             handleTransformTypeDropdownWindowMouseDown(event);
         };
+        const onWindowPointerMove = (event: PointerEvent) => {
+            onImageCutWindowPointerMove(event);
+            onImagePaintWindowPointerMove(event);
+        };
+        const onWindowPointerUp = (event: PointerEvent) => {
+            onImageCutWindowPointerUp();
+            onImagePaintWindowPointerUp(event);
+        };
         window.addEventListener('mousedown', onWindowMouseDown);
+        window.addEventListener('pointermove', onWindowPointerMove);
+        window.addEventListener('pointerup', onWindowPointerUp);
+        window.addEventListener('pointercancel', onWindowPointerUp);
 
         initAspect();
         supportsFilePicker = typeof window !== 'undefined';
@@ -4449,6 +7217,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         restoreImageSearchDraftQuery();
         restoreImageSearchDisclaimerSeen();
         restoreImageSearchSession();
+        restoreImageCutRuntimeState();
         syncLocalImageSearchAddReservation();
         void pruneImageSearchCache();
         restoreTransformPresets();
@@ -4466,6 +7235,9 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 
                 canvas.setAttribute('width', imgWidth.toString());
                 canvas.setAttribute('height', imgHeight.toString());
+                if (ctx) {
+                    applyImageSamplingToCanvasContext(ctx);
+                }
                 ctx?.drawImage(img, 0, 0, imgWidth, imgHeight);
                 try {
                     compressed = canvas.toDataURL("image/webp", quality / 100);
@@ -4485,6 +7257,17 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 imageSearchSessionPersistTimer = null;
             }
             window.removeEventListener('mousedown', onWindowMouseDown);
+            window.removeEventListener('pointermove', onWindowPointerMove);
+            window.removeEventListener('pointerup', onWindowPointerUp);
+            window.removeEventListener('pointercancel', onWindowPointerUp);
+            if (imageCutPreviewFrameRequest !== null) {
+                window.cancelAnimationFrame(imageCutPreviewFrameRequest);
+                imageCutPreviewFrameRequest = null;
+            }
+            if (imageCutPreviewThrottleTimer !== null) {
+                clearTimeout(imageCutPreviewThrottleTimer);
+                imageCutPreviewThrottleTimer = null;
+            }
         };
     });
 
@@ -4605,7 +7388,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         canvas.height = nextHeight;
         const context = canvas.getContext('2d');
         if (!context) return value;
-        context.imageSmoothingEnabled = true;
+        applyImageSamplingToCanvasContext(context);
         context.drawImage(image, 0, 0, nextWidth, nextHeight);
         return canvas.toDataURL('image/webp', qualityRatio);
     }
@@ -5075,59 +7858,308 @@ Anyways, that is all. Now that you have read everything, click the close button.
         return typeof value.id === 'number' && typeof value.error === 'string';
     }
 
+    let backgroundRemovalOrtConfigured = false;
+    let backgroundRemovalOrtRuntimePromise: Promise<{ ort: any; wasmUrl: string }> | null = null;
+
+    function isFileProtocol() {
+        if (typeof window === 'undefined' || typeof window.location === 'undefined') return false;
+        return window.location.protocol === 'file:';
+    }
+
+    function resolveLocalAssetUrl(fileName: string) {
+        if (typeof window === 'undefined' || typeof window.location === 'undefined') return fileName;
+        return new URL(`./assets/${fileName}`, window.location.href).href;
+    }
+
+    function normalizeOfflineAssetUrl(url: string) {
+        if (typeof url !== 'string' || !url.trim()) {
+            return resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');
+        }
+        if (typeof window === 'undefined' || typeof window.location === 'undefined') return url;
+        if (!isFileProtocol()) return url;
+
+        try {
+            const fileName = new URL(url).pathname.split('/').pop();
+            if (!fileName) return resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');
+            return new URL(`./assets/${fileName}`, window.location.href).href;
+        } catch (_error) {
+            return resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');
+        }
+    }
+
+    async function getBackgroundRemovalOrtRuntime() {
+        if (!backgroundRemovalOrtRuntimePromise) {
+            backgroundRemovalOrtRuntimePromise = (async () => {
+                const [ortModule, wasmUrlModule] = await Promise.all([
+                    import('onnxruntime-web'),
+                    import('onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url')
+                ]);
+                const ort = (ortModule as any)?.default ?? ortModule;
+                const importedWasmUrl = typeof (wasmUrlModule as any)?.default === 'string'
+                    ? String((wasmUrlModule as any).default)
+                    : '';
+                const workerWasmUrl = isFileProtocol()
+                    ? resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm')
+                    : importedWasmUrl;
+                const resolvedWasmUrl = (() => {
+                    if (typeof workerWasmUrl !== 'string' || !workerWasmUrl.trim()) {
+                        return resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');
+                    }
+
+                    if (typeof window !== 'undefined' && typeof window.location !== 'undefined') {
+                        try {
+                            return new URL(workerWasmUrl, window.location.href).href;
+                        } catch (_error) {
+                            return workerWasmUrl;
+                        }
+                    }
+                    return workerWasmUrl;
+                })();
+
+                const wasmUrl = normalizeOfflineAssetUrl(resolvedWasmUrl);
+                return { ort, wasmUrl };
+            })().catch((error) => {
+                backgroundRemovalOrtRuntimePromise = null;
+                throw error;
+            });
+        }
+
+        return await backgroundRemovalOrtRuntimePromise;
+    }
+
+    function configureBackgroundRemovalOrtRuntime(ort: any, wasmUrl: string) {
+        if (backgroundRemovalOrtConfigured) return;
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.proxy = false;
+        ort.env.wasm.wasmPaths = { wasm: wasmUrl };
+        backgroundRemovalOrtConfigured = true;
+    }
+
+    function extractBackgroundRemovalMaskFromOutput(outputTensor: any) {
+        const dims = (outputTensor.dims || []).map((value: unknown) => Number(value));
+        const raw = outputTensor.data as ArrayLike<number>;
+        const source = raw instanceof Float32Array ? raw : Float32Array.from(raw);
+
+        if (dims.length === 4) {
+            const height = Math.max(1, dims[2] || 1);
+            const width = Math.max(1, dims[3] || 1);
+            const plane = height * width;
+            const mask = new Float32Array(plane);
+            for (let i = 0; i < plane; i += 1) {
+                mask[i] = source[i];
+            }
+            return { mask, width, height };
+        }
+
+        if (dims.length === 3) {
+            const a = Math.max(1, dims[0] || 1);
+            const b = Math.max(1, dims[1] || 1);
+            const c = Math.max(1, dims[2] || 1);
+
+            if (a <= 4 && b > 4 && c > 4) {
+                // CHW
+                const plane = b * c;
+                const mask = new Float32Array(plane);
+                for (let i = 0; i < plane; i += 1) {
+                    mask[i] = source[i];
+                }
+                return { mask, width: c, height: b };
+            }
+
+            if (c <= 4 && a > 4 && b > 4) {
+                // HWC
+                const channels = c;
+                const plane = a * b;
+                const mask = new Float32Array(plane);
+                for (let i = 0; i < plane; i += 1) {
+                    mask[i] = source[i * channels];
+                }
+                return { mask, width: b, height: a };
+            }
+        }
+
+        if (dims.length === 2) {
+            const height = Math.max(1, dims[0] || 1);
+            const width = Math.max(1, dims[1] || 1);
+            const plane = height * width;
+            const mask = new Float32Array(plane);
+            for (let i = 0; i < plane; i += 1) {
+                mask[i] = source[i];
+            }
+            return { mask, width, height };
+        }
+
+        if (dims.length === 1) {
+            const size = Math.max(1, Math.floor(Math.sqrt(Math.max(1, dims[0] || 1))));
+            const plane = size * size;
+            const mask = new Float32Array(plane);
+            for (let i = 0; i < plane; i += 1) {
+                mask[i] = source[i];
+            }
+            return { mask, width: size, height: size };
+        }
+
+        throw new Error('Unexpected BEN2 output tensor dimensions.');
+    }
+
+    function disposeOrtTensorSafe(tensor: unknown) {
+        try {
+            (tensor as { dispose?: () => void } | null | undefined)?.dispose?.();
+        } catch (_error) {
+            // no-op
+        }
+    }
+
+    async function releaseOrtSessionSafe(session: any) {
+        if (!session) return;
+        try {
+            await session.release?.();
+        } catch (_error) {
+            // no-op
+        }
+    }
+
+    async function runBackgroundRemovalInMainThread(modelBuffer: ArrayBuffer, inputData: Float32Array) {
+        const { ort, wasmUrl } = await getBackgroundRemovalOrtRuntime();
+        configureBackgroundRemovalOrtRuntime(ort, wasmUrl);
+
+        let session: any = null;
+        let inputTensor: any = null;
+        let outputs: Record<string, any> | null = null;
+
+        try {
+            const optionSets: Array<{ executionProviders: string[] }> = [
+                { executionProviders: ['webgpu', 'wasm'] },
+                { executionProviders: ['wasm'] }
+            ];
+
+            let lastCreateError: unknown = null;
+            for (const options of optionSets) {
+                try {
+                    session = await ort.InferenceSession.create(modelBuffer, options);
+                    break;
+                } catch (error) {
+                    lastCreateError = error;
+                }
+            }
+            if (!session) {
+                throw lastCreateError || new Error('Unable to initialize ONNX Runtime session.');
+            }
+
+            const inputName = session.inputNames?.[0];
+            if (!inputName) {
+                throw new Error('ONNX input tensor name is unavailable.');
+            }
+
+            inputTensor = new ort.Tensor('float32', inputData, [1, 3, backgroundRemovalInputResolution, backgroundRemovalInputResolution]);
+            outputs = await session.run({ [inputName]: inputTensor });
+
+            const outputName = session.outputNames?.[0] || Object.keys(outputs)[0];
+            if (!outputName || !outputs[outputName]) {
+                throw new Error('ONNX model did not produce an output tensor.');
+            }
+
+            return extractBackgroundRemovalMaskFromOutput(outputs[outputName]);
+        } finally {
+            if (outputs) {
+                for (const key of Object.keys(outputs)) {
+                    disposeOrtTensorSafe(outputs[key]);
+                }
+            }
+            disposeOrtTensorSafe(inputTensor);
+            await releaseOrtSessionSafe(session);
+        }
+    }
+
     async function runBackgroundRemovalInWorker(modelBuffer: ArrayBuffer, inputData: Float32Array) {
-        const runId = ++backgroundRemovalRunId;
-        const workerModule = await import('./backgroundRemovalWorker.ts?worker');
-        const WorkerCtor = workerModule.default as { new (): Worker };
-        const worker = new WorkerCtor();
+        if (isFileProtocol()) {
+            return await runBackgroundRemovalInMainThread(modelBuffer, inputData);
+        }
 
-        return await new Promise<{ mask: Float32Array; width: number; height: number }>((resolve, reject) => {
-            const cleanup = () => {
-                worker.onmessage = null;
-                worker.onerror = null;
-                worker.terminate();
-            };
+        const fallback = async () => await runBackgroundRemovalInMainThread(modelBuffer, inputData);
 
-            worker.onmessage = (event: MessageEvent<BackgroundRemovalWorkerSuccess | BackgroundRemovalWorkerFailure>) => {
-                const data = event.data;
-                if (!data || data.id !== runId) return;
-
-                cleanup();
-
-                if (isBackgroundRemovalWorkerFailure(data)) {
-                    reject(new Error(data.error || 'Background removal failed.'));
-                    return;
+        try {
+            const runId = ++backgroundRemovalRunId;
+            const workerUrlModule = await import('./backgroundRemovalWorker.ts?worker&url');
+            const workerUrl = workerUrlModule.default as string;
+            const resolvedWorkerUrl = (() => {
+                if (typeof window !== 'undefined' && typeof window.location !== 'undefined') {
+                    try {
+                        return new URL(workerUrl, window.location.href).href;
+                    } catch (_error) {
+                        return workerUrl;
+                    }
                 }
+                return workerUrl;
+            })();
+            const normalizedWorkerUrl = (() => {
+                if (typeof window === 'undefined' || typeof window.location === 'undefined') return resolvedWorkerUrl;
+                if (window.location.protocol !== 'file:') return resolvedWorkerUrl;
 
-                if (!isBackgroundRemovalWorkerSuccess(data)) {
-                    reject(new Error('Background removal worker returned invalid output.'));
-                    return;
+                try {
+                    const fileName = new URL(resolvedWorkerUrl).pathname.split('/').pop();
+                    if (!fileName) return resolvedWorkerUrl;
+                    return new URL(`./assets/${fileName}`, window.location.href).href;
+                } catch (_error) {
+                    return resolvedWorkerUrl;
                 }
+            })();
 
-                const width = Math.max(1, Math.round(data.maskWidth));
-                const height = Math.max(1, Math.round(data.maskHeight));
-                const mask = new Float32Array(data.maskBuffer);
-                if (mask.length !== width * height) {
-                    reject(new Error('Background removal worker returned an invalid mask shape.'));
-                    return;
-                }
+            const worker = new Worker(normalizedWorkerUrl, {
+                name: 'background-removal-worker',
+                type: 'module'
+            });
 
-                resolve({ mask, width, height });
-            };
+            return await new Promise<{ mask: Float32Array; width: number; height: number }>((resolve, reject) => {
+                const cleanup = () => {
+                    worker.onmessage = null;
+                    worker.onerror = null;
+                    worker.terminate();
+                };
 
-            worker.onerror = (event: ErrorEvent) => {
-                cleanup();
-                reject(new Error(event.message || 'Background removal worker crashed.'));
-            };
+                worker.onmessage = (event: MessageEvent<BackgroundRemovalWorkerSuccess | BackgroundRemovalWorkerFailure>) => {
+                    const data = event.data;
+                    if (!data || data.id !== runId) return;
 
-            const request: BackgroundRemovalWorkerRequest = {
-                id: runId,
-                modelBuffer,
-                inputBuffer: inputData.buffer,
-                inputDims: [1, 3, backgroundRemovalInputResolution, backgroundRemovalInputResolution]
-            };
-            worker.postMessage(request, [request.modelBuffer, request.inputBuffer]);
-        });
+                    cleanup();
+
+                    if (isBackgroundRemovalWorkerFailure(data)) {
+                        reject(new Error(data.error || 'Background removal failed.'));
+                        return;
+                    }
+
+                    if (!isBackgroundRemovalWorkerSuccess(data)) {
+                        reject(new Error('Background removal worker returned invalid output.'));
+                        return;
+                    }
+
+                    const width = Math.max(1, Math.round(data.maskWidth));
+                    const height = Math.max(1, Math.round(data.maskHeight));
+                    const mask = new Float32Array(data.maskBuffer);
+                    if (mask.length !== width * height) {
+                        reject(new Error('Background removal worker returned an invalid mask shape.'));
+                        return;
+                    }
+
+                    resolve({ mask, width, height });
+                };
+
+                worker.onerror = (event: ErrorEvent) => {
+                    cleanup();
+                    reject(new Error(event.message || 'Background removal worker crashed.'));
+                };
+
+                const request: BackgroundRemovalWorkerRequest = {
+                    id: runId,
+                    modelBuffer,
+                    inputBuffer: inputData.buffer,
+                    inputDims: [1, 3, backgroundRemovalInputResolution, backgroundRemovalInputResolution]
+                };
+                worker.postMessage(request);
+            });
+        } catch (_error) {
+            return await fallback();
+        }
     }
 
     function getDataUrlMimeType(source: string) {
@@ -5328,6 +8360,16 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 return { id, type, scaleAmount: 100, scaleCenterXPercent: 50, scaleCenterYPercent: 50 };
             case 'shift':
                 return { id, type, shiftX: 0, shiftY: 0 };
+            case 'tile':
+                return {
+                    id,
+                    type,
+                    tileSeamWidth: 64,
+                    tileFeather: 20,
+                    tileDetailPreserve: 35,
+                    tileEdgeMatch: 55,
+                    tileCount: 1,
+                };
             case 'blur':
                 return { id, type, blur: 0 };
             case 'gaussianBlur':
@@ -5427,6 +8469,8 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 return { id, type, shiftR: 0, shiftG: 0, shiftB: 0 };
             case 'colorMultiply':
                 return { id, type, multiplyR: 1, multiplyG: 1, multiplyB: 1 };
+            case 'removeAlpha':
+                return { id, type, removeAlphaMin: 1 };
             case 'alphaCutoff':
                 return { id, type, alphaCutoff: 1 };
             default:
@@ -5443,6 +8487,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         if (type === 'rotate') return 'Rotate';
         if (type === 'scale') return 'Scale';
         if (type === 'shift') return 'Shift';
+        if (type === 'tile') return 'Tile';
         if (type === 'blur') return 'Blur';
         if (type === 'gaussianBlur') return 'Gaussian Blur';
         if (type === 'motionBlur') return 'Motion Blur';
@@ -5475,6 +8520,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         if (type === 'glow') return 'Glow';
         if (type === 'colorShift') return 'Color Shift';
         if (type === 'colorMultiply') return 'Color Multiply';
+        if (type === 'removeAlpha') return 'Remove Alpha';
         if (type === 'alphaCutoff') return 'Alpha Cutoff';
         return type;
     }
@@ -5911,6 +8957,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
     function getCanvas2d(canvas: HTMLCanvasElement) {
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Unable to initialize 2D canvas context.');
+        applyImageSamplingToCanvasContext(ctx);
         return ctx;
     }
 
@@ -6174,6 +9221,14 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 data[base] = clampByte(red);
                 data[base + 1] = clampByte(green);
                 data[base + 2] = clampByte(blue);
+            }
+        } else if (operation.type === 'removeAlpha') {
+            const minAlpha = clampNumber(toFiniteNumber(operation.removeAlphaMin ?? 1, 1), 0, 255);
+            for (let i = 0; i < pixelCount; i += 1) {
+                const base = i * 4;
+                if (data[base + 3] >= minAlpha) {
+                    data[base + 3] = 255;
+                }
             }
         } else if (operation.type === 'alphaCutoff') {
             const cutoff = clampNumber(toFiniteNumber(operation.alphaCutoff ?? 1, 1), 0, 255);
@@ -6525,6 +9580,224 @@ Anyways, that is all. Now that you have read everything, click the close button.
         ctx.drawImage(canvas, 0, 0, width, height);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         return output;
+    }
+
+    function wrapCoordinate(value: number, size: number) {
+        const wrapped = value % size;
+        return wrapped < 0 ? wrapped + size : wrapped;
+    }
+
+    function buildWrapShiftedPixels(sourceData: Uint8ClampedArray, size: number, shiftX: number, shiftY: number) {
+        const output = new Uint8ClampedArray(sourceData.length);
+        for (let y = 0; y < size; y += 1) {
+            const sourceY = wrapCoordinate(y + shiftY, size);
+            for (let x = 0; x < size; x += 1) {
+                const sourceX = wrapCoordinate(x + shiftX, size);
+                const srcBase = ((sourceY * size + sourceX) * 4) | 0;
+                const dstBase = ((y * size + x) * 4) | 0;
+                output[dstBase] = sourceData[srcBase];
+                output[dstBase + 1] = sourceData[srcBase + 1];
+                output[dstBase + 2] = sourceData[srcBase + 2];
+                output[dstBase + 3] = sourceData[srcBase + 3];
+            }
+        }
+        return output;
+    }
+
+    function computeWrappedRectAverage(data: Uint8ClampedArray, size: number, startX: number, startY: number, rectWidth: number, rectHeight: number) {
+        const width = Math.max(1, Math.trunc(rectWidth));
+        const height = Math.max(1, Math.trunc(rectHeight));
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        let sumA = 0;
+        let sampleCount = 0;
+        for (let y = 0; y < height; y += 1) {
+            const wrappedY = wrapCoordinate(startY + y, size);
+            for (let x = 0; x < width; x += 1) {
+                const wrappedX = wrapCoordinate(startX + x, size);
+                const idx = ((wrappedY * size + wrappedX) * 4) | 0;
+                sumR += data[idx];
+                sumG += data[idx + 1];
+                sumB += data[idx + 2];
+                sumA += data[idx + 3];
+                sampleCount += 1;
+            }
+        }
+        const divisor = Math.max(sampleCount, 1);
+        return {
+            r: sumR / divisor,
+            g: sumG / divisor,
+            b: sumB / divisor,
+            a: sumA / divisor,
+        };
+    }
+
+    function seamBandWeight(distanceFromCenter: number, seamHalf: number, feather: number) {
+        if (distanceFromCenter > seamHalf) return 0;
+        if (feather <= 0) return 1;
+        const innerBand = Math.max(0, seamHalf - feather);
+        if (distanceFromCenter <= innerBand) return 1;
+        return 1 - ((distanceFromCenter - innerBand) / Math.max(feather, 0.000001));
+    }
+
+    function applyTileTransform(canvas: HTMLCanvasElement, operation: TransformOperation) {
+        const sourceWidth = canvas.width;
+        const sourceHeight = canvas.height;
+        const tileSize = Math.max(1, Math.min(sourceWidth, sourceHeight) | 0);
+        if (tileSize <= 1) return canvas;
+
+        const cropX = Math.max(0, ((sourceWidth - tileSize) / 2) | 0);
+        const cropY = Math.max(0, ((sourceHeight - tileSize) / 2) | 0);
+
+        const squareCanvas = createCanvas(tileSize, tileSize);
+        const squareCtx = getCanvas2d(squareCanvas);
+        squareCtx.clearRect(0, 0, tileSize, tileSize);
+        squareCtx.drawImage(canvas, cropX, cropY, tileSize, tileSize, 0, 0, tileSize, tileSize);
+
+        const squarePixels = squareCtx.getImageData(0, 0, tileSize, tileSize).data;
+        const halfShift = Math.floor(tileSize / 2);
+        const shiftedPixels = buildWrapShiftedPixels(squarePixels, tileSize, halfShift, halfShift);
+
+        const seamWidthRaw = clampNumber(Math.trunc(toFiniteNumber(operation.tileSeamWidth ?? 64, 64)), 1, 1024);
+        const maxSeamHalf = Math.max(1, Math.floor(tileSize / 2) - 1);
+        const seamHalf = Math.max(1, Math.min(maxSeamHalf, Math.floor(seamWidthRaw / 2)));
+        const feather = Math.max(0, Math.min(seamHalf, Math.trunc(clampNumber(toFiniteNumber(operation.tileFeather ?? 20, 20), 0, 512))));
+        const edgeMatchFactor = clampNumber(toFiniteNumber(operation.tileEdgeMatch ?? 55, 55), 0, 100) / 100;
+        const detailPreserveFactor = clampNumber(toFiniteNumber(operation.tileDetailPreserve ?? 35, 35), 0, 100) / 100;
+
+        const center = tileSize / 2;
+        const seamStart = center - seamHalf;
+        const sampleSpan = Math.max(2, Math.min(32, seamHalf));
+
+        const leftAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            Math.floor(seamStart) - sampleSpan,
+            0,
+            sampleSpan,
+            tileSize,
+        );
+        const rightAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            Math.ceil(center + seamHalf),
+            0,
+            sampleSpan,
+            tileSize,
+        );
+        const topAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            0,
+            Math.floor(seamStart) - sampleSpan,
+            tileSize,
+            sampleSpan,
+        );
+        const bottomAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            0,
+            Math.ceil(center + seamHalf),
+            tileSize,
+            sampleSpan,
+        );
+
+        const verticalDeltaR = (leftAverage.r - rightAverage.r) * edgeMatchFactor;
+        const verticalDeltaG = (leftAverage.g - rightAverage.g) * edgeMatchFactor;
+        const verticalDeltaB = (leftAverage.b - rightAverage.b) * edgeMatchFactor;
+        const horizontalDeltaR = (topAverage.r - bottomAverage.r) * edgeMatchFactor;
+        const horizontalDeltaG = (topAverage.g - bottomAverage.g) * edgeMatchFactor;
+        const horizontalDeltaB = (topAverage.b - bottomAverage.b) * edgeMatchFactor;
+
+        const verticalPass = new Uint8ClampedArray(shiftedPixels);
+        for (let y = 0; y < tileSize; y += 1) {
+            const wrappedY = wrapCoordinate(y, tileSize);
+            for (let x = 0; x < tileSize; x += 1) {
+                const distance = Math.abs((x + 0.5) - center);
+                const blendWeight = seamBandWeight(distance, seamHalf, feather);
+                if (blendWeight <= 0) continue;
+
+                const t = clampNumber(((x + 0.5) - seamStart) / Math.max(seamHalf * 2, 1), 0, 1);
+                const leftX = wrapCoordinate(x - seamHalf, tileSize);
+                const rightX = wrapCoordinate(x + seamHalf, tileSize);
+                const base = ((wrappedY * tileSize + x) * 4) | 0;
+                const leftBase = ((wrappedY * tileSize + leftX) * 4) | 0;
+                const rightBase = ((wrappedY * tileSize + rightX) * 4) | 0;
+
+                const targetR = shiftedPixels[leftBase] + (((shiftedPixels[rightBase] + verticalDeltaR) - shiftedPixels[leftBase]) * t);
+                const targetG = shiftedPixels[leftBase + 1] + (((shiftedPixels[rightBase + 1] + verticalDeltaG) - shiftedPixels[leftBase + 1]) * t);
+                const targetB = shiftedPixels[leftBase + 2] + (((shiftedPixels[rightBase + 2] + verticalDeltaB) - shiftedPixels[leftBase + 2]) * t);
+
+                verticalPass[base] = clampByte(Math.round(shiftedPixels[base] + ((targetR - shiftedPixels[base]) * blendWeight)));
+                verticalPass[base + 1] = clampByte(Math.round(shiftedPixels[base + 1] + ((targetG - shiftedPixels[base + 1]) * blendWeight)));
+                verticalPass[base + 2] = clampByte(Math.round(shiftedPixels[base + 2] + ((targetB - shiftedPixels[base + 2]) * blendWeight)));
+            }
+        }
+
+        const healedPixels = new Uint8ClampedArray(verticalPass);
+        for (let y = 0; y < tileSize; y += 1) {
+            const distance = Math.abs((y + 0.5) - center);
+            const blendWeight = seamBandWeight(distance, seamHalf, feather);
+            if (blendWeight <= 0) continue;
+
+            const t = clampNumber(((y + 0.5) - seamStart) / Math.max(seamHalf * 2, 1), 0, 1);
+            const topY = wrapCoordinate(y - seamHalf, tileSize);
+            const bottomY = wrapCoordinate(y + seamHalf, tileSize);
+            for (let x = 0; x < tileSize; x += 1) {
+                const base = ((y * tileSize + x) * 4) | 0;
+                const topBase = ((topY * tileSize + x) * 4) | 0;
+                const bottomBase = ((bottomY * tileSize + x) * 4) | 0;
+
+                const targetR = verticalPass[topBase] + (((verticalPass[bottomBase] + horizontalDeltaR) - verticalPass[topBase]) * t);
+                const targetG = verticalPass[topBase + 1] + (((verticalPass[bottomBase + 1] + horizontalDeltaG) - verticalPass[topBase + 1]) * t);
+                const targetB = verticalPass[topBase + 2] + (((verticalPass[bottomBase + 2] + horizontalDeltaB) - verticalPass[topBase + 2]) * t);
+
+                healedPixels[base] = clampByte(Math.round(verticalPass[base] + ((targetR - verticalPass[base]) * blendWeight)));
+                healedPixels[base + 1] = clampByte(Math.round(verticalPass[base + 1] + ((targetG - verticalPass[base + 1]) * blendWeight)));
+                healedPixels[base + 2] = clampByte(Math.round(verticalPass[base + 2] + ((targetB - verticalPass[base + 2]) * blendWeight)));
+            }
+        }
+
+        if (detailPreserveFactor > 0) {
+            const detailBlurRadius = clampNumber(Math.round(seamHalf * 0.35), 1, 24);
+            const shiftedBlurred = applyPaintNetGaussianBlurPixels(shiftedPixels, tileSize, tileSize, detailBlurRadius);
+            for (let y = 0; y < tileSize; y += 1) {
+                const verticalWeight = seamBandWeight(Math.abs((y + 0.5) - center), seamHalf, feather);
+                for (let x = 0; x < tileSize; x += 1) {
+                    const horizontalWeight = seamBandWeight(Math.abs((x + 0.5) - center), seamHalf, feather);
+                    const seamWeight = Math.max(verticalWeight, horizontalWeight) * detailPreserveFactor;
+                    if (seamWeight <= 0) continue;
+                    const idx = ((y * tileSize + x) * 4) | 0;
+                    const detailR = shiftedPixels[idx] - shiftedBlurred[idx];
+                    const detailG = shiftedPixels[idx + 1] - shiftedBlurred[idx + 1];
+                    const detailB = shiftedPixels[idx + 2] - shiftedBlurred[idx + 2];
+                    healedPixels[idx] = clampByte(Math.round(healedPixels[idx] + (detailR * seamWeight)));
+                    healedPixels[idx + 1] = clampByte(Math.round(healedPixels[idx + 1] + (detailG * seamWeight)));
+                    healedPixels[idx + 2] = clampByte(Math.round(healedPixels[idx + 2] + (detailB * seamWeight)));
+                }
+            }
+        }
+
+        const restoredPixels = buildWrapShiftedPixels(healedPixels, tileSize, -halfShift, -halfShift);
+        const seamlessTileCanvas = createCanvas(tileSize, tileSize);
+        const seamlessTileCtx = getCanvas2d(seamlessTileCanvas);
+        seamlessTileCtx.putImageData(new ImageData(restoredPixels, tileSize, tileSize), 0, 0);
+
+        const requestedTileCount = clampNumber(Math.trunc(toFiniteNumber(operation.tileCount ?? 1, 1)), 1, 8);
+        const maxTileCountBySize = Math.max(1, Math.floor(8192 / tileSize));
+        const tileCount = Math.max(1, Math.min(requestedTileCount, maxTileCountBySize));
+        if (tileCount <= 1) return seamlessTileCanvas;
+
+        const tiledSize = tileSize * tileCount;
+        const tiledCanvas = createCanvas(tiledSize, tiledSize);
+        const tiledCtx = getCanvas2d(tiledCanvas);
+        for (let row = 0; row < tileCount; row += 1) {
+            for (let col = 0; col < tileCount; col += 1) {
+                tiledCtx.drawImage(seamlessTileCanvas, col * tileSize, row * tileSize, tileSize, tileSize);
+            }
+        }
+        return tiledCanvas;
     }
 
     function applyGaussianBlurTransform(canvas: HTMLCanvasElement, operation: TransformOperation) {
@@ -8656,6 +11929,10 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 working = applyShiftTransform(working, operation);
                 continue;
             }
+            if (operation.type === 'tile') {
+                working = applyTileTransform(working, operation);
+                continue;
+            }
             if (operation.type === 'blur') {
                 working = applyBlurTransform(working, operation);
                 continue;
@@ -8943,6 +12220,9 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 
                 canvas.setAttribute('width', imgWidth.toString());
                 canvas.setAttribute('height', imgHeight.toString());
+                if (ctx) {
+                    applyImageSamplingToCanvasContext(ctx);
+                }
                 ctx?.drawImage(img, 0, 0, imgWidth, imgHeight);
                 try {
                     compressed = canvas.toDataURL("image/webp", quality / 100);
@@ -8965,6 +12245,9 @@ Anyways, that is all. Now that you have read everything, click the close button.
     function setImage(obj: CommonImage, str: string, value: string) {
         if (obj) {
             obj[str] = value;
+            if (value) {
+                ensureImageSamplingDefaultForProp(obj, str);
+            }
             original = value;
             if (value) {
                 drawImage(value);
@@ -9185,6 +12468,55 @@ Anyways, that is all. Now that you have read everything, click the close button.
 
     function getSavedImageIdKeyForProp(prop: string) {
         return `${prop}SavedImageId`;
+    }
+
+    function getSamplingNearestKeyForProp(prop: string) {
+        return `${prop}SamplingNearest`;
+    }
+
+    function getImageSamplingNearestForProp(target: CommonImage | null | undefined, prop: string) {
+        if (!target || !prop) return false;
+        const resolved = getImageSamplingNearestForField(target, prop, false);
+        if (resolved) return true;
+        const key = getSamplingNearestKeyForProp(prop);
+        if (typeof target[key] !== 'boolean') {
+            const existingImage = String(getImage(target, prop) || '').trim();
+            if (!existingImage) {
+                return !!(app.nearestSamplingDefaultOnImport ?? false);
+            }
+        }
+        return false;
+    }
+
+    function setImageSamplingNearestForProp(target: CommonImage | null | undefined, prop: string, enabled: boolean) {
+        if (!target || !prop) return;
+        const key = getSamplingNearestKeyForProp(prop);
+        target[key] = !!enabled;
+    }
+
+    function ensureImageSamplingDefaultForProp(target: CommonImage | null | undefined, prop: string) {
+        if (!target || !prop) return;
+        const key = getSamplingNearestKeyForProp(prop);
+        if (typeof target[key] === 'boolean') return;
+        target[key] = !!(app.nearestSamplingDefaultOnImport ?? false);
+    }
+
+    function toggleCurrentImageSamplingMode() {
+        if (!imgObject || !imgProp) return;
+        const next = !getImageSamplingNearestForProp(imgObject, imgProp);
+        setImageSamplingNearestForProp(imgObject, imgProp, next);
+        void refreshCropperForCurrentImage();
+        void refreshTransformPreview();
+        if (imageCutMenuOpen) {
+            scheduleImageCutPreviewRefresh();
+        }
+    }
+
+    function applyImageSamplingToCanvasContext(context: CanvasRenderingContext2D) {
+        if (!context) return;
+        const nearest = getImageSamplingNearestForProp(imgObject, imgProp);
+        context.imageSmoothingEnabled = !nearest;
+        context.imageSmoothingQuality = nearest ? 'low' : 'high';
     }
 
     function getImageUploadRuntimeState() {
@@ -11979,7 +15311,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
             if (!context) {
                 return blob;
             }
-            context.imageSmoothingEnabled = true;
+            applyImageSamplingToCanvasContext(context);
             context.drawImage(image, 0, 0, nextWidth, nextHeight);
             const sourceType = String(blob.type || '').toLowerCase();
             const outputType = sourceType.startsWith('image/') ? sourceType : 'image/webp';
@@ -12631,6 +15963,14 @@ Anyways, that is all. Now that you have read everything, click the close button.
         cursor: pointer;
     }
 
+    :global(.image-upload-cropper-nearest .cropper-container img),
+    :global(.image-upload-cropper-nearest .cropper-canvas img),
+    :global(.image-upload-cropper-nearest .cropper-view-box img),
+    :global(.image-upload-cropper-nearest .cropper-face) {
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+    }
+
     .image-upload-loading-preview {
         border-radius: 8px;
         border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
@@ -12644,6 +15984,38 @@ Anyways, that is all. Now that you have read everything, click the close button.
         font-size: 12px;
         color: var(--mdc-theme-text-primary-on-background, inherit);
         text-align: left;
+    }
+
+    .image-upload-transform-preview-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .image-upload-sampling-toggle-btn {
+        width: 34px;
+        min-width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        border: 1px solid var(--mdc-theme-primary, #6750a4);
+        background: var(--mdc-theme-primary, #6750a4);
+        color: var(--mdc-theme-on-primary, #ffffff);
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .image-upload-sampling-toggle-btn:hover:not(:disabled) {
+        filter: brightness(1.08);
+    }
+
+    .image-upload-sampling-toggle-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
     }
 
     .image-upload-top-search {
@@ -12671,6 +16043,19 @@ Anyways, that is all. Now that you have read everything, click the close button.
         min-width: 64px;
         height: 36px;
         padding-inline: 6px;
+    }
+
+    :global(button.image-search-top-btn--cut) {
+        flex: 0 0 54px;
+        width: 54px;
+        min-width: 54px;
+    }
+
+    :global(button.image-search-top-btn--icon) {
+        flex: 0 0 42px;
+        width: 42px;
+        min-width: 42px;
+        padding-inline: 0;
     }
 
     @media (max-width: 991px) {
@@ -13102,6 +16487,639 @@ Anyways, that is all. Now that you have read everything, click the close button.
         font-size: 13px;
         line-height: 1.38;
         color: var(--mdc-theme-text-primary-on-background, inherit);
+    }
+
+    .image-cut-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.52);
+        z-index: 122;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .image-cut-modal {
+        width: min(1500px, 98vw);
+        height: min(900px, 92vh);
+        border-radius: 10px;
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.5));
+        background: var(--mdc-theme-surface, #fff);
+        color: var(--mdc-theme-text-primary-on-background, inherit);
+        box-shadow: 0 16px 30px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    .image-cut-sidebar {
+        border-right: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.35));
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .image-cut-sidebar-buttons {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .image-cut-btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .image-cut-btn-row--single {
+        grid-template-columns: 1fr;
+    }
+
+    .image-cut-preview-wrap {
+        margin-top: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .image-cut-preview-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .image-cut-preview-title {
+        text-align: left;
+        font-size: 12px;
+        opacity: 0.85;
+    }
+
+    .image-cut-preview-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+        gap: 2px;
+    }
+
+    .image-cut-preview-size {
+        text-align: left;
+        font-size: 11px;
+        line-height: 1.1;
+        opacity: 0.72;
+    }
+
+    .image-cut-preview-mode-btn {
+        min-width: 36px;
+        height: 24px;
+        border-radius: 6px;
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.5));
+        background: color-mix(in srgb, var(--mdc-theme-primary, #6750a4) 28%, var(--mdc-theme-surface, #fff) 72%);
+        color: var(--mdc-theme-on-primary, #fff);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+        cursor: pointer;
+    }
+
+    .image-cut-preview-mode-btn:hover {
+        filter: brightness(1.08);
+    }
+
+    .image-cut-preview-box {
+        width: 100%;
+        min-height: 180px;
+        flex: 1 1 auto;
+        max-height: none;
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--mdc-theme-surface, #fff) 92%, #000 8%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px;
+        overflow: hidden;
+    }
+
+    .image-cut-preview-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+
+    .image-cut-preview-empty {
+        font-size: 12px;
+        opacity: 0.78;
+    }
+
+    .image-cut-main {
+        min-width: 0;
+        min-height: 0;
+        padding: 10px;
+    }
+
+    .image-cut-grid-dropzone {
+        width: 100%;
+        height: 100%;
+        min-height: 380px;
+        border: 1px dashed var(--bs-border-color, rgba(127, 127, 127, 0.65));
+        border-radius: 8px;
+        padding: 10px;
+        overflow: auto;
+        background: color-mix(in srgb, var(--mdc-theme-surface, #fff) 96%, var(--mdc-theme-primary, #666) 4%);
+    }
+
+    .image-cut-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .image-cut-thumb {
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--mdc-theme-surface, #fff) 95%, var(--mdc-theme-primary, #666) 5%);
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .image-cut-thumb:hover {
+        border-color: var(--mdc-theme-primary, rgba(127, 127, 127, 0.8));
+    }
+
+    .image-cut-thumb-image-wrap {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 6px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--mdc-theme-surface, #fff) 85%, #000 15%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .image-cut-thumb-image-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+
+    .image-cut-thumb-name {
+        font-size: 11px;
+        line-height: 1.25;
+        word-break: break-word;
+        max-height: 2.6em;
+        overflow: hidden;
+    }
+
+    .image-cut-thumb-footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .image-cut-thumb-delete {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        background: #b91c1c;
+        border: 1px solid rgba(0, 0, 0, 0.35);
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .image-cut-thumb-delete:hover {
+        filter: brightness(1.08);
+    }
+
+    .image-cut-empty-state {
+        width: 100%;
+        height: 100%;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 14px;
+        opacity: 0.86;
+        text-align: center;
+    }
+
+    .image-cut-editor-wrap {
+        width: 100%;
+        height: 100%;
+        min-height: 420px;
+    }
+
+    .image-cut-stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 420px;
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 8px;
+        overflow: hidden;
+        background:
+            linear-gradient(45deg, rgba(127, 127, 127, 0.14) 25%, transparent 25%) -8px 0/16px 16px,
+            linear-gradient(-45deg, rgba(127, 127, 127, 0.14) 25%, transparent 25%) -8px 0/16px 16px,
+            linear-gradient(45deg, transparent 75%, rgba(127, 127, 127, 0.14) 75%) -8px 0/16px 16px,
+            linear-gradient(-45deg, transparent 75%, rgba(127, 127, 127, 0.14) 75%) -8px 0/16px 16px,
+            color-mix(in srgb, var(--mdc-theme-surface, #fff) 94%, #000 6%);
+        touch-action: none;
+        user-select: none;
+        cursor: grab;
+    }
+
+    .image-cut-stage:active {
+        cursor: grabbing;
+    }
+
+    .image-cut-stage-image {
+        position: absolute;
+        user-select: none;
+        pointer-events: none;
+    }
+
+    .image-paint-overlay {
+        z-index: 123;
+    }
+
+    .image-paint-modal {
+        width: min(1500px, 98vw);
+        grid-template-columns: 126px minmax(0, 1fr);
+    }
+
+    .image-paint-sidebar {
+        position: relative;
+        overflow: visible;
+    }
+
+    .image-paint-sidebar .image-cut-sidebar-buttons {
+        gap: 8px;
+    }
+
+    .image-paint-sidebar :global(.mdc-button) {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .image-paint-sidebar .image-cut-btn-row:not(.image-cut-btn-row--single) :global(.mdc-button) {
+        aspect-ratio: 1 / 1;
+        height: auto;
+        padding: 0;
+    }
+
+    .image-paint-sidebar .image-cut-btn-row :global(.mdc-button .mdc-button__label) {
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    .image-paint-btn-icon {
+        width: 16px;
+        height: 16px;
+        display: block;
+        object-fit: contain;
+        pointer-events: none;
+    }
+
+    .image-paint-color-panel-wrap {
+        position: absolute;
+        top: 0;
+        left: calc(100% + 8px);
+        width: min(292px, 44vw);
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 8px;
+        background: var(--mdc-theme-surface, #fff);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+        padding: 6px;
+        z-index: 5;
+    }
+
+    .image-paint-color-panel-wrap :global(.wrapper) {
+        margin: 0 !important;
+    }
+
+    .image-paint-expand-panel-wrap {
+        position: absolute;
+        top: 0;
+        left: calc(100% + 8px);
+        width: min(292px, 44vw);
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 8px;
+        background: var(--mdc-theme-surface, #fff);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+        padding: 8px;
+        z-index: 5;
+        display: grid;
+        gap: 8px;
+        text-align: left;
+    }
+
+    .image-paint-expand-grid {
+        display: grid;
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 6px;
+        align-items: center;
+    }
+
+    .image-paint-expand-grid .transform-param-label {
+        margin: 0;
+        font-size: 12px;
+    }
+
+    .image-paint-expand-grid .image-search-input {
+        min-width: 0;
+    }
+
+    .image-paint-expand-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    :global(button.image-paint-tool-active) {
+        filter: brightness(1.12);
+        outline: 1px solid color-mix(in srgb, var(--mdc-theme-primary, #6750a4) 60%, #ffffff 40%);
+    }
+
+    .image-paint-close-prompt-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.42);
+        z-index: 126;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .image-paint-close-prompt-card {
+        width: min(460px, 92vw);
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 10px;
+        background: var(--mdc-theme-surface, #fff);
+        color: var(--mdc-theme-text-primary-on-background, inherit);
+        padding: 12px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .image-paint-close-prompt-title {
+        text-align: left;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .image-paint-close-prompt-text {
+        text-align: left;
+        font-size: 13px;
+        opacity: 0.88;
+        margin-bottom: 10px;
+    }
+
+    .image-paint-close-prompt-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .image-paint-create-prompt-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 126;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .image-paint-create-prompt-card {
+        width: min(420px, 92vw);
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.45));
+        border-radius: 10px;
+        background: var(--mdc-theme-surface, #fff);
+        color: var(--mdc-theme-text-primary-on-background, inherit);
+        padding: 12px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+        text-align: left;
+    }
+
+    .image-paint-create-prompt-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .image-paint-create-prompt-text {
+        font-size: 13px;
+        opacity: 0.88;
+        margin-bottom: 8px;
+    }
+
+    .image-paint-create-prompt-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .image-paint-stage {
+        cursor: none;
+    }
+
+    .image-paint-stage-image {
+        z-index: 1;
+    }
+
+    .image-paint-stage-canvas {
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    .image-paint-image-bounds {
+        position: absolute;
+        z-index: 2;
+        pointer-events: none;
+        box-sizing: border-box;
+        border: 1px solid rgba(128, 128, 128, 0.85);
+    }
+
+    .image-paint-brush-cursor {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        box-sizing: border-box;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .image-paint-brush-center-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 4px;
+        height: 4px;
+        margin-left: -2px;
+        margin-top: -2px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.95);
+        background: rgba(255, 255, 255, 0.95);
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+
+    .image-cut-crop-box {
+        position: absolute;
+        border: 2px solid #3fa2ff;
+        background: rgba(63, 162, 255, 0.18);
+        box-sizing: border-box;
+        cursor: move;
+    }
+
+    .image-cut-crop-box-handle {
+        position: absolute;
+        right: -6px;
+        bottom: -6px;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        border: 1px solid #111;
+        background: #fff;
+        cursor: nwse-resize;
+    }
+
+    .image-cut-preview-expanded-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 124;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .image-cut-preview-expanded-overlay img {
+        max-width: min(1200px, 92vw);
+        max-height: min(900px, 88vh);
+        object-fit: contain;
+        border: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.5));
+        border-radius: 0;
+        background: color-mix(in srgb, var(--mdc-theme-surface, #fff) 94%, #000 6%);
+        display: block;
+    }
+
+    .image-cut-preview-expanded-close {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    @media (max-width: 1200px) {
+        .image-cut-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 980px) {
+        .image-cut-modal {
+            grid-template-columns: 220px minmax(0, 1fr);
+        }
+
+        .image-paint-modal {
+            grid-template-columns: 148px minmax(0, 1fr);
+        }
+
+        .image-cut-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 760px) {
+        .image-cut-modal {
+            display: flex;
+            flex-direction: column;
+            height: min(900px, 95vh);
+        }
+
+        .image-cut-sidebar {
+            border-right: 0;
+            border-bottom: 1px solid var(--bs-border-color, rgba(127, 127, 127, 0.35));
+            max-height: 42vh;
+            overflow: auto;
+        }
+
+        .image-cut-main {
+            min-height: 0;
+            flex: 1 1 auto;
+        }
+
+        .image-cut-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .image-cut-stage {
+            min-height: 320px;
+        }
+
+        .image-paint-sidebar {
+            overflow: auto;
+        }
+
+        .image-paint-color-panel-wrap {
+            position: static;
+            width: 100%;
+            max-width: none;
+            margin-top: 4px;
+            box-shadow: none;
+        }
+
+        .image-paint-expand-panel-wrap {
+            position: static;
+            width: 100%;
+            max-width: none;
+            margin-top: 4px;
+            box-shadow: none;
+        }
     }
 
     @media (max-width: 1100px) {

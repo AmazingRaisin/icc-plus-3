@@ -254,16 +254,30 @@
         zip.file('index.html', indexHtml);
     }
 
-    function addImage(str: string, base64: string, imgMap: Map<string, string>, zip: JsZip) {
-        const img = imgMap.get(base64);
+    function addAsset(str: string, dataUrl: string, assetMap: Map<string, string>, zip: JsZip) {
+        const existing = assetMap.get(dataUrl);
+        if (typeof existing !== 'undefined') return existing;
 
-        if (typeof img !== 'undefined') {
-            return img;
-        } else {
-            imgMap.set(base64, str);
-            zip.file(str, getDataURL(base64), { base64: true });
-            return str;
-        }
+        assetMap.set(dataUrl, str);
+        zip.file(str, getDataURL(dataUrl), { base64: true });
+        return str;
+    }
+
+    function addImage(str: string, dataUrl: string, imgMap: Map<string, string>, zip: JsZip) {
+        return addAsset(str, dataUrl, imgMap, zip);
+    }
+
+    function addAudio(str: string, dataUrl: string, audioMap: Map<string, string>, zip: JsZip) {
+        return addAsset(str, dataUrl, audioMap, zip);
+    }
+
+    function isBase64DataUrl(str: string) {
+        return /^data:[^;,]+(?:;[^,]*)*;base64,/i.test(str);
+    }
+
+    function getDataUrlMime(str: string) {
+        const match = str.match(/^data:([^;,]+)(?:;[^,]*)*,/i);
+        return match ? match[1].toLowerCase() : '';
     }
 
     function normalizePrivateStylingFlags(tempApp: App) {
@@ -310,7 +324,9 @@
         normalizeRows(tempApp.backpack);
     }
 
-    function extractAndSeparateImages(tempApp: App, imgMap: Map<string, string>, zip: JsZip) {
+    function extractAndSeparateImages(tempApp: App, imgMap: Map<string, string>, audioMap: Map<string, string>, zip: JsZip) {
+        delete (tempApp as any).__portableImageMap;
+
         if (tempApp.exportSiteFavicon && isDataURL(tempApp.exportSiteFavicon)) {
             const mime = getMime(tempApp.exportSiteFavicon);
             const ext = getExt(mime);
@@ -563,6 +579,67 @@
                 }
             }
         }
+
+        // Fallback sweep: externalize any embedded image/audio data URLs that
+        // were not handled by the explicit extraction logic above.
+        const seen = new Set<any>();
+        const counters = { image: 1, audio: 1 };
+
+        const nextAutoPath = (kind: 'image' | 'audio', ext: string) => {
+            const dir = kind === 'image' ? 'images' : 'audio';
+            const prefix = kind === 'image' ? 'AutoImg' : 'AutoAudio';
+            let idx = kind === 'image' ? counters.image : counters.audio;
+            let path = `${dir}/${prefix}_${idx}.${ext}`;
+            while (zip.file(path)) {
+                idx += 1;
+                path = `${dir}/${prefix}_${idx}.${ext}`;
+            }
+            if (kind === 'image') counters.image = idx + 1;
+            else counters.audio = idx + 1;
+            return path;
+        };
+
+        const visit = (node: any): any => {
+            if (typeof node === 'string') {
+                if (!isBase64DataUrl(node)) return node;
+                const mime = getDataUrlMime(node);
+                if (!mime) return node;
+
+                if (mime.startsWith('image/')) {
+                    const ext = getExt(mime);
+                    const path = nextAutoPath('image', ext);
+                    return addImage(path, node, imgMap, zip);
+                }
+
+                if (mime.startsWith('audio/')) {
+                    const ext = getExt(mime);
+                    const path = nextAutoPath('audio', ext);
+                    return addAudio(path, node, audioMap, zip);
+                }
+
+                return node;
+            }
+
+            if (!node || typeof node !== 'object') return node;
+            if (seen.has(node)) return node;
+            seen.add(node);
+
+            if (Array.isArray(node)) {
+                for (let i = 0; i < node.length; i++) {
+                    node[i] = visit(node[i]);
+                }
+                return node;
+            }
+
+            const keys = Object.keys(node);
+            for (let i = 0; i < keys.length; i++) {
+                const key = keys[i];
+                node[key] = visit(node[key]);
+            }
+            return node;
+        };
+
+        visit(tempApp);
     }
 
     function imageSeparation() {
@@ -571,11 +648,12 @@
             flushPendingModificationTimers();
             const tempApp: App = removeNulls(JSON.parse(JSON.stringify(app)));
             const imgMap: Map<string, string> = new Map();
+            const audioMap: Map<string, string> = new Map();
 
             tempApp.version = appVersion;
             normalizePrivateStylingFlags(tempApp);
             attachVariableModificationSaveState(tempApp);
-            extractAndSeparateImages(tempApp, imgMap, zip);
+            extractAndSeparateImages(tempApp, imgMap, audioMap, zip);
 
             const saveData = JSON.stringify(tempApp);
             const blob = new Blob([saveData], { type: 'application/json' });
@@ -621,18 +699,9 @@
             attachVariableModificationSaveState(tempApp);
 
             const imgMap: Map<string, string> = new Map();
-            extractAndSeparateImages(tempApp, imgMap, zip);
-            const portableImageMap: Record<string, string> = {};
-            imgMap.forEach((path, dataUrl) => {
-                if (typeof path === 'string' && path !== '' && typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
-                    portableImageMap[path] = dataUrl;
-                }
-            });
-            if (Object.keys(portableImageMap).length > 0) {
-                (tempApp as any).__portableImageMap = portableImageMap;
-            } else {
-                delete (tempApp as any).__portableImageMap;
-            }
+            const audioMap: Map<string, string> = new Map();
+            extractAndSeparateImages(tempApp, imgMap, audioMap, zip);
+            delete (tempApp as any).__portableImageMap;
 
             const projectData = JSON.stringify(tempApp);
             const safeProjectData = projectData.replace(/<\//g, '<\\/');
@@ -689,7 +758,11 @@
         const mt: Record<string, string> = {
             'svg+xml': 'svg',
             'vnd.microsoft.icon': 'ico',
-            'x-icon': 'ico'
+            'x-icon': 'ico',
+            'mpeg': 'mp3',
+            'x-m4a': 'm4a',
+            'x-wav': 'wav',
+            'ogg; codecs=opus': 'ogg'
         };
         return mt[ext] ? mt[ext] : ext;
     }

@@ -645,8 +645,20 @@ export type rowStyling = {
     rowBodyMarginSides?: number,
     rowBodyMarginTop?: number,
     rowBodyMarginBottom?: number,
+    rowContentMarginTopPx?: number,
+    rowContentMarginBottomPx?: number,
     rowTextPaddingY?: number,
     rowTextPaddingX?: number,
+    rowContainerBorderIsOn?: boolean,
+    rowContainerBorderStyle?: string,
+    rowContainerBorderWidth?: number,
+    rowContainerBorderColor?: string,
+    rowContainerBorderRadiusTopLeft?: number,
+    rowContainerBorderRadiusTopRight?: number,
+    rowContainerBorderRadiusBottomRight?: number,
+    rowContainerBorderRadiusBottomLeft?: number,
+    rowContainerBorderRadiusIsPixels?: boolean,
+    rowContainerOverflowIsOn?: boolean,
     rowOverflowIsOn?: boolean,
     rowDropShadowH?: number,
     rowDropShadowV?: number,
@@ -2110,6 +2122,8 @@ export type MusicTrack = {
     id: string;
     name: string;
     data: string;
+    sourceType?: 'audio' | 'youtube';
+    legacyBgmTargets?: string[];
     volume: number;
     pitch: number;
     order: number;

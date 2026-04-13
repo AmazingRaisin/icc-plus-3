@@ -268,9 +268,6 @@
 {#if wordDialog.currentDialog === 'dlgCommon' && typeof wordDialog.cFunc !== 'undefined' && typeof wordDialog.context !== 'undefined'}
     <DlgCommon open={wordDialog.currentDialog === 'dlgCommon'} onclose={() => (wordDialog.currentDialog = 'none')} closeHandler={wordDialog.cFunc} title={wordDialog.title} context={wordDialog.context} isWord={wordDialog.isWord} prevText={wordDialog.prevText} isDeselect={wordDialog.isDeselect} isForced={wordDialog.isForced} />
 {/if}
-{#if imgDialog.currentDialog === 'appImageUpload' && typeof imgDialog.data !== 'undefined' && typeof imgDialog.imgProp !== 'undefined'}
-    <ImageUpload open={imgDialog.currentDialog === 'appImageUpload'} onclose={() => (imgDialog.currentDialog = 'none')} imgObject={imgDialog.data} imgProp={imgDialog.imgProp} isDeselect={imgDialog.isDeselect} closeHandler={imgDialog.cFunc} />
-{/if}
 {#if dlgVariables.currentDialog === 'appPointSettings' && typeof dlgVariables.point !== 'undefined'}
     <AppPointSettings open={dlgVariables.currentDialog === 'appPointSettings'} onclose={() => (dlgVariables.currentDialog = 'none')} currentPoint={dlgVariables.point} />
 {:else if dlgVariables.currentDialog === 'appButtonSettings' && typeof dlgVariables.row !== 'undefined'}
@@ -289,6 +286,9 @@
     <DlgCommon open={dlgVariables.currentDialog === 'dlgCommon'} onclose={() => (dlgVariables.currentDialog = 'none')} closeHandler={dlgVariables.cFunc} title={dlgVariables.title} context={dlgVariables.context} isWord={dlgVariables.isWord} />
 {:else if dlgVariables.currentDialog === 'selectDialog' && typeof dlgVariables.choice !== 'undefined' && typeof dlgVariables.func !== 'undefined'}
     <ObjectSelectDialog open={dlgVariables.currentDialog === 'selectDialog'} onclose={() => (dlgVariables.currentDialog = 'none')} submit={dlgVariables.func} changeNum={dlgVariables.choice.multipleUseVariable} minVal={dlgVariables.choice.numMultipleTimesMinus} maxVal={dlgVariables.choice.numMultipleTimesPluss} />
+{/if}
+{#if imgDialog.currentDialog === 'appImageUpload' && typeof imgDialog.data !== 'undefined' && typeof imgDialog.imgProp !== 'undefined'}
+    <ImageUpload open={imgDialog.currentDialog === 'appImageUpload'} onclose={() => (imgDialog.currentDialog = 'none')} imgObject={imgDialog.data} imgProp={imgDialog.imgProp} isDeselect={imgDialog.isDeselect} closeHandler={imgDialog.cFunc} />
 {/if}
 <Menu bind:this={menu} onSMUIMenuSurfaceClosed={removeAnchor} anchor={false} anchorElement={menuVariables.anchor || undefined} anchorCorner="BOTTOM_RIGHT" style={menuStyle}>
     <List>
@@ -423,7 +423,7 @@
     let currentDialog = $state<'none' | 'appFeature' | 'appDesign' | 'appSaveLoad' | 'appBuildForm' | 'appIdSearch' | 'dlgBackpack' | 'appRowList' | 'appGlobalSettings' | 'appSearchForm' | 'appSearchIdForm'>('none');
     let { bCreatorMode }: { bCreatorMode: boolean } = $props();
     let pointBarPosition = $state('bottom:0');
-    let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; background-color: ${hexToRgba(app.fadeTransitionColor)}; pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
+    let fadeStyle = $derived(`opacity: ${app.fadeTransitionIsOn ? 1 : 0}; transition: opacity ${app.fadeTransitionTime}s ease-out; ${toBackgroundFillCss(app.fadeTransitionColor)} pointer-events: ${app.fadeTransitionIsOn ? 'auto' : 'none'}; cursor: ${app.fadeTransitionIsOn ? 'none' : 'auto'};`);
     let width = $state(0);
     let viewportHeight = $state(typeof window !== 'undefined' ? Math.max(window.innerHeight || 0, 1) : 1080);
     let dynamicBgImageSize = $state<{ width: number; height: number } | null>(null);
@@ -444,7 +444,7 @@
     const PREVIEW_SLIDER_GUTTER = 16;
     const PREVIEW_CONTENT_MIN = 320;
     const RESPONSIVE_SLIDER_MIN = PREVIEW_CONTENT_MIN + PREVIEW_SLIDER_GUTTER;
-    let responsiveWidth = $state(typeof window !== 'undefined' ? Math.max(RESPONSIVE_SLIDER_MIN, window.innerWidth - 260) : 1200);
+    let responsiveWidth = $state(typeof window !== 'undefined' ? Math.max(RESPONSIVE_SLIDER_MIN, window.innerWidth - CREATOR_SIDEBAR_WIDTH) : 1200);
     let listMenuOpen = $state(false);
     let searchMenuOpen = $state(false);
     let isViewerMode = $state(false);
@@ -1640,7 +1640,12 @@
 
         return styles.join(' ');
     });
-    let bgmBar = $derived('max-width: 100vw;');
+    let bgmBar = $derived.by(() => {
+        if (bCreatorMode) {
+            return `left: ${CREATOR_SIDEBAR_WIDTH}px; width: ${contentAreaWidth}px; max-width: ${contentAreaWidth}px;`;
+        }
+        return 'left: 0; width: 100%; max-width: 100vw;';
+    });
     let bgmTime = $derived.by(() => {
         return `${calTime(bgmVariables.curBgmTime)} | ${calTime(bgmVariables.curBgmLength)}`;
     });

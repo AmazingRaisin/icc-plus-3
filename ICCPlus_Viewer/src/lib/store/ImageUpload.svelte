@@ -748,6 +748,129 @@
                                                 </div>
                                             {/if}
 
+                                            {#if operation.type === 'tile'}
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-seam-width-${operation.id}`}>Seam Width (px)</label>
+                                                        <input
+                                                            id={`transform-tile-seam-width-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="1"
+                                                            max="1024"
+                                                            step="1"
+                                                            value={operation.tileSeamWidth ?? 64}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileSeamWidth', (e.currentTarget as HTMLInputElement).value, 1, 1024)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="1"
+                                                        max="1024"
+                                                        step="1"
+                                                        value={operation.tileSeamWidth ?? 64}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileSeamWidth', (e.currentTarget as HTMLInputElement).value, 1, 1024)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-feather-${operation.id}`}>Feather (px)</label>
+                                                        <input
+                                                            id={`transform-tile-feather-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="512"
+                                                            step="1"
+                                                            value={operation.tileFeather ?? 20}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileFeather', (e.currentTarget as HTMLInputElement).value, 0, 512)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="512"
+                                                        step="1"
+                                                        value={operation.tileFeather ?? 20}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileFeather', (e.currentTarget as HTMLInputElement).value, 0, 512)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-detail-${operation.id}`}>Detail Preserve (%)</label>
+                                                        <input
+                                                            id={`transform-tile-detail-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="100"
+                                                            step="1"
+                                                            value={operation.tileDetailPreserve ?? 35}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileDetailPreserve', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="1"
+                                                        value={operation.tileDetailPreserve ?? 35}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileDetailPreserve', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-edge-match-${operation.id}`}>Edge Match (%)</label>
+                                                        <input
+                                                            id={`transform-tile-edge-match-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="100"
+                                                            step="1"
+                                                            value={operation.tileEdgeMatch ?? 55}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileEdgeMatch', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="1"
+                                                        value={operation.tileEdgeMatch ?? 55}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileEdgeMatch', (e.currentTarget as HTMLInputElement).value, 0, 100)}
+                                                    >
+                                                </div>
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-tile-count-${operation.id}`}>Tile Count (N x N)</label>
+                                                        <input
+                                                            id={`transform-tile-count-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="1"
+                                                            max="8"
+                                                            step="1"
+                                                            value={operation.tileCount ?? 1}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'tileCount', (e.currentTarget as HTMLInputElement).value, 1, 8)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="1"
+                                                        max="8"
+                                                        step="1"
+                                                        value={operation.tileCount ?? 1}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'tileCount', (e.currentTarget as HTMLInputElement).value, 1, 8)}
+                                                    >
+                                                </div>
+                                            {/if}
+
                                             {#if operation.type === 'blur'}
                                                 <div class="mt-2 transform-param-row">
                                                     <div class="transform-param-slider">
@@ -3065,9 +3188,36 @@
                                                     >
                                                 </div>
                                             {/if}
+
+                                            {#if operation.type === 'removeAlpha'}
+                                                <div class="mt-2 transform-param-row">
+                                                    <div class="transform-param-slider">
+                                                        <label class="transform-param-label" for={`transform-remove-alpha-${operation.id}`}>Minimum Alpha Allowed</label>
+                                                        <input
+                                                            id={`transform-remove-alpha-${operation.id}`}
+                                                            type="range"
+                                                            class="form-range transform-param-range"
+                                                            min="0"
+                                                            max="255"
+                                                            step="1"
+                                                            value={operation.removeAlphaMin ?? 1}
+                                                            oninput={(e) => updateTransformOperationNumber(operation.id, 'removeAlphaMin', (e.currentTarget as HTMLInputElement).value, 0, 255)}
+                                                        >
+                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        class="form-control transform-param-number"
+                                                        min="0"
+                                                        max="255"
+                                                        step="1"
+                                                        value={operation.removeAlphaMin ?? 1}
+                                                        oninput={(e) => updateTransformOperationNumber(operation.id, 'removeAlphaMin', (e.currentTarget as HTMLInputElement).value, 0, 255)}
+                                                    >
                                                 </div>
-                                            {/each}
-                                        {/if}
+                                            {/if}
+                                        </div>
+                                    {/each}
+                                {/if}
                                     </div>
                                     
                                     {#if transformPreviewError}
@@ -3764,8 +3914,8 @@
     const imageSearchApiCorsLolProxyPrefix = 'https://api.cors.lol/?url=';
     const imageSearchCloudflareProxyPrefix = 'https://cloudflare-cors-anywhere.bularia-ishungry.workers.dev/?';
     const imageSearchRuntimeProxyListPath = `${import.meta.env.BASE_URL || '/'}proxy_list.txt`;
-    const pexelsDefaultApiKey = 'q0eV5VHuANuWmkTKGYeoxSXCcFlYTwKc1M0KTon2ZVzLRda3qaRBS7m5';
-    const pixabayDefaultApiKey = '55002084-7ed16cf9de82453c04056d4e0';
+    const pexelsDefaultApiKey = '';
+    const pixabayDefaultApiKey = '';
     const imageSearchCacheDbName = 'ICCImageSearchCache';
     const imageSearchCacheStoreName = 'entries';
     const imageSearchCacheGlobalMaxBytes = 8 * 1024 * 1024;
@@ -3826,6 +3976,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         | 'rotate'
         | 'scale'
         | 'shift'
+        | 'tile'
         | 'blur'
         | 'gaussianBlur'
         | 'motionBlur'
@@ -3858,6 +4009,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         | 'glow'
         | 'colorShift'
         | 'colorMultiply'
+        | 'removeAlpha'
         | 'alphaCutoff';
     type TransformOperation = {
         id: string;
@@ -3875,6 +4027,11 @@ Anyways, that is all. Now that you have read everything, click the close button.
         scaleCenterYPercent?: number;
         shiftX?: number;
         shiftY?: number;
+        tileSeamWidth?: number;
+        tileFeather?: number;
+        tileDetailPreserve?: number;
+        tileEdgeMatch?: number;
+        tileCount?: number;
         blur?: number;
         glowRadius?: number;
         glowBrightness?: number;
@@ -3970,6 +4127,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         temperatureValue?: number;
         tintValue?: number;
         embossAngle?: number;
+        removeAlphaMin?: number;
         alphaCutoff?: number;
     };
     type TransformPreset = {
@@ -4098,6 +4256,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 { value: 'rotate', label: 'Rotate' },
                 { value: 'scale', label: 'Scale' },
                 { value: 'shift', label: 'Shift' },
+                { value: 'tile', label: 'Tile' },
             ],
         },
         {
@@ -4116,6 +4275,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
             label: 'Alpha',
             items: [
                 { value: 'opacity', label: 'Opacity Reduce' },
+                { value: 'removeAlpha', label: 'Remove Alpha' },
                 { value: 'alphaCutoff', label: 'Alpha Cutoff' },
             ],
         },
@@ -5335,6 +5495,16 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 return { id, type, scaleAmount: 100, scaleCenterXPercent: 50, scaleCenterYPercent: 50 };
             case 'shift':
                 return { id, type, shiftX: 0, shiftY: 0 };
+            case 'tile':
+                return {
+                    id,
+                    type,
+                    tileSeamWidth: 64,
+                    tileFeather: 20,
+                    tileDetailPreserve: 35,
+                    tileEdgeMatch: 55,
+                    tileCount: 1,
+                };
             case 'blur':
                 return { id, type, blur: 0 };
             case 'gaussianBlur':
@@ -5434,6 +5604,8 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 return { id, type, shiftR: 0, shiftG: 0, shiftB: 0 };
             case 'colorMultiply':
                 return { id, type, multiplyR: 1, multiplyG: 1, multiplyB: 1 };
+            case 'removeAlpha':
+                return { id, type, removeAlphaMin: 1 };
             case 'alphaCutoff':
                 return { id, type, alphaCutoff: 1 };
             default:
@@ -5450,6 +5622,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         if (type === 'rotate') return 'Rotate';
         if (type === 'scale') return 'Scale';
         if (type === 'shift') return 'Shift';
+        if (type === 'tile') return 'Tile';
         if (type === 'blur') return 'Blur';
         if (type === 'gaussianBlur') return 'Gaussian Blur';
         if (type === 'motionBlur') return 'Motion Blur';
@@ -5482,6 +5655,7 @@ Anyways, that is all. Now that you have read everything, click the close button.
         if (type === 'glow') return 'Glow';
         if (type === 'colorShift') return 'Color Shift';
         if (type === 'colorMultiply') return 'Color Multiply';
+        if (type === 'removeAlpha') return 'Remove Alpha';
         if (type === 'alphaCutoff') return 'Alpha Cutoff';
         return type;
     }
@@ -6182,6 +6356,14 @@ Anyways, that is all. Now that you have read everything, click the close button.
                 data[base + 1] = clampByte(green);
                 data[base + 2] = clampByte(blue);
             }
+        } else if (operation.type === 'removeAlpha') {
+            const minAlpha = clampNumber(toFiniteNumber(operation.removeAlphaMin ?? 1, 1), 0, 255);
+            for (let i = 0; i < pixelCount; i += 1) {
+                const base = i * 4;
+                if (data[base + 3] >= minAlpha) {
+                    data[base + 3] = 255;
+                }
+            }
         } else if (operation.type === 'alphaCutoff') {
             const cutoff = clampNumber(toFiniteNumber(operation.alphaCutoff ?? 1, 1), 0, 255);
             for (let i = 0; i < pixelCount; i += 1) {
@@ -6532,6 +6714,224 @@ Anyways, that is all. Now that you have read everything, click the close button.
         ctx.drawImage(canvas, 0, 0, width, height);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         return output;
+    }
+
+    function wrapCoordinate(value: number, size: number) {
+        const wrapped = value % size;
+        return wrapped < 0 ? wrapped + size : wrapped;
+    }
+
+    function buildWrapShiftedPixels(sourceData: Uint8ClampedArray, size: number, shiftX: number, shiftY: number) {
+        const output = new Uint8ClampedArray(sourceData.length);
+        for (let y = 0; y < size; y += 1) {
+            const sourceY = wrapCoordinate(y + shiftY, size);
+            for (let x = 0; x < size; x += 1) {
+                const sourceX = wrapCoordinate(x + shiftX, size);
+                const srcBase = ((sourceY * size + sourceX) * 4) | 0;
+                const dstBase = ((y * size + x) * 4) | 0;
+                output[dstBase] = sourceData[srcBase];
+                output[dstBase + 1] = sourceData[srcBase + 1];
+                output[dstBase + 2] = sourceData[srcBase + 2];
+                output[dstBase + 3] = sourceData[srcBase + 3];
+            }
+        }
+        return output;
+    }
+
+    function computeWrappedRectAverage(data: Uint8ClampedArray, size: number, startX: number, startY: number, rectWidth: number, rectHeight: number) {
+        const width = Math.max(1, Math.trunc(rectWidth));
+        const height = Math.max(1, Math.trunc(rectHeight));
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        let sumA = 0;
+        let sampleCount = 0;
+        for (let y = 0; y < height; y += 1) {
+            const wrappedY = wrapCoordinate(startY + y, size);
+            for (let x = 0; x < width; x += 1) {
+                const wrappedX = wrapCoordinate(startX + x, size);
+                const idx = ((wrappedY * size + wrappedX) * 4) | 0;
+                sumR += data[idx];
+                sumG += data[idx + 1];
+                sumB += data[idx + 2];
+                sumA += data[idx + 3];
+                sampleCount += 1;
+            }
+        }
+        const divisor = Math.max(sampleCount, 1);
+        return {
+            r: sumR / divisor,
+            g: sumG / divisor,
+            b: sumB / divisor,
+            a: sumA / divisor,
+        };
+    }
+
+    function seamBandWeight(distanceFromCenter: number, seamHalf: number, feather: number) {
+        if (distanceFromCenter > seamHalf) return 0;
+        if (feather <= 0) return 1;
+        const innerBand = Math.max(0, seamHalf - feather);
+        if (distanceFromCenter <= innerBand) return 1;
+        return 1 - ((distanceFromCenter - innerBand) / Math.max(feather, 0.000001));
+    }
+
+    function applyTileTransform(canvas: HTMLCanvasElement, operation: TransformOperation) {
+        const sourceWidth = canvas.width;
+        const sourceHeight = canvas.height;
+        const tileSize = Math.max(1, Math.min(sourceWidth, sourceHeight) | 0);
+        if (tileSize <= 1) return canvas;
+
+        const cropX = Math.max(0, ((sourceWidth - tileSize) / 2) | 0);
+        const cropY = Math.max(0, ((sourceHeight - tileSize) / 2) | 0);
+
+        const squareCanvas = createCanvas(tileSize, tileSize);
+        const squareCtx = getCanvas2d(squareCanvas);
+        squareCtx.clearRect(0, 0, tileSize, tileSize);
+        squareCtx.drawImage(canvas, cropX, cropY, tileSize, tileSize, 0, 0, tileSize, tileSize);
+
+        const squarePixels = squareCtx.getImageData(0, 0, tileSize, tileSize).data;
+        const halfShift = Math.floor(tileSize / 2);
+        const shiftedPixels = buildWrapShiftedPixels(squarePixels, tileSize, halfShift, halfShift);
+
+        const seamWidthRaw = clampNumber(Math.trunc(toFiniteNumber(operation.tileSeamWidth ?? 64, 64)), 1, 1024);
+        const maxSeamHalf = Math.max(1, Math.floor(tileSize / 2) - 1);
+        const seamHalf = Math.max(1, Math.min(maxSeamHalf, Math.floor(seamWidthRaw / 2)));
+        const feather = Math.max(0, Math.min(seamHalf, Math.trunc(clampNumber(toFiniteNumber(operation.tileFeather ?? 20, 20), 0, 512))));
+        const edgeMatchFactor = clampNumber(toFiniteNumber(operation.tileEdgeMatch ?? 55, 55), 0, 100) / 100;
+        const detailPreserveFactor = clampNumber(toFiniteNumber(operation.tileDetailPreserve ?? 35, 35), 0, 100) / 100;
+
+        const center = tileSize / 2;
+        const seamStart = center - seamHalf;
+        const sampleSpan = Math.max(2, Math.min(32, seamHalf));
+
+        const leftAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            Math.floor(seamStart) - sampleSpan,
+            0,
+            sampleSpan,
+            tileSize,
+        );
+        const rightAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            Math.ceil(center + seamHalf),
+            0,
+            sampleSpan,
+            tileSize,
+        );
+        const topAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            0,
+            Math.floor(seamStart) - sampleSpan,
+            tileSize,
+            sampleSpan,
+        );
+        const bottomAverage = computeWrappedRectAverage(
+            shiftedPixels,
+            tileSize,
+            0,
+            Math.ceil(center + seamHalf),
+            tileSize,
+            sampleSpan,
+        );
+
+        const verticalDeltaR = (leftAverage.r - rightAverage.r) * edgeMatchFactor;
+        const verticalDeltaG = (leftAverage.g - rightAverage.g) * edgeMatchFactor;
+        const verticalDeltaB = (leftAverage.b - rightAverage.b) * edgeMatchFactor;
+        const horizontalDeltaR = (topAverage.r - bottomAverage.r) * edgeMatchFactor;
+        const horizontalDeltaG = (topAverage.g - bottomAverage.g) * edgeMatchFactor;
+        const horizontalDeltaB = (topAverage.b - bottomAverage.b) * edgeMatchFactor;
+
+        const verticalPass = new Uint8ClampedArray(shiftedPixels);
+        for (let y = 0; y < tileSize; y += 1) {
+            const wrappedY = wrapCoordinate(y, tileSize);
+            for (let x = 0; x < tileSize; x += 1) {
+                const distance = Math.abs((x + 0.5) - center);
+                const blendWeight = seamBandWeight(distance, seamHalf, feather);
+                if (blendWeight <= 0) continue;
+
+                const t = clampNumber(((x + 0.5) - seamStart) / Math.max(seamHalf * 2, 1), 0, 1);
+                const leftX = wrapCoordinate(x - seamHalf, tileSize);
+                const rightX = wrapCoordinate(x + seamHalf, tileSize);
+                const base = ((wrappedY * tileSize + x) * 4) | 0;
+                const leftBase = ((wrappedY * tileSize + leftX) * 4) | 0;
+                const rightBase = ((wrappedY * tileSize + rightX) * 4) | 0;
+
+                const targetR = shiftedPixels[leftBase] + (((shiftedPixels[rightBase] + verticalDeltaR) - shiftedPixels[leftBase]) * t);
+                const targetG = shiftedPixels[leftBase + 1] + (((shiftedPixels[rightBase + 1] + verticalDeltaG) - shiftedPixels[leftBase + 1]) * t);
+                const targetB = shiftedPixels[leftBase + 2] + (((shiftedPixels[rightBase + 2] + verticalDeltaB) - shiftedPixels[leftBase + 2]) * t);
+
+                verticalPass[base] = clampByte(Math.round(shiftedPixels[base] + ((targetR - shiftedPixels[base]) * blendWeight)));
+                verticalPass[base + 1] = clampByte(Math.round(shiftedPixels[base + 1] + ((targetG - shiftedPixels[base + 1]) * blendWeight)));
+                verticalPass[base + 2] = clampByte(Math.round(shiftedPixels[base + 2] + ((targetB - shiftedPixels[base + 2]) * blendWeight)));
+            }
+        }
+
+        const healedPixels = new Uint8ClampedArray(verticalPass);
+        for (let y = 0; y < tileSize; y += 1) {
+            const distance = Math.abs((y + 0.5) - center);
+            const blendWeight = seamBandWeight(distance, seamHalf, feather);
+            if (blendWeight <= 0) continue;
+
+            const t = clampNumber(((y + 0.5) - seamStart) / Math.max(seamHalf * 2, 1), 0, 1);
+            const topY = wrapCoordinate(y - seamHalf, tileSize);
+            const bottomY = wrapCoordinate(y + seamHalf, tileSize);
+            for (let x = 0; x < tileSize; x += 1) {
+                const base = ((y * tileSize + x) * 4) | 0;
+                const topBase = ((topY * tileSize + x) * 4) | 0;
+                const bottomBase = ((bottomY * tileSize + x) * 4) | 0;
+
+                const targetR = verticalPass[topBase] + (((verticalPass[bottomBase] + horizontalDeltaR) - verticalPass[topBase]) * t);
+                const targetG = verticalPass[topBase + 1] + (((verticalPass[bottomBase + 1] + horizontalDeltaG) - verticalPass[topBase + 1]) * t);
+                const targetB = verticalPass[topBase + 2] + (((verticalPass[bottomBase + 2] + horizontalDeltaB) - verticalPass[topBase + 2]) * t);
+
+                healedPixels[base] = clampByte(Math.round(verticalPass[base] + ((targetR - verticalPass[base]) * blendWeight)));
+                healedPixels[base + 1] = clampByte(Math.round(verticalPass[base + 1] + ((targetG - verticalPass[base + 1]) * blendWeight)));
+                healedPixels[base + 2] = clampByte(Math.round(verticalPass[base + 2] + ((targetB - verticalPass[base + 2]) * blendWeight)));
+            }
+        }
+
+        if (detailPreserveFactor > 0) {
+            const detailBlurRadius = clampNumber(Math.round(seamHalf * 0.35), 1, 24);
+            const shiftedBlurred = applyPaintNetGaussianBlurPixels(shiftedPixels, tileSize, tileSize, detailBlurRadius);
+            for (let y = 0; y < tileSize; y += 1) {
+                const verticalWeight = seamBandWeight(Math.abs((y + 0.5) - center), seamHalf, feather);
+                for (let x = 0; x < tileSize; x += 1) {
+                    const horizontalWeight = seamBandWeight(Math.abs((x + 0.5) - center), seamHalf, feather);
+                    const seamWeight = Math.max(verticalWeight, horizontalWeight) * detailPreserveFactor;
+                    if (seamWeight <= 0) continue;
+                    const idx = ((y * tileSize + x) * 4) | 0;
+                    const detailR = shiftedPixels[idx] - shiftedBlurred[idx];
+                    const detailG = shiftedPixels[idx + 1] - shiftedBlurred[idx + 1];
+                    const detailB = shiftedPixels[idx + 2] - shiftedBlurred[idx + 2];
+                    healedPixels[idx] = clampByte(Math.round(healedPixels[idx] + (detailR * seamWeight)));
+                    healedPixels[idx + 1] = clampByte(Math.round(healedPixels[idx + 1] + (detailG * seamWeight)));
+                    healedPixels[idx + 2] = clampByte(Math.round(healedPixels[idx + 2] + (detailB * seamWeight)));
+                }
+            }
+        }
+
+        const restoredPixels = buildWrapShiftedPixels(healedPixels, tileSize, -halfShift, -halfShift);
+        const seamlessTileCanvas = createCanvas(tileSize, tileSize);
+        const seamlessTileCtx = getCanvas2d(seamlessTileCanvas);
+        seamlessTileCtx.putImageData(new ImageData(restoredPixels, tileSize, tileSize), 0, 0);
+
+        const requestedTileCount = clampNumber(Math.trunc(toFiniteNumber(operation.tileCount ?? 1, 1)), 1, 8);
+        const maxTileCountBySize = Math.max(1, Math.floor(8192 / tileSize));
+        const tileCount = Math.max(1, Math.min(requestedTileCount, maxTileCountBySize));
+        if (tileCount <= 1) return seamlessTileCanvas;
+
+        const tiledSize = tileSize * tileCount;
+        const tiledCanvas = createCanvas(tiledSize, tiledSize);
+        const tiledCtx = getCanvas2d(tiledCanvas);
+        for (let row = 0; row < tileCount; row += 1) {
+            for (let col = 0; col < tileCount; col += 1) {
+                tiledCtx.drawImage(seamlessTileCanvas, col * tileSize, row * tileSize, tileSize, tileSize);
+            }
+        }
+        return tiledCanvas;
     }
 
     function applyGaussianBlurTransform(canvas: HTMLCanvasElement, operation: TransformOperation) {
@@ -8661,6 +9061,10 @@ Anyways, that is all. Now that you have read everything, click the close button.
             }
             if (operation.type === 'shift') {
                 working = applyShiftTransform(working, operation);
+                continue;
+            }
+            if (operation.type === 'tile') {
+                working = applyTileTransform(working, operation);
                 continue;
             }
             if (operation.type === 'blur') {

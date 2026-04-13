@@ -100,6 +100,20 @@
                                     label="Row Body Margin Bottom"
                                     placeholder="Row Bottom Margin"
                                 />
+                                <VarField
+                                    bind:value={() => styling.rowContentMarginTopPx ?? 0, (v) => styling.rowContentMarginTopPx = v}
+                                    bind:expression={() => entity.varExpressions?.rowContentMarginTopPx ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContentMarginTopPx = v; else delete entity.varExpressions.rowContentMarginTopPx; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Content Margin Top (px)"
+                                    placeholder="Content Area Top Margin"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContentMarginBottomPx ?? 0, (v) => styling.rowContentMarginBottomPx = v}
+                                    bind:expression={() => entity.varExpressions?.rowContentMarginBottomPx ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContentMarginBottomPx = v; else delete entity.varExpressions.rowContentMarginBottomPx; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Content Margin Bottom (px)"
+                                    placeholder="Content Area Bottom Margin"
+                                />
                                 <div class="col-12 px-3">Text Padding</div>
                                 <VarField
                                     bind:value={() => styling.rowTextPaddingY ?? 0, (v) => styling.rowTextPaddingY = v}
@@ -120,6 +134,12 @@
                                     bind:expression={() => entity.varExpressions?.rowBorderIsOn ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowBorderIsOn = v; else delete entity.varExpressions.rowBorderIsOn; entity.varExpressions = {...entity.varExpressions}; }}
                                     type="checkbox"
                                     label="Enable Border"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderIsOn ?? false, (v) => styling.rowContainerBorderIsOn = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderIsOn ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderIsOn = v; else delete entity.varExpressions.rowContainerBorderIsOn; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="checkbox"
+                                    label="Enable Row Container Border"
                                 />
                             </div>
                             <div class="design-grid__section">
@@ -213,6 +233,61 @@
                                     placeholder="Border Width"
                                 />
                                 <VarField
+                                    bind:value={styling.rowContainerBorderStyle}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderStyle ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderStyle = v; else delete entity.varExpressions.rowContainerBorderStyle; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="select"
+                                    label="Row Container Border Style"
+                                    options={borderStyles.map(s => ({ value: s, label: s }))}
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderWidth ?? 0, (v) => styling.rowContainerBorderWidth = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderWidth ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderWidth = v; else delete entity.varExpressions.rowContainerBorderWidth; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Container Border Width"
+                                    placeholder="Container Border Width"
+                                />
+                                <div class="col-12 px-3">Rounded corners on the row container</div>
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderRadiusTopLeft ?? 0, (v) => styling.rowContainerBorderRadiusTopLeft = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderRadiusTopLeft ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderRadiusTopLeft = v; else delete entity.varExpressions.rowContainerBorderRadiusTopLeft; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Container Border Radius Top Left"
+                                    placeholder="Container Border-radius Top Left"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderRadiusTopRight ?? 0, (v) => styling.rowContainerBorderRadiusTopRight = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderRadiusTopRight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderRadiusTopRight = v; else delete entity.varExpressions.rowContainerBorderRadiusTopRight; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Container Border Radius Top Right"
+                                    placeholder="Container Border-radius Top Right"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderRadiusBottomRight ?? 0, (v) => styling.rowContainerBorderRadiusBottomRight = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderRadiusBottomRight ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderRadiusBottomRight = v; else delete entity.varExpressions.rowContainerBorderRadiusBottomRight; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Container Border Radius Bottom Right"
+                                    placeholder="Container Border-radius Bottom Right"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderRadiusBottomLeft ?? 0, (v) => styling.rowContainerBorderRadiusBottomLeft = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderRadiusBottomLeft ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderRadiusBottomLeft = v; else delete entity.varExpressions.rowContainerBorderRadiusBottomLeft; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Container Border Radius Bottom Left"
+                                    placeholder="Container Border-radius Bottom Left"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderRadiusIsPixels ?? true, (v) => styling.rowContainerBorderRadiusIsPixels = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderRadiusIsPixels ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderRadiusIsPixels = v; else delete entity.varExpressions.rowContainerBorderRadiusIsPixels; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="checkbox"
+                                    label="Container Border-Radius Percent or Pixels?"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerOverflowIsOn ?? true, (v) => styling.rowContainerOverflowIsOn = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerOverflowIsOn ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerOverflowIsOn = v; else delete entity.varExpressions.rowContainerOverflowIsOn; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="checkbox"
+                                    label="Container Border-Radius Cuts off overflow"
+                                />
+                                <VarField
                                     bind:value={() => styling.rowBorderRadiusIsPixels ?? false, (v) => styling.rowBorderRadiusIsPixels = v}
                                     bind:expression={() => entity.varExpressions?.rowBorderRadiusIsPixels ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowBorderRadiusIsPixels = v; else delete entity.varExpressions.rowBorderRadiusIsPixels; entity.varExpressions = {...entity.varExpressions}; }}
                                     type="checkbox"
@@ -252,10 +327,30 @@
                                     placeholder="Space Between Rows"
                                 />
                                 <VarField
+                                    bind:value={() => styling.rowContentMarginTopPx ?? 0, (v) => styling.rowContentMarginTopPx = v}
+                                    bind:expression={() => entity.varExpressions?.rowContentMarginTopPx ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContentMarginTopPx = v; else delete entity.varExpressions.rowContentMarginTopPx; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Content Margin Top (px)"
+                                    placeholder="Content Area Top Margin"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContentMarginBottomPx ?? 0, (v) => styling.rowContentMarginBottomPx = v}
+                                    bind:expression={() => entity.varExpressions?.rowContentMarginBottomPx ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContentMarginBottomPx = v; else delete entity.varExpressions.rowContentMarginBottomPx; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Content Margin Bottom (px)"
+                                    placeholder="Content Area Bottom Margin"
+                                />
+                                <VarField
                                     bind:value={() => styling.rowBorderIsOn ?? false, (v) => styling.rowBorderIsOn = v}
                                     bind:expression={() => entity.varExpressions?.rowBorderIsOn ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowBorderIsOn = v; else delete entity.varExpressions.rowBorderIsOn; entity.varExpressions = {...entity.varExpressions}; }}
                                     type="checkbox"
                                     label="Enable Border"
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderIsOn ?? false, (v) => styling.rowContainerBorderIsOn = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderIsOn ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderIsOn = v; else delete entity.varExpressions.rowContainerBorderIsOn; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="checkbox"
+                                    label="Enable Row Container Border"
                                 />
                             </div>
                             <div class="design-grid__section">
@@ -312,6 +407,20 @@
                                     type="number"
                                     label="Row Border Width"
                                     placeholder="Border Width"
+                                />
+                                <VarField
+                                    bind:value={styling.rowContainerBorderStyle}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderStyle ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderStyle = v; else delete entity.varExpressions.rowContainerBorderStyle; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="select"
+                                    label="Row Container Border Style"
+                                    options={borderStyles.map(s => ({ value: s, label: s }))}
+                                />
+                                <VarField
+                                    bind:value={() => styling.rowContainerBorderWidth ?? 0, (v) => styling.rowContainerBorderWidth = v}
+                                    bind:expression={() => entity.varExpressions?.rowContainerBorderWidth ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderWidth = v; else delete entity.varExpressions.rowContainerBorderWidth; entity.varExpressions = {...entity.varExpressions}; }}
+                                    type="number"
+                                    label="Row Container Border Width"
+                                    placeholder="Container Border Width"
                                 />
                                 <div class="col-12 px-3">Rounded corners on the row</div>
                                 <VarField
@@ -451,6 +560,12 @@
                                         <div class="col-12 px-3 text-center">Border Color</div>
                                         <div class:disabled={!showExprSubOptions('rowBorderIsOn')}>
                                             <ColorVarField bind:value={() => styling.rowBorderColor ?? '#000000', (e) => styling.rowBorderColor = e} bind:expression={() => entity.varExpressions?.rowBorderColor ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowBorderColor = v; else delete entity.varExpressions.rowBorderColor; entity.varExpressions = {...entity.varExpressions}; }} />
+                                        </div>
+                                    </div>
+                                    <div class="design-grid__section text-center">
+                                        <div class="col-12 px-3 text-center">Row Container Border Color</div>
+                                        <div class:disabled={!showExprSubOptions('rowContainerBorderIsOn')}>
+                                            <ColorVarField bind:value={() => styling.rowContainerBorderColor ?? '#000000', (e) => styling.rowContainerBorderColor = e} bind:expression={() => entity.varExpressions?.rowContainerBorderColor ?? '', (v) => { if (!entity.varExpressions) entity.varExpressions = {}; if (v) entity.varExpressions.rowContainerBorderColor = v; else delete entity.varExpressions.rowContainerBorderColor; entity.varExpressions = {...entity.varExpressions}; }} />
                                         </div>
                                     </div>
                                     <div class="design-grid__section text-center">
@@ -622,7 +737,11 @@
         align-items: start;
     }
 
-    .design-grid__section,
+    .design-grid__section {
+        min-width: 0;
+        overflow: visible;
+    }
+
     .design-media-grid__wide {
         min-width: 0;
         overflow: hidden;

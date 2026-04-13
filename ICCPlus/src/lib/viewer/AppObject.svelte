@@ -453,7 +453,7 @@
     import { perfMeasure } from '$lib/store/perfMetrics';
     import { buildInverseFilterDeclaration } from './filterBypass';
 	import type { Addon, BgStyles, Choice, ChoiceOptions, Filters, Row } from '$lib/store/types';
-	import { app as appRaw, choiceMap, getStyling, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, objectWidthToNum, snackbarVariables, winWidth, hexToRgba, toBackgroundFillCss, selectObject, deselectObject, selectedOneMore, selectedOneLess, wordDialog, closestByClassPrefix, isElementVisible, resolveField, getExpressionProxy, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, buildColorOrGradientTextCss, viewerSettings } from '$lib/store/store.svelte';
+	import { app as appRaw, choiceMap, getStyling, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, objectWidthToNum, snackbarVariables, winWidth, hexToRgba, toBackgroundFillCss, selectObject, deselectObject, selectedOneMore, selectedOneLess, wordDialog, closestByClassPrefix, isElementVisible, resolveField, getExpressionProxy, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, buildColorOrGradientTextCss, viewerSettings, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import FreeFormViewer from '$lib/creator/FreeForm/FreeFormViewer.svelte';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 
@@ -2581,6 +2581,9 @@
             : { webkit: 'source-in', standard: 'intersect' };
 
         styles.push('display: block; width: 100%;');
+        if (getImageSamplingNearestForField(choice, 'image', false)) {
+            styles.push('image-rendering: crisp-edges; image-rendering: pixelated;');
+        }
         if (objectImageStyle.objectImgObjectFillIsOn) {
             styles.push(`object-fit: ${objectImageStyle.objectImgObjectFillStyle};`);
             const imgHeight = row.objectImgObjectFillHeight || objectImageStyle.objectImgObjectFillHeight;

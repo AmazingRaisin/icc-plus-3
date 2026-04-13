@@ -329,7 +329,7 @@
     import DOMPurify from 'dompurify';
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import ObjectRequired from './ObjectRequired.svelte';
-    import { app as appRaw, checkRequirements, checkAllScriptRequirements, getStyling, replaceText, sanitizeArg, hexToRgba, snackbarVariables, winWidth, objectWidthToNum, selectedOneMore, selectedOneLess, choiceMap, closestByClassPrefix, deselectObject, selectObject, checkScriptRequirement, resolveField, getExpressionProxy, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, viewerSettings } from '$lib/store/store.svelte';
+    import { app as appRaw, checkRequirements, checkAllScriptRequirements, getStyling, replaceText, sanitizeArg, hexToRgba, snackbarVariables, winWidth, objectWidthToNum, selectedOneMore, selectedOneLess, choiceMap, closestByClassPrefix, deselectObject, selectObject, checkScriptRequirement, resolveField, getExpressionProxy, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, viewerSettings, getImageSamplingNearestForField } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
     import { perfMeasure } from '$lib/store/perfMetrics';
@@ -1772,6 +1772,9 @@
             : { webkit: 'source-in', standard: 'intersect' };
 
         styles.push('display: block; width: 100%; position: relative; z-index: 0;');
+        if (getImageSamplingNearestForField(addon, 'image', false)) {
+            styles.push('image-rendering: crisp-edges; image-rendering: pixelated;');
+        }
         if (useDesign) {
             if (addonImageStyle.addonImgObjectFillIsOn) {
                 styles.push(`object-fit: ${addonImageStyle.addonImgObjectFillStyle};`);

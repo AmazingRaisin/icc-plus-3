@@ -110,6 +110,19 @@
                                     {/snippet}
                                 </FormField>
                             </div>
+                            <div class="col-12">
+                                <FormField>
+                                    <Switch bind:checked={() => app.nearestSamplingDefaultOnImport ?? false, (e) => app.nearestSamplingDefaultOnImport = e} color="secondary" class="switch-scale" />
+                                    {#snippet label()}
+                                        Enable Nearest Sampling by Default for New Uploaded Images
+                                    {/snippet}
+                                </FormField>
+                            </div>
+                            <div class="col-12">
+                                <Button onclickcapture={() => currentDialog = 'appCyoaDownloader'} variant="raised">
+                                    <Label>Open CYOA Downloader</Label>
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </PaperContent>
@@ -366,6 +379,11 @@
                                     }
                                 }} />
                             </div>
+                            <div class="col-12">
+                                <Button onclickcapture={() => currentDialog = 'appTranslateCyoa'} variant="raised">
+                                    <Label>Open Auto Translate Menu</Label>
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </PaperContent>
@@ -445,6 +463,10 @@
     <AppCustomCSS open={currentDialog === 'appCustomCss'} onclose={() => (currentDialog = 'none')} />
 {:else if currentDialog === 'appEditorTheme'}
     <AppEditorTheme open={currentDialog === 'appEditorTheme'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appTranslateCyoa'}
+    <AppTranslateCyoa open={currentDialog === 'appTranslateCyoa'} onclose={() => (currentDialog = 'none')} />
+{:else if currentDialog === 'appCyoaDownloader'}
+    <AppCyoaDownloader open={currentDialog === 'appCyoaDownloader'} onclose={() => (currentDialog = 'none')} />
 {/if}
 <script lang="ts">
     import Button, { Label } from '@smui/button';
@@ -460,6 +482,8 @@
     import Textfield from '$lib/custom/textfield';
     import AppCustomCSS from './AppCustomCSS.svelte';
     import AppEditorTheme from './AppEditorTheme.svelte';
+    import AppTranslateCyoa from './Features/AppTranslateCyoa.svelte';
+    import AppCyoaDownloader from './Features/AppCyoaDownloader.svelte';
 	import { app, musicPlayer, bgmVariables, choiceMap, textFonts, autoSave, cyoaAbortController, snackbarVariables, useAltMenu, toggleAltMenu, cleanUnknownFieldsGlobally } from '$lib/store/store.svelte';
 	import { get } from 'svelte/store';
 
@@ -507,7 +531,7 @@
     let importField = $state('');
     let fontUrl = $state('');
     let fontName = $state('Times New Roman');
-    let currentDialog = $state<'none' | 'appCustomCss' | 'appEditorTheme'>('none');
+    let currentDialog = $state<'none' | 'appCustomCss' | 'appEditorTheme' | 'appTranslateCyoa' | 'appCyoaDownloader'>('none');
 
     let loremStyle = $derived(`font-family: '${fontName}'`);
     let dialogStyle = $derived.by(() => {

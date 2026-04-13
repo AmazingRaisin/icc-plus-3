@@ -1,0 +1,9 @@
+# ICC Remix Translation Worker Endpoints
+# - One endpoint per line
+# - Lines starting with # are ignored
+# - Endpoint can be either:
+#   1) worker root URL ("/translate" will be appended), or
+#   2) full "/translate" endpoint URL
+#
+# Current worker:
+https://icc-translate-worker1.e-lootly2.workers.dev/

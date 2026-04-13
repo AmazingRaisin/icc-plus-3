@@ -31,6 +31,9 @@
             <button bind:this={alignBtn} onclick={toggleAlignBox} use:tooltip={{text: 'Text Align', delay: 0}} class:tiptap-active={(isLeft || isCenter || isRight || isJustify) && !isRaw} class="rich-button" aria-label="link">
                 <i class="mdi mdi-format-pilcrow"></i>
             </button>
+            <button onclick={openOcrDialog} use:tooltip={{text: 'OCR Extract Text', delay: 0}} class="rich-button" aria-label="ocr">
+                <span class="rich-button__text">✎</span>
+            </button>
         </div>
         <button onclick={toggleRawHTML} use:tooltip={{text: 'HTML', delay: 0}} class:tiptap-active={isRaw} class="rich-button" aria-label="html">
             <i class="mdi mdi-code-tags"></i>
@@ -131,6 +134,11 @@
     <Textfield bind:value={data[dataProp]} class={isRaw ? '' : 'hidden'} label={label} variant="filled" />
 {/if}
 <div bind:this={element} class:hidden={isRaw} class:tiptap-wrapper--focused={isFocused} class="tiptap-wrapper" style={tiptapStyle}></div>
+<TextOcrDialog
+    open={ocrDialogOpen}
+    onclose={() => (ocrDialogOpen = false)}
+    on:apply={handleOcrApply}
+/>
 
 <script lang="ts">
     import Button, { Label } from '@smui/button';
@@ -146,6 +154,7 @@
     import type { Addon, Choice, Row } from './types';
     import { SanitizeExtensions, CustomParagraph, CustomImage, CustomHeading, CustomTextStyle, CustomBulletList, CustomOrderList, CustomListItem, CustomStrong, CustomItalic, CustomStrike, CustomUnderline, CustomCode, CustomDiv } from './SanitizeExtensions';
     import { rgbToHex } from './store.svelte';
+    import TextOcrDialog from './TextOcrDialog.svelte';
 
     type Params = {
         callback: () => void;
@@ -183,6 +192,7 @@
     let backgroundColor = $state('#FFFFFF');
     let isRaw = $state(false);
     let isFocused = $state(false);
+    let ocrDialogOpen = $state(false);
     let hasTextColor = $state(false);
     let hasBackgroundColor = $state(false);
     let fontSize = $state<string | null>(null);
@@ -689,5 +699,78 @@
             (editor.chain() as any).focus().customToggleTextAlign(str).run();
             openAlign = !openAlign;
         }
+    }
+
+    function openOcrDialog() {
+        ocrDialogOpen = true;
+    }
+
+    function escapeHtml(text: string): string {
+        return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function textToSafeHtml(text: string): string {
+        return escapeHtml(text).replace(/\n/g, '<br>');
+    }
+
+    function insertIntoActiveRawField(text: string): boolean {
+        const active = document.activeElement as HTMLTextAreaElement | HTMLInputElement | null;
+        if (!active) return false;
+        const tag = active.tagName.toLowerCase();
+        if (tag !== 'textarea' && tag !== 'input') return false;
+        if (typeof active.selectionStart !== 'number' || typeof active.selectionEnd !== 'number') return false;
+        const start = active.selectionStart;
+        const end = active.selectionEnd;
+        const current = String(data[dataProp] ?? '');
+        data[dataProp] = `${current.slice(0, start)}${text}${current.slice(end)}`;
+        const next = start + text.length;
+        requestAnimationFrame(() => {
+            active.selectionStart = next;
+            active.selectionEnd = next;
+        });
+        return true;
+    }
+
+    function applyOcrText(mode: 'append' | 'replace' | 'insert', incomingText: string) {
+        const normalized = String(incomingText ?? '').replace(/\r\n?/g, '\n').trim();
+        if (!normalized) return;
+
+        if (isRaw || !editor) {
+            const current = String(data[dataProp] ?? '');
+            if (mode === 'replace') {
+                data[dataProp] = normalized;
+            } else if (mode === 'insert') {
+                if (!insertIntoActiveRawField(normalized)) {
+                    data[dataProp] = current === '' ? normalized : `${current}\n${normalized}`;
+                }
+            } else {
+                data[dataProp] = current === '' ? normalized : `${current}\n${normalized}`;
+            }
+            ocrDialogOpen = false;
+            return;
+        }
+
+        const html = textToSafeHtml(normalized);
+        if (mode === 'replace') {
+            editor.commands.setContent(html);
+        } else if (mode === 'append') {
+            const endPos = editor.state.doc.content.size;
+            editor.chain().focus().setTextSelection(endPos).insertContent(html).run();
+        } else {
+            editor.chain().focus().insertContent(html).run();
+        }
+
+        const latest = convertBrToNewlines(editor.getHTML());
+        data[dataProp] = latest;
+        ocrDialogOpen = false;
+    }
+
+    function handleOcrApply(event: CustomEvent<{ mode: 'append' | 'replace' | 'insert'; text: string }>) {
+        applyOcrText(event.detail.mode, event.detail.text);
     }
 </script>

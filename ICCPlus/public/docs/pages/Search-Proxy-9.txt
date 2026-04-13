@@ -4,6 +4,8 @@ What is a CORS Proxy? It is in simple terms, a second 'website' where you have w
 
 This step by step is a tutorial on how to set up this proxy yourself. It is free and only requires you to create an account on Cloudflare. You can also create more than one of these proxies, as long as you create a new Cloudflare account for each.
 
+! If you are checking this for how to set up the translate worker yourself for the auto-translate feature, it is the same process, but instead of the 'cloudflare-cors-anywhere.zip' file, use this one: [Translate Proxy Zip File](../media/cors/cloudflare-translate-worker.zip) !
+
 ---
 
 First, download the zip file at this link : [CORS Proxy Zip File](../media/cors/cloudflare-cors-anywhere.zip) . This zip file is what will run the CORS proxy on CloudFlare. You can check the code yourself to see there is nothing sketchy going on inside it. It simply takes in traffic like a pipe, and redirects it to the website you are accessing.

@@ -5,6 +5,7 @@
       <div class="preview-container" style="max-width: {previewWidth}px; height: {previewHeight}px; border-radius: {radius}%;">
         <canvas bind:this={previewCanvas}
                 class="picture-preview {computedClasses}"
+                class:picture-preview-nearest={nearestNeighbor}
                 tabindex="0"
                 ondrag={(e) => { e.stopPropagation(); e.preventDefault(); }}
                 ondragover={(e) => { e.stopPropagation(); e.preventDefault(); }}
@@ -96,6 +97,7 @@
         toggleAspectRatio?: boolean;
         changeOnClick?: boolean;
         plain?: boolean;
+        nearestNeighbor?: boolean;
         zIndex?: number;
         alertOnError?: boolean;
         customStrings?: Record<string, any>;
@@ -129,6 +131,7 @@
         toggleAspectRatio = false,
         changeOnClick = true,
         plain = false,
+        nearestNeighbor = false,
         zIndex = 10000,
         alertOnError = true,
         customStrings = {},
@@ -210,6 +213,20 @@
             preloadImage(prefill, prefillOptions);
         }
     });
+
+    $effect(() => {
+        nearestNeighbor;
+        if (!imageObject) return;
+        const currentImage = imageObject;
+        const rafId = window.requestAnimationFrame(() => {
+            if (imageObject === currentImage) {
+                drawImage(currentImage);
+            }
+        });
+        return () => {
+            window.cancelAnimationFrame(rafId);
+        };
+    });
   
     // ======= Lifecycle =======
     onMount(async() => {
@@ -224,7 +241,11 @@
                 pixelRatio = Math.round(window.devicePixelRatio || 1);
                 if (previewCanvas.getContext) {
                 context = previewCanvas.getContext('2d');
-                if (context) context.scale(pixelRatio, pixelRatio);
+                if (context) {
+                    context.scale(pixelRatio, pixelRatio);
+                    context.imageSmoothingEnabled = !nearestNeighbor;
+                    context.imageSmoothingQuality = nearestNeighbor ? 'low' : 'high';
+                }
             }
         }
         if (accept !== 'image/*, image/avif') {
@@ -394,6 +415,8 @@
         if (context) {
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            context.imageSmoothingEnabled = !nearestNeighbor;
+            context.imageSmoothingQuality = nearestNeighbor ? 'low' : 'high';
             if (rotate && typeof image.style.imageOrientation === 'undefined') {
                 context.translate(offsetX * pixelRatio, offsetY * pixelRatio);
                 context.translate((scaledWidth / 2) * pixelRatio, (scaledHeight / 2) * pixelRatio);
@@ -565,3 +588,10 @@
         });
     }
 </script>
+
+<style>
+    .picture-preview-nearest {
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+    }
+</style>
