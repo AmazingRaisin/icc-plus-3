@@ -10,6 +10,11 @@
           "title": "About",
           "file": "About-1.txt"
         },
+		{
+          "id": "issues",
+          "title": "Common Issues",
+          "file": "Common-Issues-10.txt"
+        },
         {
           "id": "elements",
           "title": "What Are Elements?",

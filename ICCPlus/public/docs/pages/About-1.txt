@@ -8,6 +8,8 @@ Alongside these changes, I will also go over basic mechanics for new users who d
 
 If you have any questions that are not answered in these docs, suggestions, or bug reports, message me on Reddit. My username is 'hungrybularia'.
 
+For a quick start and showcase of what is possible in the editor, you can load this example project : [Example CYOA](https://github.com/AmazingRaisin/icc-remix-1/releases/download/examplejson/examplecyoa.json)
+
 ---
 
 # What Is ICC?

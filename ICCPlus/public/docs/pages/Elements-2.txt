@@ -1,6 +1,6 @@
 # What are Elements?
 
-Elements are the parts of your CYOA. There are 6 types of elements included in ICC Remix.
+Elements are the parts of your CYOA. There are 8 types of elements included in ICC Remix.
 
 1. Rows
 2. Choices
@@ -8,12 +8,16 @@ Elements are the parts of your CYOA. There are 6 types of elements included in I
 4. Freeforms
 5. Image Blocks
 6. Text Blocks
+7. Sprites
+8. Choice Freeform
 
 These elements are stored in the left sidebar in the editor. To place an element into the 'layout' area for your CYOA, you can simply drag the icon for the element type from the sidebar into the layout. This will place the element.
 
 Rows, Freeforms, Image Blocks, and Text Blocks can be placed anywhere in CYOAs. Placing one onto the top of another will place that new element above the old one. The same is done when you place an element on the bottom of another. That new element will be placed below the current one.
 
 Choices and Freeform Choices can be placed on top of rows to add the choices to the row. The new choice will always take the last place in the current choice ordering for that row.
+
+Sprites can be placed anywhere, but placing one activates 'Sprite Edit Mode', which locks interaction with content behind the sprite layer. Sprite edit mode can be disabled by using the 3-lines icon button in the top left side bar.
 
 ---
 
@@ -39,13 +43,17 @@ Choices are what players will select when they play your game. They can have a n
 
 # Freeform Choices
 
-Freeform choices are choices, but rather than having a single background image or color, you can arrange a set of images in the background instead. Think of it almost like a collage book.
+Freeform choices are choices, but rather than having a single background image or color, you can arrange a set of images in the background instead. Think of it almost like a collage book. These are a bit janky due to how choices auto-shrink due to screen width size changes, so expect some weird styling / tweaking.
 
 ---
 
 # Freeforms
 
-Freeforms are similar to freeform choices, but they cannot be selected. They take up the max width of the area they are placed at, and keep their aspect ratio as the site shrinks. This ensures any images arranged inside them stay in the same positions and aspect ratio as well.
+Freeforms are similar to freeform choices, but they cannot be selected. They take up the max width of the area they are placed at, and keep their aspect ratio as the site shrinks. This ensures any images arranged inside them stay in the same positions and aspect ratio as well. 
+
+You can have multiple layouts for a single freeform based on screen width. This allows you to adapt the freeform to various screen widths, for example, mobile vs desktop screens.
+
+Compared to 'Freeform Choices', these are less janky and work decently enough.
 
 ---
 
@@ -59,3 +67,19 @@ Image blocks and text blocks are convience elements.
 They cannot hold choices like rows can.
 
 Although this same effect could be accomplished using rows, and altering their styles, these elements were added so that is was not necessary to do so.
+
+---
+
+# Sprites
+
+Sprites are images you can place anywhere on the screen in your CYOA. They follow the 'camera', so as you scroll, they will follow.
+
+---
+
+# Choice Freeform
+
+Choice freeforms or also known as Choice Freeform Rows act similar to Freeform elements. The difference is, instead of moving around images, you can move around and scale choices.
+
+They hold choices as rows do, but the choices are only visible if you place them inside the 'Canvas'.
+
+You can have multiple canvases/layouts based on screen width. This way, you could have a layout for the Choice Freeform when using a mobile device vs using a desktop device.

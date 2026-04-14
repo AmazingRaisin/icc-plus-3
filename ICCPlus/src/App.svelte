@@ -71,7 +71,7 @@
     const menuComponentButtons = [
         { component: 'appCyoaCreator', text: 'Open Cyoa Creator (Alt + 1)'},
         { component: 'appCyoaViewer', text: 'Open Cyoa Viewer (Alt + 2)'},
-        { component: 'appInformation', text: 'Documentation (Alt + 3)'}
+        { component: 'appInformation', text: 'Documentation / Help (Alt + 3)'}
     ];
 
     function autoModeWatcher() {

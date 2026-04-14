@@ -1,0 +1,106 @@
+# Common Issues You May Come Across:
+
+---
+
+## Help! I can't click on anything!
+
+You may have 'Sprite Mode: Edit' on. 'Sprite Mode: Edit' disables the ability to click on CYOA content in the layout so that you don't accidently click on something when dragging and editing sprites.
+
+You can turn it off here:
+
+![Sprites Edit Mode](../media/commoni/ci1.png)
+
+---
+
+## Help! I imported an old CYOA into ICC Remix and now some features are still running but the options to modify them are gone!
+
+A lot of choice functions and other features were removed due to the ability to replicate most using new ICC Remix features (such as expressions, variables, etc). These were removed to reduce clutter in menus such as the choice functions menu. If one of these functions was in your old CYOA, you will have to 'Clean' the choice where the old feature is at. This 'clean' function strips the choice of all old and unknown features.
+
+You can do this in one of 3 ways: 
+
+1. Clean an individual choice:
+
+![Clean Choice](../media/commoni/ci2.png)
+
+2. Clean all choices in a row:
+
+![Clean Row](../media/commoni/ci3.png)
+
+3. Clean all rows and choices in the entire project:
+
+![Clean Project](../media/commoni/ci4.png)
+
+---
+
+## Help! This annoying resize popup keeps appearing when I import a image!
+
+This can be disabled in the global settings menu here:
+
+![Resize Popup](../media/commoni/ci5.png)
+
+---
+
+## Help! There is a slight delay when I swap an image in my CYOA!
+
+This may happen due to the 'Smooth Image Swap' feature. This was implemented by default to reduce the 'jumpiness'/glitchyness whenever a image is swapped for another. You can turn it off for your CYOAs by going to 'Global Settings'->'Advanced'->'Enable Smooth Image Swap':
+
+![Image Swap Delay](../media/commoni/ci6.png)
+
+---
+
+## Help! There is a weird 1-2 pixel seam/gap between some addons whenever I select some and not others!
+
+This is a side-effect of the new way choices and addons render. Choices and addons render on 3 layers. Each layer is a copy, but with a different filter applied (selected, non-selected, requirements un-fulfilled). When a choice or addon is selected, the area for that choice is swapped to that correct filter by cutting out a box in the correct layer, and making it visible.
+
+Usually this works well, but occasionally, due to browser scaling/rounding, your browser may add a small seam between these swapped boxes. To get around this, there are new options in the 'Filter Design' styling menus called 'Height Add' for each filter type.
+
+Basically what they do is add pixels to the top and bottom of each of these swapped boxes, closing the gap that may appear. For example, here is myself setting the selected filter to add +1 pixel to the bottom of the filter box.
+
+![Seam Fix](../media/commoni/ci7.png)
+
+These are off by default because the gaps only rarely occur, and they may not occur for every addon or choice, so you may only need to change this for one or two choices occasionally.
+
+---
+
+## Help! The editor is super laggy!
+
+This is likely due to showing a lot of rows/choices all at once. This is increased based on how many images are showing at the same time. To alleviate this problem, you can enable 'Viewer Mode'. Viewer mode will render the CYOA in the editor as if you were playing it, causing rows with missing requirements to become hidden until those requirements are fulfilled. It is enabled here:
+
+![Viewer Mode](../media/commoni/ci8.png)
+
+You can also enable viewer mode by default here:
+
+![Def Viewer Mode](../media/commoni/ci9.png)
+
+This way you don't open the editor and have to switch back to viewer mode over and over.
+
+---
+
+## Help! My CYOA is super laggy for some reason!
+
+There may be multiple causes for this, but usually it is due to using a lot of performance heavy content. Here are a few things to look out for:
+
+- Using tons of expressions at once in styling areas.
+- Having many timed variable modifications go off all at once.
+- Having a large combination of filters, vignettes, and text styling.
+- Using overly complex CSS for gradients and text shadows.
+- Using many sprites without hiding them.
+- Not compressing your CYOA images + background image.
+
+All of the above can be costly, so use them wisely. If using a lot of the above, consider re-structuring your CYOA in a more intelligent way that hides more choices so that many choices are not visible all at once.
+
+---
+
+## Help! My variable isn't working for some reason for an option!
+
+If the option you are using the expression in is some type of checkbox, integers will not work on their own. You will need to write out a condition to satisfy. For example: `{/int_var1/} == 0`.
+
+---
+
+## Help! The image search in the editor is super slow!
+
+Check our the proxy page here in the documentation. By default, we use public proxies to allow image viewing and downloading from other sites. The reason for this is because browsers don't like accessing content from another site from your current site. This is for security. We use a proxy so that we don't access content from the other site, but have a proxy access it, then send it back to us.
+
+These proxies are quite slow though since many people use them at once. Therefore, it is best to make and use your own proxy, which this documentation has an easy step-by-step guide on how to do.
+
+
