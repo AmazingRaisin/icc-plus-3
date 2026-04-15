@@ -48,6 +48,51 @@
                 </div>
                 <div class="col-md-6 col-12 d-flex align-items-center">
                     <FormField>
+                        <Switch bind:checked={() => currentPoint.pointChoiceTextDynamicSizeIsOn ?? false, (e) => currentPoint.pointChoiceTextDynamicSizeIsOn = e} color="secondary" class="switch-scale" />
+                        {#snippet label()}
+                            Dynamic Text Sizing
+                        {/snippet}
+                    </FormField>
+                </div>
+                {#if currentPoint.pointChoiceTextDynamicSizeIsOn}
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointChoiceTextDynamicMinScale ?? 0.6, (e) => currentPoint.pointChoiceTextDynamicMinScale = normalizeNonNegative(e, 0.6)}
+                            label="Dynamic Min Scale"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointChoiceTextDynamicMaxScale ?? 1.5, (e) => currentPoint.pointChoiceTextDynamicMaxScale = normalizeNonNegative(e, 1.5)}
+                            label="Dynamic Max Scale"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointChoiceTextDynamicScaleFactor ?? 1, (e) => currentPoint.pointChoiceTextDynamicScaleFactor = normalizeNonNegative(e, 1)}
+                            label="Dynamic Scale Factor"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12 d-flex align-items-center">
+                        <FormField>
+                            <Switch bind:checked={() => currentPoint.pointChoiceTextDynamicReverseIsOn ?? false, (e) => currentPoint.pointChoiceTextDynamicReverseIsOn = e} color="secondary" class="switch-scale" />
+                            {#snippet label()}
+                                Reverse Scaling
+                            {/snippet}
+                        </FormField>
+                    </div>
+                {/if}
+                <div class="col-md-6 col-12 d-flex align-items-center">
+                    <FormField>
                         <Switch bind:checked={() => currentPoint.pointChoiceTextOutlineIsOn ?? false, (e) => currentPoint.pointChoiceTextOutlineIsOn = e} onSMUISwitchChange={toggleChoiceOutline} color="secondary" class="switch-scale" />
                         {#snippet label()}
                             Outline
@@ -168,6 +213,51 @@
                         variant="filled"
                     />
                 </div>
+                <div class="col-md-6 col-12 d-flex align-items-center">
+                    <FormField>
+                        <Switch bind:checked={() => currentPoint.pointPrivateTextDynamicSizeIsOn ?? false, (e) => currentPoint.pointPrivateTextDynamicSizeIsOn = e} color="secondary" class="switch-scale" />
+                        {#snippet label()}
+                            Dynamic Text Sizing
+                        {/snippet}
+                    </FormField>
+                </div>
+                {#if currentPoint.pointPrivateTextDynamicSizeIsOn}
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointPrivateTextDynamicMinScale ?? 0.6, (e) => currentPoint.pointPrivateTextDynamicMinScale = normalizeNonNegative(e, 0.6)}
+                            label="Dynamic Min Scale"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointPrivateTextDynamicMaxScale ?? 1.5, (e) => currentPoint.pointPrivateTextDynamicMaxScale = normalizeNonNegative(e, 1.5)}
+                            label="Dynamic Max Scale"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12">
+                        <Textfield
+                            bind:value={() => currentPoint.pointPrivateTextDynamicScaleFactor ?? 1, (e) => currentPoint.pointPrivateTextDynamicScaleFactor = normalizeNonNegative(e, 1)}
+                            label="Dynamic Scale Factor"
+                            type="number"
+                            input$min={0}
+                            variant="filled"
+                        />
+                    </div>
+                    <div class="col-md-6 col-12 d-flex align-items-center">
+                        <FormField>
+                            <Switch bind:checked={() => currentPoint.pointPrivateTextDynamicReverseIsOn ?? false, (e) => currentPoint.pointPrivateTextDynamicReverseIsOn = e} color="secondary" class="switch-scale" />
+                            {#snippet label()}
+                                Reverse Scaling
+                            {/snippet}
+                        </FormField>
+                    </div>
+                {/if}
                 <div class="col-md-6 col-12 d-flex align-items-center">
                     <FormField>
                         <Switch bind:checked={() => currentPoint.pointPrivateTextOutlineIsOn ?? false, (e) => currentPoint.pointPrivateTextOutlineIsOn = e} onSMUISwitchChange={togglePrivateOutline} color="secondary" class="switch-scale" />

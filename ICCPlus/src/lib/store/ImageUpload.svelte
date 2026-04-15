@@ -7890,17 +7890,9 @@ Anyways, that is all. Now that you have read everything, click the close button.
     async function getBackgroundRemovalOrtRuntime() {
         if (!backgroundRemovalOrtRuntimePromise) {
             backgroundRemovalOrtRuntimePromise = (async () => {
-                const [ortModule, wasmUrlModule] = await Promise.all([
-                    import('onnxruntime-web'),
-                    import('onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url')
-                ]);
+                const ortModule = await import('onnxruntime-web');
                 const ort = (ortModule as any)?.default ?? ortModule;
-                const importedWasmUrl = typeof (wasmUrlModule as any)?.default === 'string'
-                    ? String((wasmUrlModule as any).default)
-                    : '';
-                const workerWasmUrl = isFileProtocol()
-                    ? resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm')
-                    : importedWasmUrl;
+                const workerWasmUrl = resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');
                 const resolvedWasmUrl = (() => {
                     if (typeof workerWasmUrl !== 'string' || !workerWasmUrl.trim()) {
                         return resolveLocalAssetUrl('ort-wasm-simd-threaded.jsep.wasm');

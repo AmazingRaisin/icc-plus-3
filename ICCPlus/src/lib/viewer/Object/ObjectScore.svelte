@@ -33,7 +33,7 @@
 
 <script lang="ts">
     import DOMPurify from 'dompurify';
-    import { checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, variableMap, choiceMap, calcStackDiscount, evaluateExpression, getExpressionProxy, replaceText, buildTextAdvancedStyles, buildColorOrGradientTextCss, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from '$lib/store/store.svelte';
+    import { checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, variableMap, choiceMap, calcStackDiscount, evaluateExpression, getExpressionProxy, replaceText, buildTextAdvancedStyles, buildColorOrGradientTextCss, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, winWidth, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import type { Addon, Choice, Row, Score, PointType } from '$lib/store/types';
 
     let { score: scoreRaw, row: rowRaw, choice: choiceRaw, addon: addonRaw }: { score: Score; row?: Row; choice: Choice; addon?: Addon; } = $props();
@@ -285,15 +285,17 @@
         }
         return shouldUseDualLayerText(textStyle, 'scoreText');
     });
+    let scoreTextScale = $derived(resolveDynamicTextScale(textStyle, 'scoreText', ($winWidth && $winWidth > 0) ? $winWidth : 1280));
+    let pointChoiceTextScale = $derived(resolveDynamicTextScale(pointType as any, 'pointChoiceText', ($winWidth && $winWidth > 0) ? $winWidth : 1280));
     let scoreText = $derived.by(() => {
         let style: string[] = [];
 
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
+        style.push(`font-family: '${textStyle.scoreText}'; font-size: calc(${textStyle.scoreTextSize}% * ${scoreTextScale}); text-align: ${textStyle.scoreTextAlign}; --icc-text-scale: ${scoreTextScale};`);
         if (pointChoiceTextStyleSource) {
             style.push(...buildTextAdvancedStyles(pointChoiceTextStyleSource, 'pointChoiceText', { forDualLayer: true }));
             style.push(buildColorOrGradientTextCss(pointChoiceTextStyleSource.pointChoiceTextColor));
             const size = Number(pointType?.pointChoiceTextSize);
-            if (Number.isFinite(size) && size > 0) style.push(`font-size: ${size}%;`);
+            if (Number.isFinite(size) && size > 0) style.push(`font-size: calc(${size}% * ${pointChoiceTextScale}); --icc-text-scale: ${pointChoiceTextScale};`);
             return style.join(' ');
         }
 
@@ -319,11 +321,11 @@
     let scoreTextOutline = $derived.by(() => {
         if (!scoreTextDualLayer) return '';
         let style: string[] = [];
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
+        style.push(`font-family: '${textStyle.scoreText}'; font-size: calc(${textStyle.scoreTextSize}% * ${scoreTextScale}); text-align: ${textStyle.scoreTextAlign}; --icc-text-scale: ${scoreTextScale};`);
         if (pointChoiceTextStyleSource) {
             style.push(...buildTextAdvancedOutlineStyles(pointChoiceTextStyleSource, 'pointChoiceText'));
             const size = Number(pointType?.pointChoiceTextSize);
-            if (Number.isFinite(size) && size > 0) style.push(`font-size: ${size}%;`);
+            if (Number.isFinite(size) && size > 0) style.push(`font-size: calc(${size}% * ${pointChoiceTextScale}); --icc-text-scale: ${pointChoiceTextScale};`);
             return style.join(' ');
         }
         style.push(...buildTextAdvancedOutlineStyles(textStyle, 'scoreText'));

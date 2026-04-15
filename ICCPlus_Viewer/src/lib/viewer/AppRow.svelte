@@ -358,7 +358,7 @@
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
-    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, getScopedVariable, hexToRgba, toBackgroundFillCss, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkAllScriptRequirements, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getImageSamplingNearestForField } from '$lib/store/store.svelte';
+    import { app as appRaw, getStyling, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, activatedMap, getScopedVariable, hexToRgba, toBackgroundFillCss, groupMap, snackbarVariables, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, isElementVisible, checkAllScriptRequirements, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import type { Choice, ChoiceOptions, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { SvelteMap } from 'svelte/reactivity';
@@ -993,9 +993,13 @@
     let rowHeaderForegroundLayer = $derived.by(() => rowHeaderForegroundStyles.layer);
     let rowHeaderForegroundOverlay = $derived.by(() => rowHeaderForegroundStyles.overlay);
 
+    let rowTitleScale = $derived(resolveDynamicTextScale(textStyle, 'rowTitle', windowWidth));
+    let rowTextScale = $derived(resolveDynamicTextScale(textStyle, 'rowText', windowWidth));
+    let rowButtonTextScale = $derived(resolveDynamicTextScale(textStyle, 'rowButtonText', windowWidth));
+
     let rowTitle = $derived.by(() => {
         const styles = [
-            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: ${hexToRgba(textStyle.rowTitleColor)}`
+            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: calc(${textStyle.rowTitleTextSize}% * ${rowTitleScale}); text-align: ${textStyle.rowTitleAlign}; color: ${hexToRgba(textStyle.rowTitleColor)}; --icc-text-scale: ${rowTitleScale}`
         ];
         styles.push(...buildTextAdvancedStyles(textStyle, 'rowTitle', { forDualLayer: true }));
         if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
@@ -1007,7 +1011,7 @@
     let rowTitleOutline = $derived.by(() => {
         if (!rowTitleDualLayer) return '';
         const styles = [
-            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: ${textStyle.rowTitleTextSize}%; text-align: ${textStyle.rowTitleAlign}; color: transparent;`
+            `white-space: pre-line; font-family: '${textStyle.rowTitle}'; font-size: calc(${textStyle.rowTitleTextSize}% * ${rowTitleScale}); text-align: ${textStyle.rowTitleAlign}; color: transparent; --icc-text-scale: ${rowTitleScale};`
         ];
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'rowTitle'));
         if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
@@ -1018,7 +1022,7 @@
 
     let rowText = $derived.by(() => {
         const styles = [
-            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: ${hexToRgba(textStyle.rowTextColor)}; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%`
+            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: calc(${textStyle.rowTextTextSize}% * ${rowTextScale}); text-align: ${textStyle.rowTextAlign}; color: ${hexToRgba(textStyle.rowTextColor)}; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%; --icc-text-scale: ${rowTextScale}`
         ];
         styles.push(...buildTextAdvancedStyles(textStyle, 'rowText', { forDualLayer: true }));
         if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
@@ -1030,7 +1034,7 @@
     let rowTextOutline = $derived.by(() => {
         if (!rowTextDualLayer) return '';
         const styles = [
-            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: ${textStyle.rowTextTextSize}%; text-align: ${textStyle.rowTextAlign}; color: transparent; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%`
+            `white-space: pre-wrap; font-family: '${textStyle.rowText}'; font-size: calc(${textStyle.rowTextTextSize}% * ${rowTextScale}); text-align: ${textStyle.rowTextAlign}; color: transparent; padding: ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}% ${rowStyle.rowTextPaddingX}px ${rowStyle.rowTextPaddingY}%; --icc-text-scale: ${rowTextScale}`
         ];
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'rowText'));
         if (isColoredVignetteEnabled(backgroundStyle, 'rowBg')) {
@@ -1184,10 +1188,8 @@
             && /^(linear-gradient|repeating-linear-gradient|radial-gradient|repeating-radial-gradient|conic-gradient|repeating-conic-gradient)\s*\(/.test(buttonTextColor.trim().toLowerCase())
         );
 
-        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'};`);
-        if (buttonTextSize !== 100) {
-            styles.push(`font-size: ${buttonTextSize}%;`);
-        }
+        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'}; --icc-text-scale: ${rowButtonTextScale};`);
+        styles.push(`font-size: calc(${buttonTextSize}% * ${rowButtonTextScale});`);
         if (buttonTextColorIsOn && !isGradientCssString) {
             styles.push(`color: ${hexToRgba(buttonTextColor)};`);
         }
@@ -1208,10 +1210,8 @@
         const buttonTextColor = textStyle.rowButtonTextColor ?? rowStyle.rowButtonTextColor ?? '#FFFFFF';
         const buttonTextSource = { ...rowStyle, ...textStyle, rowButtonTextColor: buttonTextColor };
         const buttonTextSize = textStyle.rowButtonTextSize ?? rowStyle.rowButtonTextSize ?? 100;
-        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'}; color: transparent;`);
-        if (buttonTextSize !== 100) {
-            styles.push(`font-size: ${buttonTextSize}%;`);
-        }
+        styles.push(`white-space: pre-line; display: block; width: 100%; font-family: '${textStyle.rowButtonText ?? 'Times New Roman'}'; text-align: ${textStyle.rowButtonTextAlign ?? 'center'}; color: transparent; --icc-text-scale: ${rowButtonTextScale};`);
+        styles.push(`font-size: calc(${buttonTextSize}% * ${rowButtonTextScale});`);
         styles.push(...buildTextAdvancedOutlineStyles(buttonTextSource, 'rowButtonText'));
         return styles.join(' ');
     });

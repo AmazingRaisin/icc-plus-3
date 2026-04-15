@@ -157,6 +157,9 @@
                         <button class="delete-handle" aria-label="Remove canvas choice" onclick={(e) => { e.stopPropagation(); removePlacement(placement.id); }}>
                             <span class="mdi mdi-close"></span>
                         </button>
+                        {#if resizePlacementId === placement.id}
+                            <div class="resize-size-label" aria-hidden="true">{getPlacementResizeLabel(placement)}</div>
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -898,6 +901,13 @@
         return `left: ${placement.x}${leftUnit}; top: ${placement.y}${topUnit}; width: ${width}${widthUnit}; height: ${height}${heightUnit}; z-index: ${placement.zIndex ?? i}; position: absolute; overflow: visible;`;
     }
 
+    function getPlacementResizeLabel(placement: FreeFormChoicePlacement) {
+        const pixelRect = getPlacementPixelRect(placement);
+        const width = Math.max(0, Math.round(pixelRect.width));
+        const height = Math.max(0, Math.round(pixelRect.height));
+        return `${width} x ${height}`;
+    }
+
     function getEditorPreviewScaleStyle(placement: FreeFormChoicePlacement) {
         const scale = getPlacementScale(placement);
         const invScalePct = scale > 0 ? (100 / scale) : 100;
@@ -1121,7 +1131,7 @@
     }
 
     let dragPlacementId: string | null = null;
-    let resizePlacementId: string | null = null;
+    let resizePlacementId = $state<string | null>(null);
     let startX = 0;
     let startY = 0;
     let startPosX = 0;
@@ -1438,6 +1448,23 @@
         line-height: 1;
         padding: 0;
         z-index: 3;
+    }
+    .resize-size-label {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 12;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        padding: 2px 6px;
+        border-radius: 8px;
+        white-space: nowrap;
+        color: #fff;
+        background: rgba(20, 20, 20, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.26);
     }
     .freeform-controls {
         display: flex;

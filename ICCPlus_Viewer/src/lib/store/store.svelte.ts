@@ -285,7 +285,15 @@ export const textStyling = {
     rowButtonTextShadowY: 0,
     rowButtonTextShadowBlur: 0,
     rowButtonTextShadowUseCssIsOn: false,
-    rowButtonTextShadowCss: ''
+    rowButtonTextShadowCss: '',
+    rowTitleDynamicSizeIsOn: false,
+    rowTextDynamicSizeIsOn: false,
+    objectTitleDynamicSizeIsOn: false,
+    objectTextDynamicSizeIsOn: false,
+    addonTitleDynamicSizeIsOn: false,
+    addonTextDynamicSizeIsOn: false,
+    scoreTextDynamicSizeIsOn: false,
+    rowButtonTextDynamicSizeIsOn: false
 }
 export const objectImageStyling = {
     objectImgBorderStyle: 'solid',
@@ -615,6 +623,7 @@ export const objectStyling = {
     customChoicePagePrevText: false,
     choicePagePrevText: 'Times New Roman',
     choicePagePrevTextSize: 100,
+    choicePagePrevTextDynamicSizeIsOn: false,
     choicePagePrevTextAlign: 'center',
     choicePagePrevTextColor: '#FFFFFFFF',
     choicePagePrevUnavailableTextColor: '#FFFFFFFF',
@@ -632,6 +641,7 @@ export const objectStyling = {
     customChoicePageNextText: false,
     choicePageNextText: 'Times New Roman',
     choicePageNextTextSize: 100,
+    choicePageNextTextDynamicSizeIsOn: false,
     choicePageNextTextAlign: 'center',
     choicePageNextTextColor: '#FFFFFFFF',
     choicePageNextUnavailableTextColor: '#FFFFFFFF',
@@ -649,6 +659,7 @@ export const objectStyling = {
     customChoicePageNumberText: false,
     choicePageNumberText: 'Times New Roman',
     choicePageNumberTextSize: 100,
+    choicePageNumberTextDynamicSizeIsOn: false,
     choicePageNumberTextAlign: 'center',
     choicePageNumberTextColor: '#FFFFFFFF',
     choicePageNumberTextAdvancedStylingIsOn: false,
@@ -824,8 +835,10 @@ export const multiChoiceStyling = {
     customMultiTextFont: false,
     multiChoiceCounterPosition: 0,
     multiChoiceCounterSize: 170,
+    multiChoiceCounterDynamicSizeIsOn: false,
     multiChoiceTextFont: 'Times New Roman',
-    multiChoiceTextSize: 100
+    multiChoiceTextSize: 100,
+    multiChoiceTextDynamicSizeIsOn: false
 }
 export const pointBarStyling = {
     barTextPadding: 17,
@@ -856,6 +869,7 @@ export const pointBarStyling = {
     barPadding: 0,
     barMargin: 0,
     barTextSize: 15,
+    barTextDynamicSizeIsOn: false,
     barTextColor: '#000000',
     barPointPos: '#FF0000FF',
     barPointNeg: '#FF0000FF',
@@ -1030,6 +1044,7 @@ export const app = $state<App>({
     customFonts: [],
     compressImageAuto: false,
     showResizePopupOnLargeImport: true,
+    nearestSamplingDefaultOnImport: false,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
@@ -1096,7 +1111,7 @@ export const app = $state<App>({
     exportSiteShowSideMenuButton: true,
     exportSiteHideScoresUpdated: true,
     enableSmoothImageSwap: true,
-    disableFastMobilePressDetectionMode: false,
+    disableFastMobilePressDetectionMode: true,
     globalSprites: [],
     musicSettings: {
         tracks: [],
@@ -1180,6 +1195,7 @@ export const defaultApp: App = {
     customFonts: [],
     compressImageAuto: false,
     showResizePopupOnLargeImport: true,
+    nearestSamplingDefaultOnImport: false,
     useTextEditor: true,
     useToolbarBtn: false,
     useChoiceEditBtn: true,
@@ -1246,7 +1262,7 @@ export const defaultApp: App = {
     exportSiteShowSideMenuButton: true,
     exportSiteHideScoresUpdated: true,
     enableSmoothImageSwap: true,
-    disableFastMobilePressDetectionMode: false,
+    disableFastMobilePressDetectionMode: true,
     globalSprites: [],
     musicSettings: {
         tracks: [],
@@ -1690,6 +1706,30 @@ export function buildTextAdvancedStyles(styleSource: any, prefix: string, option
     }
 
     return styles;
+}
+
+export function resolveDynamicTextScale(styleSource: any, prefix: string, viewportWidth: number): number {
+    if (!styleSource || typeof styleSource !== 'object') return 1;
+    if (!normalizeOptionBool(styleSource[`${prefix}DynamicSizeIsOn`], false)) return 1;
+    const width = Number(viewportWidth);
+    if (!Number.isFinite(width) || width <= 0) return 1;
+
+    const defaultMin = 0.6;
+    const defaultMax = 1.5;
+    const minRaw = Number(styleSource[`${prefix}DynamicMinScale`]);
+    const maxRaw = Number(styleSource[`${prefix}DynamicMaxScale`]);
+    const minScale = Number.isFinite(minRaw) && minRaw > 0 ? minRaw : defaultMin;
+    const maxScaleCandidate = Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : defaultMax;
+    const maxScale = Math.max(minScale, maxScaleCandidate);
+    const scaleFactorRaw = Number(styleSource[`${prefix}DynamicScaleFactor`]);
+    const scaleFactor = Number.isFinite(scaleFactorRaw) && scaleFactorRaw >= 0 ? scaleFactorRaw : 1;
+    const reverse = normalizeOptionBool(styleSource[`${prefix}DynamicReverseIsOn`], false);
+
+    // Center dynamic sizing around desktop-ish widths while preserving configured limits.
+    const normalized = width / 1280;
+    const delta = reverse ? (1 - normalized) : (normalized - 1);
+    const adjusted = 1 + (delta * scaleFactor);
+    return Math.max(minScale, Math.min(maxScale, adjusted));
 }
 export const activatedMap = $state<SvelteMap<string, ActivatedMap>>(new SvelteMap);
 export const tmpActivatedMap = $state<SvelteMap<string, ActivatedMap>>(new SvelteMap);
@@ -6107,6 +6147,72 @@ export function deleteDiscount(score: Score) {
     delete score.hideDisValue;
     delete score.hideDisIcon;
 }
+
+const legacyUnmigratedChoiceKeys = [
+    'discountOther', 'discountLowLimitIsOn', 'discountLowLimit', 'discountShow', 'replaceScoreText', 'hideScoreValue', 'hideScoreIcon', 'discountBeforeText', 'discountAfterText',
+    'isDisChoices', 'discountRows', 'discountChoices', 'discountGroups', 'discountPointTypes', 'discountOperator', 'discountValue', 'stackableDiscount', 'useDiscountCount', 'discountCount',
+    'numDiscountChoices', 'appliedDisChoices',
+    'changeWidth', 'changeWidthList', 'changeToThisWidth', 'defaultWidth', 'widthStack'
+] as const;
+
+function cleanLegacyChoiceFields(choiceLike: any): number {
+    if (!choiceLike || typeof choiceLike !== 'object') return 0;
+    let removed = removeObjectKeys(choiceLike, legacyUnmigratedChoiceKeys);
+    if (choiceLike.varExpressions && typeof choiceLike.varExpressions === 'object') {
+        removed += removeObjectKeys(choiceLike.varExpressions, legacyUnmigratedChoiceKeys);
+    }
+    if (choiceLike.styling && typeof choiceLike.styling === 'object') {
+        removed += cleanupLegacyObjectGradientFields(choiceLike.styling);
+    }
+    return removed;
+}
+
+function cleanLegacyRowFields(rowLike: any): number {
+    if (!rowLike || typeof rowLike !== 'object') return 0;
+    let removed = 0;
+    if (rowLike.styling && typeof rowLike.styling === 'object') {
+        removed += cleanupLegacyObjectGradientFields(rowLike.styling);
+    }
+    return removed;
+}
+
+export function cleanUnknownChoiceFields(choice: Choice): number {
+    return cleanLegacyChoiceFields(choice);
+}
+
+export function cleanUnknownRowFields(row: Row): number {
+    return cleanLegacyRowFields(row);
+}
+
+export function cleanUnknownChoicesInRow(row: Row): number {
+    if (!row || !Array.isArray(row.objects)) return 0;
+    let removed = 0;
+    for (let i = 0; i < row.objects.length; i++) {
+        removed += cleanLegacyChoiceFields(row.objects[i]);
+    }
+    return removed;
+}
+
+export function cleanUnknownFieldsGlobally(): number {
+    let removed = 0;
+    const cleanRows = (rows: Row[] | undefined) => {
+        if (!Array.isArray(rows)) return;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            removed += cleanLegacyRowFields(row);
+            if (!row || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j++) {
+                removed += cleanLegacyChoiceFields(row.objects[j]);
+            }
+        }
+    };
+    cleanRows(app.rows);
+    cleanRows(app.backpack);
+    if (app.styling && typeof app.styling === 'object') {
+        removed += cleanupLegacyObjectGradientFields(app.styling);
+    }
+    return removed;
+}
 export function deselectDiscount(localChoice: Choice | SelectableAddon, targetChoice: Choice | SelectableAddon) {
     for (let m = 0; m < targetChoice.scores.length; m++) {
         const score = targetChoice.scores[m];
@@ -6848,10 +6954,10 @@ function checkAddons(localChoice: Choice, localRow: Row, options: ChoiceOptions)
         for (let i = 0; i < sAddons.length; i++) {
             const addon = sAddons[i] as SelectableAddon;
             if (addon.isActive) {
-                if (addon.selectOnce) return false;
+                if (choiceIsSelectOnce(addon)) return false;
                 
-                if (addon.isSelectableMultiple && addon.isMultipleUseVariable) {
-                    const pNum = addon.multipleUseVariable;
+                if (choiceIsSelectableMultiple(addon) && addon.isMultipleUseVariable) {
+                    const pNum = choiceMultipleUseValue(addon);
                     for (let i = 0; i < Math.abs(pNum); i++) {
                         if (pNum > 0) {
                             selectedOneLess(addon, localRow, options);
@@ -7605,6 +7711,52 @@ export function cleanActivated() {
     activateTempChoices({linkedObjects: []});
 }
 
+function resolveEntityBooleanField(entity: any, field: string, fallback = false): boolean {
+    const resolved = resolveField(entity, field, fallback, entity);
+    if (typeof resolved === 'boolean') return resolved;
+    if (typeof resolved === 'number') return resolved !== 0;
+    if (typeof resolved === 'string') {
+        const normalized = resolved.trim().toLowerCase();
+        if (!normalized) return false;
+        return !['0', 'false', 'off', 'no', 'null', 'undefined'].includes(normalized);
+    }
+    return !!resolved;
+}
+
+function resolveEntityNumberField(entity: any, field: string, fallback = 0): number {
+    const resolved = resolveField(entity, field, fallback, entity);
+    const numeric = Number(resolved);
+    return Number.isFinite(numeric) ? numeric : fallback;
+}
+
+function rowAllowedChoices(localRow: Row): number {
+    return resolveEntityNumberField(localRow as any, 'allowedChoices', Number(localRow.allowedChoices ?? -1));
+}
+
+function rowCurrentChoices(localRow: Row): number {
+    return resolveEntityNumberField(localRow as any, 'currentChoices', Number(localRow.currentChoices ?? 0));
+}
+
+function rowIsInfoRow(localRow: Row): boolean {
+    return resolveEntityBooleanField(localRow as any, 'isInfoRow', !!localRow.isInfoRow);
+}
+
+function choiceIsNotSelectable(localChoice: Choice | SelectableAddon): boolean {
+    return resolveEntityBooleanField(localChoice as any, 'isNotSelectable', !!localChoice.isNotSelectable);
+}
+
+function choiceIsSelectOnce(localChoice: Choice | SelectableAddon): boolean {
+    return resolveEntityBooleanField(localChoice as any, 'selectOnce', !!localChoice.selectOnce);
+}
+
+function choiceIsSelectableMultiple(localChoice: Choice | SelectableAddon): boolean {
+    return resolveEntityBooleanField(localChoice as any, 'isSelectableMultiple', !!localChoice.isSelectableMultiple);
+}
+
+function choiceMultipleUseValue(localChoice: Choice | SelectableAddon): number {
+    return resolveEntityNumberField(localChoice as any, 'multipleUseVariable', Number(localChoice.multipleUseVariable ?? 0));
+}
+
 function activateObject(localChoice: Choice | SelectableAddon, localRow: Row, isManually: boolean = false, options: ChoiceOptions = {linkedObjects: []}) {
     let origRow = localRow;
     if (localRow.isResultRow || localRow.isGroupRow) {
@@ -7613,9 +7765,9 @@ function activateObject(localChoice: Choice | SelectableAddon, localRow: Row, is
             origRow = cMap.row;
         }
     }
-    if (checkRequirements(localChoice.requireds) && !localRow.isInfoRow && (!isManually || !localChoice.isNotSelectable)) {
+    if (checkRequirements(localChoice.requireds) && !rowIsInfoRow(localRow) && (!isManually || !choiceIsNotSelectable(localChoice))) {
         if (localChoice.isActive) {
-            if (!localChoice.selectOnce && !localChoice.forcedActivated) deselectObject(localChoice, origRow, options);
+            if (!choiceIsSelectOnce(localChoice) && !localChoice.forcedActivated) deselectObject(localChoice, origRow, options);
         } else {
             selectObject(localChoice, origRow, options);
         }
@@ -7623,13 +7775,13 @@ function activateObject(localChoice: Choice | SelectableAddon, localRow: Row, is
 }
 
 function selectForceActivate(localChoice: Choice | SelectableAddon, fChoice: Choice | SelectableAddon, fRow: Row, num: number, options: ChoiceOptions) {
-    if (!fChoice.isNotSelectable || !localChoice.isNotActiveUnselectable) {
+    if (!choiceIsNotSelectable(fChoice) || !localChoice.isNotActiveUnselectable) {
         let isLinked = false;
         if (fChoice.activateOtherChoice && typeof fChoice.activateThisChoice !== 'undefined' && options.linkedObjects.indexOf(localChoice.id) === -1 && fChoice.activateThisChoice.split(',').some(item => item.split('/ON#')[0] === localChoice.id)) {
             options.linkedObjects.push(localChoice.id);
             isLinked = true;
         }
-        if (fChoice.isSelectableMultiple) {
+        if (choiceIsSelectableMultiple(fChoice)) {
             if (fChoice.isMultipleUseVariable && typeof fChoice.numMultipleTimesMinus !== 'undefined' && typeof fChoice.numMultipleTimesPluss !== 'undefined') {
                 let count = fChoice.multipleUseVariable;
                 if (num > 0) {
@@ -7783,7 +7935,7 @@ function selectForceRandomActivate(localChoice: Choice | SelectableAddon, option
                     
                     if (typeof cMap !== 'undefined') {
                         const gChoice = cMap.choice;
-                        const reqCheck = gChoice.isSelectableMultiple && gChoice.isMultipleUseVariable && typeof gChoice.numMultipleTimesPluss !== 'undefined' && gChoice.numMultipleTimesPluss >= gChoice.multipleUseVariable + num && !gChoice.isInfoRow && !gChoice.isNotSelectable && checkRequirements(gChoice.requireds);
+                        const reqCheck = choiceIsSelectableMultiple(gChoice) && gChoice.isMultipleUseVariable && typeof gChoice.numMultipleTimesPluss !== 'undefined' && gChoice.numMultipleTimesPluss >= choiceMultipleUseValue(gChoice) + num && !gChoice.isInfoRow && !choiceIsNotSelectable(gChoice) && checkRequirements(gChoice.requireds);
                         if (!activatedMap.has(gChoice.id) || reqCheck) {
                             listMap.set(gChoice.id, num);
                         }
@@ -7793,7 +7945,7 @@ function selectForceRandomActivate(localChoice: Choice | SelectableAddon, option
                 const cMap = choiceMap.get(key);
                 if (typeof cMap !== 'undefined') {
                     const lChoice = cMap.choice;
-                    const reqCheck = lChoice.isSelectableMultiple && lChoice.isMultipleUseVariable && typeof lChoice.numMultipleTimesPluss !== 'undefined' && lChoice.numMultipleTimesPluss >= lChoice.multipleUseVariable + num && !lChoice.isInfoRow && !lChoice.isNotSelectable && checkRequirements(lChoice.requireds);
+                    const reqCheck = choiceIsSelectableMultiple(lChoice) && lChoice.isMultipleUseVariable && typeof lChoice.numMultipleTimesPluss !== 'undefined' && lChoice.numMultipleTimesPluss >= choiceMultipleUseValue(lChoice) + num && !lChoice.isInfoRow && !choiceIsNotSelectable(lChoice) && checkRequirements(lChoice.requireds);
                     if (!activatedMap.has(key) || reqCheck) {
                         listMap.set(key, num);
                     }
@@ -8492,11 +8644,11 @@ function applyTextInputDeselectValue(localChoice: Choice | SelectableAddon): voi
 }
 
 function canManuallyInteractWithChoice(localChoice: Choice | SelectableAddon, localRow: Row): boolean {
-    return checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !localRow.isInfoRow && !localChoice.isNotSelectable;
+    return checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !rowIsInfoRow(localRow) && !choiceIsNotSelectable(localChoice);
 }
 
 function moveMultiChoiceTowardsValue(localChoice: Choice | SelectableAddon, localRow: Row, targetValue: number, options: ChoiceOptions): void {
-    if (!localChoice.isSelectableMultiple || typeof localChoice.multipleUseVariable !== 'number') return;
+    if (!choiceIsSelectableMultiple(localChoice) || typeof localChoice.multipleUseVariable !== 'number') return;
 
     let safety = 0;
     while (localChoice.multipleUseVariable !== targetValue) {
@@ -8548,7 +8700,7 @@ function getReselectTargets(localChoice: Choice | SelectableAddon): {
             targets.push({
                 choice: cMap.choice,
                 row: cMap.row,
-                targetValue: cMap.choice.isSelectableMultiple && typeof cMap.choice.multipleUseVariable === 'number' ? cMap.choice.multipleUseVariable : 1
+                targetValue: choiceIsSelectableMultiple(cMap.choice) && typeof cMap.choice.multipleUseVariable === 'number' ? choiceMultipleUseValue(cMap.choice) : 1
             });
             continue;
         }
@@ -8574,7 +8726,7 @@ function getReselectTargets(localChoice: Choice | SelectableAddon): {
             targets.push({
                 choice: cMap.choice,
                 row: cMap.row,
-                targetValue: cMap.choice.isSelectableMultiple && typeof cMap.choice.multipleUseVariable === 'number' ? cMap.choice.multipleUseVariable : 1
+                targetValue: choiceIsSelectableMultiple(cMap.choice) && typeof cMap.choice.multipleUseVariable === 'number' ? choiceMultipleUseValue(cMap.choice) : 1
             });
         }
     }
@@ -8620,7 +8772,7 @@ function reselectListedChoices(localChoice: Choice | SelectableAddon, options: C
 
     for (let i = 0; i < targets.length; i++) {
         const target = targets[i];
-        if (target.choice.isSelectableMultiple && typeof target.choice.multipleUseVariable === 'number') {
+        if (choiceIsSelectableMultiple(target.choice) && typeof target.choice.multipleUseVariable === 'number') {
             moveMultiChoiceTowardsValue(target.choice, target.row, 0, reselectOptions);
         } else if (target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
             activateObject(target.choice, target.row, true, reselectOptions);
@@ -8629,7 +8781,7 @@ function reselectListedChoices(localChoice: Choice | SelectableAddon, options: C
 
     for (let i = 0; i < targets.length; i++) {
         const target = targets[i];
-        if (target.choice.isSelectableMultiple && typeof target.choice.multipleUseVariable === 'number') {
+        if (choiceIsSelectableMultiple(target.choice) && typeof target.choice.multipleUseVariable === 'number') {
             moveMultiChoiceTowardsValue(target.choice, target.row, target.targetValue, reselectOptions);
         } else if (target.targetValue !== 0 && !target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
             activateObject(target.choice, target.row, true, reselectOptions);
@@ -8702,8 +8854,8 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
     if (!target.choice.isActive) return;
     if (!isSecondPass && target.choice.forcedActivated) return;
 
-    if (target.choice.isSelectableMultiple && target.choice.isMultipleUseVariable && typeof target.choice.multipleUseVariable === 'number') {
-        const currentValue = target.choice.multipleUseVariable;
+    if (choiceIsSelectableMultiple(target.choice) && target.choice.isMultipleUseVariable && typeof target.choice.multipleUseVariable === 'number') {
+        const currentValue = choiceMultipleUseValue(target.choice);
         let iterations = target.deactivateCount !== 0 ? Math.abs(target.deactivateCount) : Math.abs(currentValue);
         if (iterations <= 0 && target.choice.isActive) iterations = 1;
 
@@ -8714,9 +8866,9 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
             } else if (target.deactivateCount < 0) {
                 selectedOneMore(target.choice, target.row, options);
             } else {
-                if (target.choice.multipleUseVariable > 0) {
+                if (choiceMultipleUseValue(target.choice) > 0) {
                     selectedOneLess(target.choice, target.row, options);
-                } else if (target.choice.multipleUseVariable < 0) {
+                } else if (choiceMultipleUseValue(target.choice) < 0) {
                     selectedOneMore(target.choice, target.row, options);
                 } else {
                     break;
@@ -8724,7 +8876,7 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
             }
         }
 
-        if (isSecondPass && target.choice.isActive && target.choice.multipleUseVariable !== 0) {
+        if (isSecondPass && target.choice.isActive && choiceMultipleUseValue(target.choice) !== 0) {
             moveMultiChoiceTowardsValue(target.choice, target.row, 0, options);
         }
         return;
@@ -9133,13 +9285,13 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                     const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
                     if (typeof aRow !== 'undefined') {
                         aRow.allowedChoices -= localChoice.numbAddToAllowChoice;
-                        if (aRow.allowedChoices >= 0 && aRow.currentChoices >= aRow.allowedChoices) {
+                        if (rowAllowedChoices(aRow) >= 0 && rowCurrentChoices(aRow) >= rowAllowedChoices(aRow)) {
                             for (let j = 0; j < aRow.objects.length; j++) {
                                 const thisChoice = aRow.objects[j];
                                 if (thisChoice.isActive) {
                                     if (!thisChoice.forcedActivated) {
-                                        if (thisChoice.isSelectableMultiple) {
-                                            let counter = thisChoice.multipleUseVariable;
+                                        if (choiceIsSelectableMultiple(thisChoice)) {
+                                            let counter = choiceMultipleUseValue(thisChoice);
                                             for (let k = 0; k < counter; k++) {
                                                 selectedOneLess(thisChoice, aRow, options);
                                             }
@@ -9148,7 +9300,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                                         }
                                     }
                                 }    
-                                if (aRow.allowedChoices >= aRow.currentChoices) {
+                                if (rowAllowedChoices(aRow) >= rowCurrentChoices(aRow)) {
                                     break;
                                 }
                             }
@@ -9590,14 +9742,16 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
     resolveVarExpressions(localChoice);
     const isChoice = typeof localChoice.parentId === 'undefined';
     let selectable = true;
-    if (isChoice && localRow.allowedChoices >= 0 && localRow.currentChoices >= localRow.allowedChoices) {
+    const rowAllowed = rowAllowedChoices(localRow);
+    const rowCurrent = rowCurrentChoices(localRow);
+    if (isChoice && rowAllowed >= 0 && rowCurrent >= rowAllowed) {
         let count = 0;
         for (let i = 0; i < localRow.objects.length; i++) {
             const thisChoice = localRow.objects[i];
             if (thisChoice.isActive) {
-                if (!thisChoice.forcedActivated && !thisChoice.selectOnce) {
-                    if (thisChoice.isSelectableMultiple) {
-                        let counter = thisChoice.multipleUseVariable;
+                if (!thisChoice.forcedActivated && !choiceIsSelectOnce(thisChoice)) {
+                    if (choiceIsSelectableMultiple(thisChoice)) {
+                        let counter = choiceMultipleUseValue(thisChoice);
                         for (let j = 0; j < counter; j++) {
                             selectedOneLess(thisChoice, localRow, options);
                         }
@@ -9610,7 +9764,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                 }
             }
         }
-        if (count >= localRow.allowedChoices) {
+        if (count >= rowAllowed) {
             selectable = false;
         }
     }
@@ -9918,13 +10072,13 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                         const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
                         if (typeof aRow !== 'undefined') {
                             aRow.allowedChoices += localChoice.numbAddToAllowChoice;
-                            if (aRow.allowedChoices >= 0 && aRow.currentChoices >= aRow.allowedChoices) {
+                            if (rowAllowedChoices(aRow) >= 0 && rowCurrentChoices(aRow) >= rowAllowedChoices(aRow)) {
                                 for (let j = 0; j < aRow.objects.length; j++) {
                                     const thisChoice = aRow.objects[j];
                                     if (thisChoice.isActive) {
                                         if (!thisChoice.forcedActivated) {
-                                            if (thisChoice.isSelectableMultiple) {
-                                                let counter = thisChoice.multipleUseVariable;
+                                            if (choiceIsSelectableMultiple(thisChoice)) {
+                                                let counter = choiceMultipleUseValue(thisChoice);
                                                 for (let k = 0; k < counter; k++) {
                                                     const newOptions = {...options};
                                                     newOptions.isOverDlg = false;
@@ -9939,7 +10093,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                                             }
                                         }
                                     }
-                                    if (aRow.allowedChoices >= aRow.currentChoices) {
+                                    if (rowAllowedChoices(aRow) >= rowCurrentChoices(aRow)) {
                                         break;
                                     }
                                 }
@@ -10357,7 +10511,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
 export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow: Row, options: ChoiceOptions) {
     resolveVarExpressions(localChoice);
     const isChoice = typeof localChoice.parentId === 'undefined';
-    const reqCheck = checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !localRow.isInfoRow && !localChoice.isNotSelectable;
+    const reqCheck = checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !rowIsInfoRow(localRow) && !choiceIsNotSelectable(localChoice);
     let selectable = true;
     let origRow = localRow;
     if (localRow.isResultRow) {
@@ -10367,14 +10521,15 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
         }
     }
     if (reqCheck && isChoice && localChoice.isMultipleUseVariable && localChoice.multipleUseVariable === 0) {
-        if (origRow.allowedChoices >= 0 && origRow.currentChoices >= origRow.allowedChoices) {
+        const rowAllowed = rowAllowedChoices(origRow);
+        if (rowAllowed >= 0 && rowCurrentChoices(origRow) >= rowAllowed) {
             let count = 0;
             for (let i = 0; i < origRow.objects.length; i++) {
                 const thisChoice = origRow.objects[i];
                 if (thisChoice.isActive) {
-                    if (!thisChoice.forcedActivated && !thisChoice.selectOnce) {
-                        if (thisChoice.isSelectableMultiple) {
-                            let counter = thisChoice.multipleUseVariable;
+                    if (!thisChoice.forcedActivated && !choiceIsSelectOnce(thisChoice)) {
+                        if (choiceIsSelectableMultiple(thisChoice)) {
+                            let counter = choiceMultipleUseValue(thisChoice);
                             for (let j = 0; j < counter; j++) {
                                 selectedOneLess(thisChoice, origRow, options);
                             }
@@ -10387,7 +10542,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
             }
-            if (count >= origRow.allowedChoices) {
+            if (count >= rowAllowed) {
                 selectable = false;
             }
         }
@@ -10633,13 +10788,13 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                         const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
                         if (typeof aRow !== 'undefined') {
                             aRow.allowedChoices += localChoice.numbAddToAllowChoice;
-                            if (aRow.allowedChoices >= 0 && aRow.currentChoices >= aRow.allowedChoices) {
+                            if (rowAllowedChoices(aRow) >= 0 && rowCurrentChoices(aRow) >= rowAllowedChoices(aRow)) {
                                 for (let j = 0; j < aRow.objects.length; j++) {
                                     const thisChoice = aRow.objects[j];
                                     if (thisChoice.isActive) {
                                         if (!thisChoice.forcedActivated) {
-                                            if (thisChoice.isSelectableMultiple) {
-                                                let counter = thisChoice.multipleUseVariable;
+                                            if (choiceIsSelectableMultiple(thisChoice)) {
+                                                let counter = choiceMultipleUseValue(thisChoice);
                                                 for (let k = 0; k < counter; k++) {
                                                     const newOptions = {...options};
                                                     newOptions.isOverDlg = false;
@@ -10656,7 +10811,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                                             }
                                         }
                                     }
-                                    if (aRow.allowedChoices >= aRow.currentChoices) {
+                                    if (rowAllowedChoices(aRow) >= rowCurrentChoices(aRow)) {
                                         break;
                                     }
                                 }
@@ -11342,13 +11497,13 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     const aRow = rowMap.get(localChoice.idOfAllowChoice[i]);
                     if (typeof aRow !== 'undefined') {
                         aRow.allowedChoices -= localChoice.numbAddToAllowChoice;
-                        if (aRow.allowedChoices >= 0 && aRow.currentChoices >= aRow.allowedChoices) {
+                        if (rowAllowedChoices(aRow) >= 0 && rowCurrentChoices(aRow) >= rowAllowedChoices(aRow)) {
                             for (let j = 0; j < aRow.objects.length; j++) {
                                 const thisChoice = aRow.objects[j];
                                 if (thisChoice.isActive) {
                                     if (!thisChoice.forcedActivated) {
-                                        if (thisChoice.isSelectableMultiple) {
-                                            let counter = thisChoice.multipleUseVariable;
+                                        if (choiceIsSelectableMultiple(thisChoice)) {
+                                            let counter = choiceMultipleUseValue(thisChoice);
                                             for (let k = 0; k < counter; k++) {
                                                 const newOptions = {...options};
                                                 newOptions.isOverDlg = false;
@@ -11365,7 +11520,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                         }
                                     }
                                 }    
-                                if (aRow.allowedChoices >= aRow.currentChoices) {
+                                if (rowAllowedChoices(aRow) >= rowCurrentChoices(aRow)) {
                                     break;
                                 }
                             }
@@ -11656,7 +11811,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
             }
             reselectListedChoices(localChoice, options, 'deselect');
         }
-        if (!localRow.isInfoRow && !localChoice.isNotSelectable && !localChoice.selectOnce) {
+        if (!rowIsInfoRow(localRow) && !choiceIsNotSelectable(localChoice) && !choiceIsSelectOnce(localChoice)) {
             if (localChoice.isMultipleUseVariable) {
                 if (typeof localChoice.numMultipleTimesMinus === 'undefined') localChoice.numMultipleTimesMinus = 0;
                 if (localChoice.multipleUseVariable > localChoice.numMultipleTimesMinus) {
@@ -13540,6 +13695,46 @@ const textStylingSchema = z.object({
     addonTitleTextSize: z.coerce.number().optional(),
     addonTextTextSize: z.coerce.number().optional(),
     scoreTextSize: z.coerce.number().optional(),
+    rowTitleDynamicSizeIsOn: z.coerce.boolean().optional(),
+    rowTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    objectTitleDynamicSizeIsOn: z.coerce.boolean().optional(),
+    objectTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    addonTitleDynamicSizeIsOn: z.coerce.boolean().optional(),
+    addonTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    scoreTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    rowButtonTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    rowTitleDynamicMinScale: z.coerce.number().optional(),
+    rowTitleDynamicMaxScale: z.coerce.number().optional(),
+    rowTitleDynamicScaleFactor: z.coerce.number().optional(),
+    rowTitleDynamicReverseIsOn: z.coerce.boolean().optional(),
+    rowTextDynamicMinScale: z.coerce.number().optional(),
+    rowTextDynamicMaxScale: z.coerce.number().optional(),
+    rowTextDynamicScaleFactor: z.coerce.number().optional(),
+    rowTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    objectTitleDynamicMinScale: z.coerce.number().optional(),
+    objectTitleDynamicMaxScale: z.coerce.number().optional(),
+    objectTitleDynamicScaleFactor: z.coerce.number().optional(),
+    objectTitleDynamicReverseIsOn: z.coerce.boolean().optional(),
+    objectTextDynamicMinScale: z.coerce.number().optional(),
+    objectTextDynamicMaxScale: z.coerce.number().optional(),
+    objectTextDynamicScaleFactor: z.coerce.number().optional(),
+    objectTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    addonTitleDynamicMinScale: z.coerce.number().optional(),
+    addonTitleDynamicMaxScale: z.coerce.number().optional(),
+    addonTitleDynamicScaleFactor: z.coerce.number().optional(),
+    addonTitleDynamicReverseIsOn: z.coerce.boolean().optional(),
+    addonTextDynamicMinScale: z.coerce.number().optional(),
+    addonTextDynamicMaxScale: z.coerce.number().optional(),
+    addonTextDynamicScaleFactor: z.coerce.number().optional(),
+    addonTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    scoreTextDynamicMinScale: z.coerce.number().optional(),
+    scoreTextDynamicMaxScale: z.coerce.number().optional(),
+    scoreTextDynamicScaleFactor: z.coerce.number().optional(),
+    scoreTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    rowButtonTextDynamicMinScale: z.coerce.number().optional(),
+    rowButtonTextDynamicMaxScale: z.coerce.number().optional(),
+    rowButtonTextDynamicScaleFactor: z.coerce.number().optional(),
+    rowButtonTextDynamicReverseIsOn: z.coerce.boolean().optional(),
 }).passthrough();
 const objectImageStylingSchema = z.object({
     objectImgBorderWidth: z.coerce.number().optional(),
@@ -13596,6 +13791,21 @@ const objectStylingSchema = z.object({
     objectBorderImageSliceBottom: z.coerce.number().optional(),
     objectBorderImageSliceLeft: z.coerce.number().optional(),
     objectBorderImageSliceRight: z.coerce.number().optional(),
+    choicePagePrevTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    choicePageNextTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    choicePageNumberTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    choicePagePrevTextDynamicMinScale: z.coerce.number().optional(),
+    choicePagePrevTextDynamicMaxScale: z.coerce.number().optional(),
+    choicePagePrevTextDynamicScaleFactor: z.coerce.number().optional(),
+    choicePagePrevTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    choicePageNextTextDynamicMinScale: z.coerce.number().optional(),
+    choicePageNextTextDynamicMaxScale: z.coerce.number().optional(),
+    choicePageNextTextDynamicScaleFactor: z.coerce.number().optional(),
+    choicePageNextTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    choicePageNumberTextDynamicMinScale: z.coerce.number().optional(),
+    choicePageNumberTextDynamicMaxScale: z.coerce.number().optional(),
+    choicePageNumberTextDynamicScaleFactor: z.coerce.number().optional(),
+    choicePageNumberTextDynamicReverseIsOn: z.coerce.boolean().optional(),
 }).passthrough();
 const rowStylingSchema = z.object({
     rowMargin: z.coerce.number().optional(),
@@ -13668,7 +13878,17 @@ const addonStylingSchema = z.object({
 const multiChoiceStylingSchema = z.object({
     multiChoiceCounterPosition: z.coerce.number().optional(),
     multiChoiceCounterSize: z.coerce.number().optional(),
-    multiChoiceTextSize: z.coerce.number().optional()
+    multiChoiceTextSize: z.coerce.number().optional(),
+    multiChoiceTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    multiChoiceCounterDynamicSizeIsOn: z.coerce.boolean().optional(),
+    multiChoiceTextDynamicMinScale: z.coerce.number().optional(),
+    multiChoiceTextDynamicMaxScale: z.coerce.number().optional(),
+    multiChoiceTextDynamicScaleFactor: z.coerce.number().optional(),
+    multiChoiceTextDynamicReverseIsOn: z.coerce.boolean().optional(),
+    multiChoiceCounterDynamicMinScale: z.coerce.number().optional(),
+    multiChoiceCounterDynamicMaxScale: z.coerce.number().optional(),
+    multiChoiceCounterDynamicScaleFactor: z.coerce.number().optional(),
+    multiChoiceCounterDynamicReverseIsOn: z.coerce.boolean().optional()
 }).passthrough();
 const pointBarStylingSchema = z.object({
     barTextPadding: z.coerce.number().optional(),
@@ -13695,6 +13915,11 @@ const pointBarStylingSchema = z.object({
     barPadding: z.coerce.number().optional(),
     barMargin: z.coerce.number().optional(),
     barTextSize: z.coerce.number().optional(),
+    barTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    barTextDynamicMinScale: z.coerce.number().optional(),
+    barTextDynamicMaxScale: z.coerce.number().optional(),
+    barTextDynamicScaleFactor: z.coerce.number().optional(),
+    barTextDynamicReverseIsOn: z.coerce.boolean().optional(),
     barPointIconInPointBoxIsOn: z.coerce.boolean().optional(),
 }).passthrough();
 const backpackStylingSchema = z.object({
@@ -13761,6 +13986,11 @@ const PointTypeSchema = z.object({
     randomMinValue: z.coerce.number().optional(),
     randomMaxValue: z.coerce.number().optional(),
     pointChoiceTextSize: z.coerce.number().optional(),
+    pointChoiceTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    pointChoiceTextDynamicMinScale: z.coerce.number().optional(),
+    pointChoiceTextDynamicMaxScale: z.coerce.number().optional(),
+    pointChoiceTextDynamicScaleFactor: z.coerce.number().optional(),
+    pointChoiceTextDynamicReverseIsOn: z.coerce.boolean().optional(),
     pointChoiceTextOutlineIsOn: z.coerce.boolean().optional(),
     pointChoiceTextOutlineWidth: z.coerce.number().optional(),
     pointChoiceTextShadowIsOn: z.coerce.boolean().optional(),
@@ -13770,6 +14000,11 @@ const PointTypeSchema = z.object({
     pointChoiceTextShadowUseCssIsOn: z.coerce.boolean().optional(),
     pointChoiceTextShadowCss: z.string().optional(),
     pointPrivateTextSize: z.coerce.number().optional(),
+    pointPrivateTextDynamicSizeIsOn: z.coerce.boolean().optional(),
+    pointPrivateTextDynamicMinScale: z.coerce.number().optional(),
+    pointPrivateTextDynamicMaxScale: z.coerce.number().optional(),
+    pointPrivateTextDynamicScaleFactor: z.coerce.number().optional(),
+    pointPrivateTextDynamicReverseIsOn: z.coerce.boolean().optional(),
     pointPrivateTextOutlineIsOn: z.coerce.boolean().optional(),
     pointPrivateTextOutlineWidth: z.coerce.number().optional(),
     pointPrivateTextShadowIsOn: z.coerce.boolean().optional(),
@@ -13880,6 +14115,7 @@ export const AppSchema = z.object({
     exportSiteHideScoresUpdated: z.coerce.boolean().optional(),
     enableSmoothImageSwap: z.coerce.boolean().optional(),
     disableFastMobilePressDetectionMode: z.coerce.boolean().optional(),
+    nearestSamplingDefaultOnImport: z.coerce.boolean().optional(),
     globalSprites: z.array(GlobalSpriteSchema).optional(),
     curVolume: z.coerce.number().optional(),
     fadeTransitionTime: z.coerce.number().optional(),
@@ -14599,6 +14835,158 @@ export function initializeApp(tempApp: any): boolean {
             isVersionLessThan(tempApp.projectVersion, '3.0.0') ||
             isVersionLessThan(tempApp.version, '3.0.0')
         );
+    const normalizeMusicTrackSourceType = (track: any): 'audio' | 'youtube' => {
+        const explicit = track?.sourceType;
+        if (explicit === 'audio' || explicit === 'youtube') return explicit;
+        const ytId = extractYouTubeVideoId(track?.data ?? '');
+        return ytId ? 'youtube' : 'audio';
+    };
+    const normalizeMusicTrackData = (track: any): string => {
+        const sourceType = normalizeMusicTrackSourceType(track);
+        const rawData = String(track?.data ?? '').trim();
+        if (sourceType === 'youtube') {
+            const ytId = extractYouTubeVideoId(rawData);
+            return ytId || rawData;
+        }
+        return rawData;
+    };
+    const ensureMusicSettings = (target: any) => {
+        if (!target.musicSettings || typeof target.musicSettings !== 'object') target.musicSettings = {};
+        const settings = target.musicSettings;
+        if (!Array.isArray(settings.tracks)) settings.tracks = [];
+        if (!Array.isArray(settings.soundEffects)) settings.soundEffects = [];
+        if (settings.playbackMode !== 'shuffle' && settings.playbackMode !== 'loop-one' && settings.playbackMode !== 'loop-all' && settings.playbackMode !== 'ordered') {
+            settings.playbackMode = 'loop-all';
+        }
+        if (typeof settings.autoPlay !== 'boolean') settings.autoPlay = false;
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            const track = settings.tracks[i];
+            if (!track || typeof track !== 'object') {
+                settings.tracks[i] = {
+                    id: generateObjectId(0, 8),
+                    name: `Track ${i + 1}`,
+                    data: '',
+                    sourceType: 'audio',
+                    volume: 100,
+                    pitch: 1,
+                    order: i,
+                    legacyBgmTargets: []
+                };
+                continue;
+            }
+            if (typeof track.id !== 'string' || track.id.trim() === '') track.id = generateObjectId(0, 8);
+            if (typeof track.name !== 'string' || track.name.trim() === '') track.name = `Track ${i + 1}`;
+            track.sourceType = normalizeMusicTrackSourceType(track);
+            track.data = normalizeMusicTrackData(track);
+            track.volume = Number.isFinite(Number(track.volume)) ? Number(track.volume) : 100;
+            track.pitch = Number.isFinite(Number(track.pitch)) ? Number(track.pitch) : 1;
+            track.order = i;
+            if (!Array.isArray(track.legacyBgmTargets)) track.legacyBgmTargets = [];
+            track.legacyBgmTargets = Array.from(new Set(track.legacyBgmTargets.filter((id: any) => typeof id === 'string' && id !== '')));
+        }
+        for (let i = 0; i < settings.soundEffects.length; i += 1) {
+            const sfx = settings.soundEffects[i];
+            if (!sfx || typeof sfx !== 'object') {
+                settings.soundEffects[i] = {
+                    id: `sfx_${generateObjectId(0, 8)}`,
+                    name: `SFX ${i + 1}`,
+                    data: '',
+                    volume: 100,
+                    pitch: 1
+                };
+                continue;
+            }
+            if (typeof sfx.id !== 'string' || sfx.id.trim() === '') sfx.id = `sfx_${generateObjectId(0, 8)}`;
+            if (typeof sfx.name !== 'string' || sfx.name.trim() === '') sfx.name = `SFX ${i + 1}`;
+            sfx.data = String(sfx.data ?? '');
+            sfx.volume = Number.isFinite(Number(sfx.volume)) ? Number(sfx.volume) : 100;
+            sfx.pitch = Number.isFinite(Number(sfx.pitch)) ? Number(sfx.pitch) : 1;
+        }
+        return settings;
+    };
+    type LegacyBgmRef = {
+        id: string;
+        name: string;
+        sourceType: 'audio' | 'youtube';
+        data: string;
+    };
+    const collectLegacyBgmRefsFromRows = (rows: any[] | undefined, refs: LegacyBgmRef[]) => {
+        if (!Array.isArray(rows)) return;
+        const pushRef = (entity: any) => {
+            if (!entity || typeof entity !== 'object') return;
+            if (!entity.setBgmIsOn || typeof entity.bgmId !== 'string' || entity.bgmId.trim() === '') return;
+            const id = typeof entity.id === 'string' ? entity.id : '';
+            if (!id) return;
+            const sourceType: 'audio' | 'youtube' = entity.useAudioURL ? 'audio' : 'youtube';
+            let data = String(entity.bgmId || '').trim();
+            if (sourceType === 'youtube') {
+                const ytId = extractYouTubeVideoId(data);
+                data = ytId || data;
+            }
+            if (!data) return;
+            const nameSource = String(entity.title || entity.debugTitle || entity.id || 'Legacy BGM').trim();
+            refs.push({
+                id,
+                name: nameSource || 'Legacy BGM',
+                sourceType,
+                data
+            });
+        };
+        for (let i = 0; i < rows.length; i += 1) {
+            const row = rows[i];
+            if (!row || !Array.isArray(row.objects)) continue;
+            for (let j = 0; j < row.objects.length; j += 1) {
+                const choice = row.objects[j];
+                pushRef(choice);
+                if (!choice || !Array.isArray(choice.addons)) continue;
+                for (let k = 0; k < choice.addons.length; k += 1) {
+                    pushRef(choice.addons[k]);
+                }
+            }
+        }
+    };
+    const migrateLegacyBgmRefsToMusicTracks = (target: any) => {
+        const settings = ensureMusicSettings(target);
+        const legacyRefs: LegacyBgmRef[] = [];
+        collectLegacyBgmRefsFromRows(target.rows, legacyRefs);
+        collectLegacyBgmRefsFromRows(target.backpack, legacyRefs);
+        if (legacyRefs.length === 0) return;
+        const trackLookup = new Map<string, any>();
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            const track = settings.tracks[i];
+            const sourceType = normalizeMusicTrackSourceType(track);
+            const data = normalizeMusicTrackData(track);
+            const key = `${sourceType}::${data}`;
+            trackLookup.set(key, track);
+        }
+        for (let i = 0; i < legacyRefs.length; i += 1) {
+            const legacy = legacyRefs[i];
+            const key = `${legacy.sourceType}::${legacy.data}`;
+            let track = trackLookup.get(key);
+            if (!track) {
+                track = {
+                    id: generateObjectId(0, 8),
+                    name: legacy.name || `Legacy BGM ${settings.tracks.length + 1}`,
+                    data: legacy.data,
+                    sourceType: legacy.sourceType,
+                    volume: 100,
+                    pitch: 1,
+                    order: settings.tracks.length,
+                    legacyBgmTargets: []
+                };
+                settings.tracks.push(track);
+                trackLookup.set(key, track);
+            }
+            if (!Array.isArray(track.legacyBgmTargets)) track.legacyBgmTargets = [];
+            if (!track.legacyBgmTargets.includes(legacy.id)) {
+                track.legacyBgmTargets.push(legacy.id);
+            }
+        }
+        for (let i = 0; i < settings.tracks.length; i += 1) {
+            settings.tracks[i].order = i;
+        }
+    };
+    migrateLegacyBgmRefsToMusicTracks(tempApp);
     if (typeof tempApp.useTextEditor === 'undefined') tempApp.useTextEditor = false;
     tempApp.exportSiteTitle = normalizeExportSiteTitle(tempApp.exportSiteTitle);
     if (typeof tempApp.exportSiteFavicon !== 'string') tempApp.exportSiteFavicon = '';
@@ -14606,7 +14994,8 @@ export function initializeApp(tempApp: any): boolean {
     if (typeof tempApp.exportSiteShowSideMenuButton !== 'boolean') tempApp.exportSiteShowSideMenuButton = true;
     if (typeof tempApp.exportSiteHideScoresUpdated !== 'boolean') tempApp.exportSiteHideScoresUpdated = true;
     if (typeof tempApp.enableSmoothImageSwap !== 'boolean') tempApp.enableSmoothImageSwap = true;
-    if (typeof tempApp.disableFastMobilePressDetectionMode !== 'boolean') tempApp.disableFastMobilePressDetectionMode = false;
+    if (typeof tempApp.disableFastMobilePressDetectionMode !== 'boolean') tempApp.disableFastMobilePressDetectionMode = true;
+    if (typeof tempApp.nearestSamplingDefaultOnImport !== 'boolean') tempApp.nearestSamplingDefaultOnImport = false;
     if (!Array.isArray(tempApp.globalSprites)) tempApp.globalSprites = [];
     if (typeof tempApp.viewerModeDefaultOn !== 'boolean') tempApp.viewerModeDefaultOn = false;
     if (typeof tempApp.showResizePopupOnLargeImport !== 'boolean') tempApp.showResizePopupOnLargeImport = true;

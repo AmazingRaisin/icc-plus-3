@@ -175,6 +175,32 @@
         loadingState.progressMode = detectProgressMode(indicatorEl?.className ?? 'ind1');
     }
 
+    function setLoadingUiVisible(isVisible: boolean): void {
+        if (indicatorEl) {
+            indicatorEl.style.visibility = isVisible ? 'visible' : 'hidden';
+            indicatorEl.style.opacity = isVisible ? '1' : '0';
+            indicatorEl.style.pointerEvents = isVisible ? '' : 'none';
+        }
+        if (loadingVignetteEl) {
+            loadingVignetteEl.style.opacity = isVisible ? '1' : '0';
+        }
+    }
+
+    function applyBlackLoadingFallback(): void {
+        setRootVar('--loader-bg-color', '#000000');
+        setRootVar('--loader-bg-image', 'none');
+        setRootVar('--loader-bg-repeat', 'no-repeat');
+        setRootVar('--loader-bg-size', 'cover');
+        setRootVar('--loader-bg-position', 'center');
+        setRootVar('--loader-bg-mask-image', 'none');
+        setRootVar('--loader-bg-mask-webkit-composite', 'source-in');
+        setRootVar('--loader-bg-mask-composite', 'intersect');
+        if (loadingVignetteEl) {
+            loadingVignetteEl.style.cssText = '';
+        }
+        setLoadingUiVisible(false);
+    }
+
     function applyLoadingDesign(rawProject: any): void {
         const styling = rawProject?.styling && typeof rawProject.styling === 'object'
             ? rawProject.styling
@@ -274,6 +300,8 @@
             setRootVar('--loader-bg-mask-webkit-composite', 'source-in');
             setRootVar('--loader-bg-mask-composite', 'intersect');
         }
+
+        setLoadingUiVisible(true);
     }
 
     function updateLoadingProgress(loaded: number, total: number): void {
@@ -431,6 +459,7 @@
 
     async function loadProject() {
         ensureLoadingElements();
+        const isPlayableSite = Boolean((window as any).__ICCPLUS_PLAYABLE_SITE__);
         const totalSize = sizeEl ? parseInt(sizeEl.innerHTML) : 0;
         const declaredTotalSize = Number.isFinite(totalSize) && totalSize > 0 ? totalSize : 0;
 
@@ -446,7 +475,12 @@
             ? new Blob([JSON.stringify(injectedProject)]).size
             : 0;
         const totalSizeHint = declaredTotalSize > 0 ? declaredTotalSize : injectedProjectSize;
-        applyLoadingDesign(injectedProject ?? {});
+        if (isPlayableSite && !injectedProject) {
+            // Keep exported sites fully black until project loading style is known.
+            applyBlackLoadingFallback();
+        } else {
+            applyLoadingDesign(injectedProject ?? {});
+        }
         if (totalSizeHint > 0) {
             updateLoadingProgress(0, totalSizeHint);
         }

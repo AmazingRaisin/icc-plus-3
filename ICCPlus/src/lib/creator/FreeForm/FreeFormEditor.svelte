@@ -134,6 +134,9 @@
                         <button class="delete-handle" aria-label="Remove image" onclick={() => removeImage(img.id)}>
                             <span class="mdi mdi-close"></span>
                         </button>
+                        {#if resizeImageId === img.id}
+                            <div class="resize-size-label" aria-hidden="true">{getImageResizeLabel(img)}</div>
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -671,6 +674,13 @@
         return `left: ${img.x}${leftUnit}; top: ${img.y}${topUnit}; width: ${img.width}${widthUnit}; height: ${img.height}${heightUnit}; z-index: ${img.zIndex ?? i}; position: absolute;`;
     }
 
+    function getImageResizeLabel(img: FreeFormImage) {
+        const pixelRect = getImagePixelRect(img);
+        const width = Math.max(0, Math.round(pixelRect.width));
+        const height = Math.max(0, Math.round(pixelRect.height));
+        return `${width} x ${height}`;
+    }
+
     function setPositionMode(id: string, mode: FreeFormMode) {
         const img = findImage(id);
         if (!img) return;
@@ -890,7 +900,7 @@
     }
 
     let dragImageId: string | null = null;
-    let resizeImageId: string | null = null;
+    let resizeImageId = $state<string | null>(null);
     let startX = 0;
     let startY = 0;
     let startPosX = 0;
@@ -1176,6 +1186,23 @@
         line-height: 1;
         padding: 0;
         z-index: 3;
+    }
+    .resize-size-label {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 12;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        padding: 2px 6px;
+        border-radius: 8px;
+        white-space: nowrap;
+        color: #fff;
+        background: rgba(20, 20, 20, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.26);
     }
     .image-controls {
         position: absolute;

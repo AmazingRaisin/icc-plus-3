@@ -10,7 +10,7 @@ body:before {
     inset: 0;
     pointer-events: none;
     z-index: 9998;
-    background-color: var(--loader-bg-color, #ffffff);
+    background-color: var(--loader-bg-color, #000000);
     background-image: var(--loader-bg-image, none);
     background-repeat: var(--loader-bg-repeat, no-repeat);
     background-size: var(--loader-bg-size, cover);
@@ -57,6 +57,8 @@ body:before {
     box-shadow: 0 0 20px var(--loader-widget-shadow-color, rgba(0, 0, 0, 0.2));
     z-index: 10000;
     box-sizing: border-box;
+    visibility: hidden;
+    opacity: 0;
 }
 
 #indicator:before {

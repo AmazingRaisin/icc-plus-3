@@ -74,6 +74,41 @@
                                         />
                                         {#if showExprSubOptions('barTextAdvancedStylingIsOn')}
                                             <VarField
+                                                bind:value={() => styling.barTextDynamicSizeIsOn ?? false, (v) => styling.barTextDynamicSizeIsOn = v}
+                                                bind:expression={() => app.varExpressions?.barTextDynamicSizeIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextDynamicSizeIsOn = v; else delete app.varExpressions.barTextDynamicSizeIsOn; app.varExpressions = {...app.varExpressions}; }}
+                                                type="checkbox"
+                                                label="Dynamic Text Sizing"
+                                            />
+                                            {#if showExprSubOptions('barTextDynamicSizeIsOn')}
+                                                <VarField
+                                                    bind:value={() => styling.barTextDynamicMinScale ?? 0.6, (v) => styling.barTextDynamicMinScale = v}
+                                                    bind:expression={() => app.varExpressions?.barTextDynamicMinScale ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextDynamicMinScale = v; else delete app.varExpressions.barTextDynamicMinScale; app.varExpressions = {...app.varExpressions}; }}
+                                                    type="number"
+                                                    label="Dynamic Min Scale"
+                                                    placeholder="0.6"
+                                                />
+                                                <VarField
+                                                    bind:value={() => styling.barTextDynamicMaxScale ?? 1.5, (v) => styling.barTextDynamicMaxScale = v}
+                                                    bind:expression={() => app.varExpressions?.barTextDynamicMaxScale ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextDynamicMaxScale = v; else delete app.varExpressions.barTextDynamicMaxScale; app.varExpressions = {...app.varExpressions}; }}
+                                                    type="number"
+                                                    label="Dynamic Max Scale"
+                                                    placeholder="1.5"
+                                                />
+                                                <VarField
+                                                    bind:value={() => styling.barTextDynamicScaleFactor ?? 1, (v) => styling.barTextDynamicScaleFactor = v}
+                                                    bind:expression={() => app.varExpressions?.barTextDynamicScaleFactor ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextDynamicScaleFactor = v; else delete app.varExpressions.barTextDynamicScaleFactor; app.varExpressions = {...app.varExpressions}; }}
+                                                    type="number"
+                                                    label="Dynamic Scale Factor"
+                                                    placeholder="1"
+                                                />
+                                                <VarField
+                                                    bind:value={() => styling.barTextDynamicReverseIsOn ?? false, (v) => styling.barTextDynamicReverseIsOn = v}
+                                                    bind:expression={() => app.varExpressions?.barTextDynamicReverseIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextDynamicReverseIsOn = v; else delete app.varExpressions.barTextDynamicReverseIsOn; app.varExpressions = {...app.varExpressions}; }}
+                                                    type="checkbox"
+                                                    label="Reverse Scaling"
+                                                />
+                                            {/if}
+                                            <VarField
                                                 bind:value={() => styling.barTextOutlineIsOn ?? false, (v) => styling.barTextOutlineIsOn = v}
                                                 bind:expression={() => app.varExpressions?.barTextOutlineIsOn ?? '', (v) => { if (!app.varExpressions) app.varExpressions = {}; if (v) app.varExpressions.barTextOutlineIsOn = v; else delete app.varExpressions.barTextOutlineIsOn; app.varExpressions = {...app.varExpressions}; }}
                                                 type="checkbox"

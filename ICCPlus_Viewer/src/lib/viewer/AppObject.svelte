@@ -453,7 +453,7 @@
     import { perfMeasure } from '$lib/store/perfMetrics';
     import { buildInverseFilterDeclaration } from './filterBypass';
 	import type { Addon, BgStyles, Choice, ChoiceOptions, Filters, Row } from '$lib/store/types';
-	import { app as appRaw, choiceMap, getStyling, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, objectWidthToNum, snackbarVariables, winWidth, hexToRgba, toBackgroundFillCss, selectObject, deselectObject, selectedOneMore, selectedOneLess, wordDialog, closestByClassPrefix, isElementVisible, resolveField, getExpressionProxy, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, buildColorOrGradientTextCss, viewerSettings, getImageSamplingNearestForField } from '$lib/store/store.svelte';
+	import { app as appRaw, choiceMap, getStyling, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, objectWidthToNum, snackbarVariables, winWidth, hexToRgba, toBackgroundFillCss, selectObject, deselectObject, selectedOneMore, selectedOneLess, wordDialog, closestByClassPrefix, isElementVisible, resolveField, getExpressionProxy, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, buildColorOrGradientTextCss, viewerSettings, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import FreeFormViewer from '$lib/creator/FreeForm/FreeFormViewer.svelte';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 
@@ -477,6 +477,8 @@
     const fastTapMoveThresholdPx = 10;
     const fastTapDurationThresholdMs = 650;
     const fastTapDedupWindowMs = 900;
+    const fastTapGlobalClickSuppressWindowMs = 220;
+    const fastTapGlobalSuppressKey = '__ICC_FAST_TAP_SUPPRESS_UNTIL__';
     const fastTapForegroundPassthroughSelector = '.icc-foreground-layer, .icc-foreground-overlay';
     let choiceFastTapGesture = $state<FastTapGestureState | null>(null);
     let choiceLastFastTapActivationAt = $state(0);
@@ -488,6 +490,22 @@
     let objectImageClientHeight = $state(0);
     let objectClientWidth = $state(0);
     let objectClientHeight = $state(0);
+
+    function getGlobalFastTapSuppressUntil() {
+        if (typeof window === 'undefined') return 0;
+        const value = (window as Window & Record<string, unknown>)[fastTapGlobalSuppressKey];
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function shouldSuppressGlobalFastTapClick(now: number) {
+        return now <= getGlobalFastTapSuppressUntil();
+    }
+
+    function armGlobalFastTapClickSuppression(now: number) {
+        if (typeof window === 'undefined') return;
+        (window as Window & Record<string, unknown>)[fastTapGlobalSuppressKey] = now + fastTapGlobalClickSuppressWindowMs;
+    }
     let choiceSharedSectionClientHeight = $state(0);
     let selectableAddonRowClientHeight = $state(0);
     let choicePageIndex = $state(0);
@@ -920,10 +938,16 @@
         }
         return row;
     });
+    let objectTitleScale = $derived(resolveDynamicTextScale(textStyle, 'objectTitle', windowWidth));
+    let objectTextScale = $derived(resolveDynamicTextScale(textStyle, 'objectText', windowWidth));
+    let scoreTextScale = $derived(resolveDynamicTextScale(textStyle, 'scoreText', windowWidth));
+    let choicePagePrevTextScale = $derived(resolveDynamicTextScale(choiceCollapseStyle as any, 'choicePagePrevText', windowWidth));
+    let choicePageNextTextScale = $derived(resolveDynamicTextScale(choiceCollapseStyle as any, 'choicePageNextText', windowWidth));
+    let choicePageNumberTextScale = $derived(resolveDynamicTextScale(choiceCollapseStyle as any, 'choicePageNumberText', windowWidth));
     let objectTitle = $derived.by(() => {
         let styles: string[] = [];
 
-        styles.push(`white-space: pre-line; font-family: '${textStyle.objectTitle}'; font-size: ${textStyle.objectTitleTextSize}%; text-align: ${textStyle.objectTitleAlign};`);
+        styles.push(`white-space: pre-line; font-family: '${textStyle.objectTitle}'; font-size: calc(${textStyle.objectTitleTextSize}% * ${objectTitleScale}); text-align: ${textStyle.objectTitleAlign}; --icc-text-scale: ${objectTitleScale};`);
         styles.push(...buildTextAdvancedStyles(textStyle, 'objectTitle', { forDualLayer: true }));
         if (isActive && filterStyle.selCTitleColorIsOn) {
             styles.push(buildColorOrGradientTextCss(filterStyle.selFilterCTitleColor));
@@ -945,7 +969,7 @@
     let objectTitleOutline = $derived.by(() => {
         if (!objectTitleDualLayer) return '';
         let styles: string[] = [];
-        styles.push(`white-space: pre-line; font-family: '${textStyle.objectTitle}'; font-size: ${textStyle.objectTitleTextSize}%; text-align: ${textStyle.objectTitleAlign}; color: transparent;`);
+        styles.push(`white-space: pre-line; font-family: '${textStyle.objectTitle}'; font-size: calc(${textStyle.objectTitleTextSize}% * ${objectTitleScale}); text-align: ${textStyle.objectTitleAlign}; color: transparent; --icc-text-scale: ${objectTitleScale};`);
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'objectTitle'));
         if (objectColoredVignetteSkipsText) {
             styles.push('position: relative; z-index: 1;');
@@ -1002,7 +1026,7 @@
 
     let choicePagePrevText = $derived.by(() => {
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: ${choiceCollapseStyle.choicePagePrevTextSize}%; text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: calc(${choiceCollapseStyle.choicePagePrevTextSize}% * ${choicePagePrevTextScale}); text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap; --icc-text-scale: ${choicePagePrevTextScale};`);
         style.push(buildColorOrGradientTextCss(choiceCollapseStyle.choicePagePrevTextColor ?? '#FFFFFFFF'));
         style.push(...buildTextAdvancedStyles(choiceCollapseStyle as any, 'choicePagePrevText', { forDualLayer: true }));
         return style.join(' ');
@@ -1011,20 +1035,20 @@
     let choicePagePrevTextOutline = $derived.by(() => {
         if (!choicePagePrevTextDualLayer) return '';
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: ${choiceCollapseStyle.choicePagePrevTextSize}%; text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap; color: transparent;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: calc(${choiceCollapseStyle.choicePagePrevTextSize}% * ${choicePagePrevTextScale}); text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap; color: transparent; --icc-text-scale: ${choicePagePrevTextScale};`);
         style.push(...buildTextAdvancedOutlineStyles(choiceCollapseStyle as any, 'choicePagePrevText'));
         return style.join(' ');
     });
     let choicePagePrevUnavailableText = $derived.by(() => {
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: ${choiceCollapseStyle.choicePagePrevTextSize}%; text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePagePrevText}'; font-size: calc(${choiceCollapseStyle.choicePagePrevTextSize}% * ${choicePagePrevTextScale}); text-align: ${choiceCollapseStyle.choicePagePrevTextAlign}; white-space: pre-wrap; --icc-text-scale: ${choicePagePrevTextScale};`);
         style.push(buildColorOrGradientTextCss(choiceCollapseStyle.choicePagePrevUnavailableTextColor ?? choiceCollapseStyle.choicePagePrevTextColor ?? '#FFFFFFFF'));
         style.push(...buildTextAdvancedStyles(choiceCollapseStyle as any, 'choicePagePrevText', { forDualLayer: true }));
         return style.join(' ');
     });
     let choicePageNextText = $derived.by(() => {
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: ${choiceCollapseStyle.choicePageNextTextSize}%; text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: calc(${choiceCollapseStyle.choicePageNextTextSize}% * ${choicePageNextTextScale}); text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap; --icc-text-scale: ${choicePageNextTextScale};`);
         style.push(buildColorOrGradientTextCss(choiceCollapseStyle.choicePageNextTextColor ?? '#FFFFFFFF'));
         style.push(...buildTextAdvancedStyles(choiceCollapseStyle as any, 'choicePageNextText', { forDualLayer: true }));
         return style.join(' ');
@@ -1033,20 +1057,20 @@
     let choicePageNextTextOutline = $derived.by(() => {
         if (!choicePageNextTextDualLayer) return '';
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: ${choiceCollapseStyle.choicePageNextTextSize}%; text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap; color: transparent;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: calc(${choiceCollapseStyle.choicePageNextTextSize}% * ${choicePageNextTextScale}); text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap; color: transparent; --icc-text-scale: ${choicePageNextTextScale};`);
         style.push(...buildTextAdvancedOutlineStyles(choiceCollapseStyle as any, 'choicePageNextText'));
         return style.join(' ');
     });
     let choicePageNextUnavailableText = $derived.by(() => {
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: ${choiceCollapseStyle.choicePageNextTextSize}%; text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePageNextText}'; font-size: calc(${choiceCollapseStyle.choicePageNextTextSize}% * ${choicePageNextTextScale}); text-align: ${choiceCollapseStyle.choicePageNextTextAlign}; white-space: pre-wrap; --icc-text-scale: ${choicePageNextTextScale};`);
         style.push(buildColorOrGradientTextCss(choiceCollapseStyle.choicePageNextUnavailableTextColor ?? choiceCollapseStyle.choicePageNextTextColor ?? '#FFFFFFFF'));
         style.push(...buildTextAdvancedStyles(choiceCollapseStyle as any, 'choicePageNextText', { forDualLayer: true }));
         return style.join(' ');
     });
     let choicePageNumberText = $derived.by(() => {
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePageNumberText}'; font-size: ${choiceCollapseStyle.choicePageNumberTextSize}%; text-align: ${choiceCollapseStyle.choicePageNumberTextAlign}; white-space: pre-wrap;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePageNumberText}'; font-size: calc(${choiceCollapseStyle.choicePageNumberTextSize}% * ${choicePageNumberTextScale}); text-align: ${choiceCollapseStyle.choicePageNumberTextAlign}; white-space: pre-wrap; --icc-text-scale: ${choicePageNumberTextScale};`);
         style.push(buildColorOrGradientTextCss(choiceCollapseStyle.choicePageNumberTextColor ?? '#FFFFFFFF'));
         style.push(...buildTextAdvancedStyles(choiceCollapseStyle as any, 'choicePageNumberText', { forDualLayer: true }));
         return style.join(' ');
@@ -1055,7 +1079,7 @@
     let choicePageNumberTextOutline = $derived.by(() => {
         if (!choicePageNumberTextDualLayer) return '';
         const style: string[] = [];
-        style.push(`font-family: '${choiceCollapseStyle.choicePageNumberText}'; font-size: ${choiceCollapseStyle.choicePageNumberTextSize}%; text-align: ${choiceCollapseStyle.choicePageNumberTextAlign}; white-space: pre-wrap; color: transparent;`);
+        style.push(`font-family: '${choiceCollapseStyle.choicePageNumberText}'; font-size: calc(${choiceCollapseStyle.choicePageNumberTextSize}% * ${choicePageNumberTextScale}); text-align: ${choiceCollapseStyle.choicePageNumberTextAlign}; white-space: pre-wrap; color: transparent; --icc-text-scale: ${choicePageNumberTextScale};`);
         style.push(...buildTextAdvancedOutlineStyles(choiceCollapseStyle as any, 'choicePageNumberText'));
         return style.join(' ');
     });
@@ -1063,7 +1087,7 @@
     let objectText = $derived.by(() => {
         let styles: string[] = [];
 
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.objectText}'; text-align: ${textStyle.objectTextAlign}; font-size: ${textStyle.objectTextTextSize}%;`);
+        styles.push(`white-space: pre-wrap; font-family: '${textStyle.objectText}'; text-align: ${textStyle.objectTextAlign}; font-size: calc(${textStyle.objectTextTextSize}% * ${objectTextScale}); --icc-text-scale: ${objectTextScale};`);
         styles.push(...buildTextAdvancedStyles(textStyle, 'objectText', { forDualLayer: true }));
         if (isActive && filterStyle.selCTextColorIsOn) {
             styles.push(buildColorOrGradientTextCss(filterStyle.selFilterCTextColor));
@@ -1083,7 +1107,7 @@
     let objectTextOutline = $derived.by(() => {
         if (!objectTextDualLayer) return '';
         let styles: string[] = [];
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.objectText}'; text-align: ${textStyle.objectTextAlign}; font-size: ${textStyle.objectTextTextSize}%; color: transparent;`);
+        styles.push(`white-space: pre-wrap; font-family: '${textStyle.objectText}'; text-align: ${textStyle.objectTextAlign}; font-size: calc(${textStyle.objectTextTextSize}% * ${objectTextScale}); color: transparent; --icc-text-scale: ${objectTextScale};`);
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'objectText'));
         if (objectColoredVignetteSkipsText) {
             styles.push('position: relative; z-index: 1;');
@@ -2704,7 +2728,7 @@
     let scoreText = $derived.by(() => {
         let style: string[] = [];
 
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
+        style.push(`font-family: '${textStyle.scoreText}'; font-size: calc(${textStyle.scoreTextSize}% * ${scoreTextScale}); text-align: ${textStyle.scoreTextAlign}; --icc-text-scale: ${scoreTextScale};`);
         style.push(...buildTextAdvancedStyles(textStyle, 'scoreText'));
         if (choice.isActive && filterStyle.selScoreTextColorIsOn) {
             style.push(buildColorOrGradientTextCss(filterStyle.selFilterSTextColor));
@@ -2952,7 +2976,7 @@
     function handleChoiceClick(e: MouseEvent) {
         if (useFastMobilePressDetection) {
             const now = performance.now();
-            if (now - choiceLastFastTapActivationAt < fastTapDedupWindowMs) {
+            if (now - choiceLastFastTapActivationAt < fastTapDedupWindowMs || shouldSuppressGlobalFastTapClick(now)) {
                 e.preventDefault();
                 e.stopPropagation();
                 return;
@@ -3030,6 +3054,7 @@
         if (dx > fastTapMoveThresholdPx || dy > fastTapMoveThresholdPx || scrolled || duration > fastTapDurationThresholdMs) return;
         e.preventDefault();
         e.stopPropagation();
+        armGlobalFastTapClickSuppression(now);
         activateObject(choice, row, e, true);
         choiceLastFastTapActivationAt = now;
     }

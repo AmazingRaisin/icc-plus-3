@@ -324,7 +324,7 @@
     import Slider from '@smui/slider';
     import Tooltip, { Wrapper } from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, toBackgroundFillCss, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy, cloneWithoutTransientImageLoadingState } from '$lib/store/store.svelte';
+    import { app as appRaw, currentComponent, rowMap, choiceMap, activatedMap, cleanActivated, generateRowId, dlgVariables, tmpActivatedMap, bgmVariables, bgmPlayer, toggleTheme, generateScoreId, generateObjectId, scoreSet, checkPointEnable, groupMap, objectDesignMap, rowDesignMap, hexToRgba, toBackgroundFillCss, useAltMenu, snackbarVariables, menuVariables, removeAnchor, clearClipboard, deleteDiscount, exportData, importData, musicPlayer, wordDialog, imgDialog, downloadAsImage, setWinWidthOverride, getExpressionProxy, cloneWithoutTransientImageLoadingState, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
     import type { GlobalSprite, Row, SelectableAddon } from '$lib/store/types';
@@ -1004,7 +1004,8 @@
 
         return styles.join(' ');
     });
-    let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px`);
+    let pointBarTextScale = $derived(resolveDynamicTextScale(app.styling, 'barText', bCreatorMode ? previewWindowWidth : width));
+    let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: calc(${app.styling.barTextSize}px * ${pointBarTextScale}); --icc-text-scale: ${pointBarTextScale};`);
     let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)} !important;`);
     let pointBarCenterStyle = $derived.by(() => {
         const raw = String(app.styling.barPointBoxJustify ?? 'space-around');

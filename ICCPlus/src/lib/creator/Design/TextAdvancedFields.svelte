@@ -3,7 +3,19 @@
     import VarField from '$lib/store/VarField.svelte';
     import type { Styling } from '$lib/store/types';
 
-    let { styling, owner, prefix, label }: { styling: Styling; owner: any; prefix: string; label: string } = $props();
+    let {
+        styling,
+        owner,
+        prefix,
+        label,
+        showDynamicSizeOption = true
+    }: {
+        styling: Styling;
+        owner: any;
+        prefix: string;
+        label: string;
+        showDynamicSizeOption?: boolean;
+    } = $props();
 
     function readValue<T>(key: string, fallback: T): T {
         const value = (styling as any)?.[key];
@@ -42,6 +54,43 @@
         label="Advanced Styling"
     />
     {#if showSubOptions(`${prefix}AdvancedStylingIsOn`, false)}
+        {#if showDynamicSizeOption}
+            <VarField
+                bind:value={() => readValue(`${prefix}DynamicSizeIsOn`, false), (v) => writeValue(`${prefix}DynamicSizeIsOn`, v)}
+                bind:expression={() => readExpression(`${prefix}DynamicSizeIsOn`), (v) => writeExpression(`${prefix}DynamicSizeIsOn`, v)}
+                type="checkbox"
+                label="Dynamic Text Sizing"
+            />
+            {#if showSubOptions(`${prefix}DynamicSizeIsOn`, false)}
+                <VarField
+                    bind:value={() => readValue(`${prefix}DynamicMinScale`, 0.6), (v) => writeValue(`${prefix}DynamicMinScale`, v)}
+                    bind:expression={() => readExpression(`${prefix}DynamicMinScale`), (v) => writeExpression(`${prefix}DynamicMinScale`, v)}
+                    type="number"
+                    label="Dynamic Min Scale"
+                    placeholder="0.6"
+                />
+                <VarField
+                    bind:value={() => readValue(`${prefix}DynamicMaxScale`, 1.5), (v) => writeValue(`${prefix}DynamicMaxScale`, v)}
+                    bind:expression={() => readExpression(`${prefix}DynamicMaxScale`), (v) => writeExpression(`${prefix}DynamicMaxScale`, v)}
+                    type="number"
+                    label="Dynamic Max Scale"
+                    placeholder="1.5"
+                />
+                <VarField
+                    bind:value={() => readValue(`${prefix}DynamicScaleFactor`, 1), (v) => writeValue(`${prefix}DynamicScaleFactor`, v)}
+                    bind:expression={() => readExpression(`${prefix}DynamicScaleFactor`), (v) => writeExpression(`${prefix}DynamicScaleFactor`, v)}
+                    type="number"
+                    label="Dynamic Scale Factor"
+                    placeholder="1"
+                />
+                <VarField
+                    bind:value={() => readValue(`${prefix}DynamicReverseIsOn`, false), (v) => writeValue(`${prefix}DynamicReverseIsOn`, v)}
+                    bind:expression={() => readExpression(`${prefix}DynamicReverseIsOn`), (v) => writeExpression(`${prefix}DynamicReverseIsOn`, v)}
+                    type="checkbox"
+                    label="Reverse Scaling"
+                />
+            {/if}
+        {/if}
         <VarField
             bind:value={() => readValue(`${prefix}OutlineIsOn`, false), (v) => writeValue(`${prefix}OutlineIsOn`, v)}
             bind:expression={() => readExpression(`${prefix}OutlineIsOn`), (v) => writeExpression(`${prefix}OutlineIsOn`, v)}

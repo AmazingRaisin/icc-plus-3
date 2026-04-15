@@ -229,7 +229,7 @@
     import Slider from '@smui/slider';
     import Tooltip from '$lib/custom/tooltip';
     import TopAppBar, { Row as AppBarRow, Section as AppBarSection } from '@smui/top-app-bar';
-    import { app as appRaw, currentComponent, currentTheme, dlgVariables, bgmVariables, downloadAsImage, loadFromDisk, cleanActivated, checkPointEnable, hexToRgba, toBackgroundFillCss, musicPlayer, wordDialog, imgDialog, jumpchainDialog, isElementVisible, wrapAudioPlayer, getExpressionProxy, viewerSettings, applyThemeVariables } from '$lib/store/store.svelte';
+    import { app as appRaw, currentComponent, currentTheme, dlgVariables, bgmVariables, downloadAsImage, loadFromDisk, cleanActivated, checkPointEnable, hexToRgba, toBackgroundFillCss, musicPlayer, wordDialog, imgDialog, jumpchainDialog, isElementVisible, wrapAudioPlayer, getExpressionProxy, viewerSettings, applyThemeVariables, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import GlobalSpriteLayer from '$lib/common/GlobalSpriteLayer.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
@@ -394,7 +394,8 @@
         }
         return s;
     });
-    let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px;`);
+    let pointBarTextScale = $derived(resolveDynamicTextScale(app.styling, 'barText', width));
+    let pointBarText = $derived(`color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: calc(${app.styling.barTextSize}px * ${pointBarTextScale}); --icc-text-scale: ${pointBarTextScale};`);
     let pointBarIcon = $derived(`color: ${hexToRgba(app.styling.barIconColor)} !important;`);
     let pointBarCenterStyle = $derived.by(() => {
         const raw = String(app.styling.barPointBoxJustify ?? 'space-around');

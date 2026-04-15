@@ -1542,7 +1542,7 @@
     import VarField from '$lib/store/VarField.svelte';
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, getImageSamplingNearestForField } from '$lib/store/store.svelte';
+    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
     import { perfMeasure } from '$lib/store/perfMetrics';
@@ -3037,11 +3037,14 @@
     });
     let addonForegroundLayer = $derived.by(() => addonForegroundStyles.layer);
     let addonForegroundOverlayLayer = $derived.by(() => addonForegroundStyles.overlay);
+    let addonTitleScale = $derived(resolveDynamicTextScale(textStyle, 'addonTitle', windowWidth));
+    let addonTextScale = $derived(resolveDynamicTextScale(textStyle, 'addonText', windowWidth));
+    let scoreTextScale = $derived(resolveDynamicTextScale(textStyle, 'scoreText', windowWidth));
 
     let addonTitle = $derived.by(() => {
         let styles: string[] = [];
 
-        styles.push(`white-space: pre-line; font-family: '${textStyle.addonTitle}'; font-size: ${textStyle.addonTitleTextSize}%; text-align: ${textStyle.addonTitleAlign};`);
+        styles.push(`white-space: pre-line; font-family: '${textStyle.addonTitle}'; font-size: calc(${textStyle.addonTitleTextSize}% * ${addonTitleScale}); text-align: ${textStyle.addonTitleAlign}; --icc-text-scale: ${addonTitleScale};`);
         if (!isEnabled && filterStyle.reqATitleColorIsOn) {
             styles.push(buildColorOrGradientTextCss(filterStyle.reqFilterATitleColor));
         } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selATitleColorIsOn) {
@@ -3067,7 +3070,7 @@
     let addonTitleOutline = $derived.by(() => {
         if (!addonTitleDualLayer) return '';
         let styles: string[] = [];
-        styles.push(`white-space: pre-line; font-family: '${textStyle.addonTitle}'; font-size: ${textStyle.addonTitleTextSize}%; text-align: ${textStyle.addonTitleAlign}; color: transparent;`);
+        styles.push(`white-space: pre-line; font-family: '${textStyle.addonTitle}'; font-size: calc(${textStyle.addonTitleTextSize}% * ${addonTitleScale}); text-align: ${textStyle.addonTitleAlign}; color: transparent; --icc-text-scale: ${addonTitleScale};`);
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'addonTitle'));
         if (addonColoredBackgroundVignetteSkipsText()) {
             styles.push('position: relative; z-index: 1;');
@@ -3085,7 +3088,7 @@
     let addonText = $derived.by(() => {
         let styles: string[] = [];
 
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.addonText}'; text-align: ${textStyle.addonTextAlign}; font-size: ${textStyle.addonTextTextSize}%;`);
+        styles.push(`white-space: pre-wrap; font-family: '${textStyle.addonText}'; text-align: ${textStyle.addonTextAlign}; font-size: calc(${textStyle.addonTextTextSize}% * ${addonTextScale}); --icc-text-scale: ${addonTextScale};`);
         if (!isEnabled && filterStyle.reqATextColorIsOn) {
             styles.push(buildColorOrGradientTextCss(filterStyle.reqFilterATextColor));
         } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selATextColorIsOn) {
@@ -3109,7 +3112,7 @@
     let addonTextOutline = $derived.by(() => {
         if (!addonTextDualLayer) return '';
         let styles: string[] = [];
-        styles.push(`white-space: pre-wrap; font-family: '${textStyle.addonText}'; text-align: ${textStyle.addonTextAlign}; font-size: ${textStyle.addonTextTextSize}%; color: transparent;`);
+        styles.push(`white-space: pre-wrap; font-family: '${textStyle.addonText}'; text-align: ${textStyle.addonTextAlign}; font-size: calc(${textStyle.addonTextTextSize}% * ${addonTextScale}); color: transparent; --icc-text-scale: ${addonTextScale};`);
         styles.push(...buildTextAdvancedOutlineStyles(textStyle, 'addonText'));
         if (addonColoredBackgroundVignetteSkipsText()) {
             styles.push('position: relative; z-index: 1;');
@@ -3519,7 +3522,7 @@
     let scoreText = $derived.by(() => {
         let style: string[] = [];
 
-        style.push(`font-family: '${textStyle.scoreText}'; font-size: ${textStyle.scoreTextSize}%; text-align: ${textStyle.scoreTextAlign};`);
+        style.push(`font-family: '${textStyle.scoreText}'; font-size: calc(${textStyle.scoreTextSize}% * ${scoreTextScale}); text-align: ${textStyle.scoreTextAlign}; --icc-text-scale: ${scoreTextScale};`);
         if (!isEnabled && filterStyle.reqScoreTextColorIsOn) {
             style.push(buildColorOrGradientTextCss(filterStyle.reqFilterSTextColor));
         } else if ((addon.isActive || isActive && !addon.isSelectable) && filterStyle.selScoreTextColorIsOn) {

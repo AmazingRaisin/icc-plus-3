@@ -187,7 +187,7 @@
             if (typeof app.exportSiteShowBackpackButton !== 'boolean') app.exportSiteShowBackpackButton = true;
             if (typeof app.exportSiteShowSideMenuButton !== 'boolean') app.exportSiteShowSideMenuButton = true;
             if (typeof app.exportSiteHideScoresUpdated !== 'boolean') app.exportSiteHideScoresUpdated = true;
-            if (typeof app.disableFastMobilePressDetectionMode !== 'boolean') app.disableFastMobilePressDetectionMode = false;
+            if (typeof app.disableFastMobilePressDetectionMode !== 'boolean') app.disableFastMobilePressDetectionMode = true;
         }
         wasOpen = open;
     });

@@ -65,7 +65,7 @@
 </div>
 
 <script lang="ts">
-    import { app as appRaw, hexToRgba, getExpressionProxy, replaceText, buildBorderCss, buildColorOrGradientTextCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText } from "$lib/store/store.svelte";
+    import { app as appRaw, hexToRgba, getExpressionProxy, replaceText, buildBorderCss, buildColorOrGradientTextCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, winWidth, resolveDynamicTextScale } from "$lib/store/store.svelte";
     import { buildNineSliceBackgroundStyle } from "$lib/store/nineSliceBackground";
     import type { PointType } from "$lib/store/types";
 
@@ -74,9 +74,11 @@
     let point = $derived(getExpressionProxy(pointRaw));
     let pointBeforeText = $derived(replaceText(point.beforeText ?? ''));
     let pointAfterText = $derived(replaceText(point.afterText ?? ''));
+    let viewportWidth = $derived(($winWidth && $winWidth > 0) ? $winWidth : 1280);
+    let pointBarTextScale = $derived(resolveDynamicTextScale(app.styling, 'barText', viewportWidth));
 
     let pointBarText = $derived.by(() => {
-        let s = `color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: ${app.styling.barTextSize}px;`;
+        let s = `color: ${hexToRgba(app.styling.barTextColor)}; margin: ${app.styling.barTextMargin}px; padding: ${app.styling.barTextPadding}px; font-family: '${app.styling.barTextFont}'; font-size: calc(${app.styling.barTextSize}px * ${pointBarTextScale}); --icc-text-scale: ${pointBarTextScale};`;
         if (app.styling.barTextAdvancedStylingIsOn) {
             if (app.styling.barTextOutlineIsOn) {
                 const w = Number(app.styling.barTextOutlineWidth ?? 1);
@@ -186,7 +188,8 @@
 
         const styles: string[] = [];
         const size = Number(point.pointPrivateTextSize);
-        if (Number.isFinite(size) && size > 0) styles.push(`font-size: ${size}px;`);
+        const pointPrivateScale = resolveDynamicTextScale(point as any, 'pointPrivateText', viewportWidth);
+        if (Number.isFinite(size) && size > 0) styles.push(`font-size: calc(${size}px * ${pointPrivateScale}); --icc-text-scale: ${pointPrivateScale};`);
         styles.push(...buildTextAdvancedStyles(styleSource, 'pointPrivateText', { forDualLayer: true }));
         if (shouldUseDualLayerText(styleSource, 'pointPrivateText')) {
             styles.push(...buildTextAdvancedOutlineStyles(styleSource, 'pointPrivateText').filter((line) => line !== 'color: transparent;' && line !== '-webkit-text-fill-color: transparent;'));

@@ -24,7 +24,7 @@
 <script lang="ts">
     import IconButton from '@smui/icon-button';
     import type { Row, Choice, SelectableAddon } from '$lib/store/types';
-    import { pointTypeMap, dlgVariables, getStyling, hexToRgba, getExpressionProxy } from '$lib/store/store.svelte';
+    import { pointTypeMap, dlgVariables, getStyling, hexToRgba, getExpressionProxy, winWidth, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import Slider from '@smui/slider';
 
     const { isEnabled, row: rowRaw, choice: choiceRaw, addon: addonRaw, selectedOneMore, selectedOneLess }: { isEnabled:boolean, row: Row, choice: Choice, addon?: SelectableAddon, selectedOneMore: () => void, selectedOneLess: () => void } = $props();
@@ -49,11 +49,14 @@
     });
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let multiChoiceStyle = $derived(getStyling('privateMultiChoiceIsOn', row, choice));
+    let viewportWidth = $derived(($winWidth && $winWidth > 0) ? $winWidth : 1280);
+    let multiChoiceTextScale = $derived(resolveDynamicTextScale(multiChoiceStyle, 'multiChoiceText', viewportWidth));
+    let multiChoiceCounterScale = $derived(resolveDynamicTextScale(multiChoiceStyle, 'multiChoiceCounter', viewportWidth));
     let multiChoiceText = $derived.by(() => {
-        return `font-family: '${multiChoiceStyle.multiChoiceTextFont}'; color: ${hexToRgba(textStyle.scoreTextColor)}; font-size: ${multiChoiceStyle.multiChoiceTextSize}%; align-content: center;`;
+        return `font-family: '${multiChoiceStyle.multiChoiceTextFont}'; color: ${hexToRgba(textStyle.scoreTextColor)}; font-size: calc(${multiChoiceStyle.multiChoiceTextSize}% * ${multiChoiceTextScale}); --icc-text-scale: ${multiChoiceTextScale}; align-content: center;`;
     });
     let multiChoiceButton = $derived.by(() => {
-        return `font-size: ${multiChoiceStyle.multiChoiceCounterSize}%; color: ${hexToRgba(textStyle.scoreTextColor)};`;
+        return `font-size: calc(${multiChoiceStyle.multiChoiceCounterSize}% * ${multiChoiceCounterScale}); --icc-text-scale: ${multiChoiceCounterScale}; color: ${hexToRgba(textStyle.scoreTextColor)};`;
     });
 
     $effect(() => {
