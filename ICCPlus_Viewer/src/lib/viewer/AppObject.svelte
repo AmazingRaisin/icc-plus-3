@@ -2825,7 +2825,7 @@
                     if (gradient) bgStyles.bgImage = `background-image: ${gradient};`;
                 }
             }
-            if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && choice.multipleUseVariable === 0))) {
+            if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && Number(choice.multipleUseVariable ?? 0) === Number(choice.numMultipleTimesMinus ?? 0)))) {
                 bgStyles.cursor = `cursor: pointer;`;
             }
         } else {
@@ -3104,7 +3104,7 @@
                     && !localChoice.forcedActivated;
                 if (!localChoice.isActive && canSelectParent) {
                     if (localChoice.isSelectableMultiple) {
-                        if (localChoice.id === choice.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+                        if (localChoice.id === choice.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                             if (!closestByClassPrefix(target, 'multi-', 'choice-')) {
                                 selectedOneMore(localChoice, origRow, options);
                             }
@@ -3119,7 +3119,7 @@
         }
 
         if (localChoice.isSelectableMultiple) {
-            if (localChoice.id === choice.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+            if (localChoice.id === choice.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                 if (target) {
                     if (closestByClassPrefix(target, 'multi-', 'choice-')) return;
                 }

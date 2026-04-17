@@ -97,7 +97,7 @@
     <div class="point-slot">
         <div class="d-row justify-center title--text">
             <Wrapper text="Create New Requirement">
-                <IconButton onclickcapture={() => {dlgVariables.data = required; dlgVariables.currentDialog = 'appRequirement'; dlgVariables.isWord = true;}} size="mini"><i class="mdi mdi-key-plus"></i></IconButton>
+                <IconButton onclickcapture={() => openRequirementMenu(required, true)} size="mini"><i class="mdi mdi-key-plus"></i></IconButton>
             </Wrapper>
         </div>
         <Textfield bind:value={() => required.orNum ?? 1, (e) => required.orNum = e} onchange={() => required.orNum = Math.max(required.orNum || 0, 0)} label="{required.required ? 'Matching' : 'Non-Matching'} Count" type="number" input$min={0} variant="filled" />
@@ -105,7 +105,7 @@
             <div class="row gy-3 p-2" bind:clientWidth={width}>
                 {#each required.orRequireds as req, i}
                     <div class={col6}>
-                        <ObjectInnerReq required={req} />
+                        <ObjectInnerReq required={req} onOpenRequirementMenu={onOpenRequirementMenu} />
                         <Button onclickcapture={() => deleteInnerReq(i)} class="w-100 mt-1" variant="raised">
                             <Label>Delete</Label>
                         </Button>
@@ -172,7 +172,7 @@
     import { groupMap, rowMap, getGroupLabel, getPointTypeLabel, getRowLabel, getRows, getPointTypes, getGroups, getGlobalRequirement, getWords, getGlobalReqLabel, dlgVariables } from '$lib/store/store.svelte';
     import type { Requireds } from '$lib/store/types';
 
-    const { required }: { required: Requireds; } = $props();
+    const { required, onOpenRequirementMenu }: { required: Requireds; onOpenRequirementMenu?: (target: any, orReq?: boolean) => void; } = $props();
     const pointReqOperators = [{
         text: '> More than',
         value: '1'
@@ -245,5 +245,15 @@
         if (required.orRequireds) {
             required.orRequireds.splice(index, 1);
         }
+    }
+
+    function openRequirementMenu(target: any, orReq = false) {
+        if (onOpenRequirementMenu) {
+            onOpenRequirementMenu(target, orReq);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.currentDialog = 'appRequirement';
+        dlgVariables.isWord = orReq;
     }
 </script>

@@ -1,4 +1,4 @@
-{#if !data.hideCounterUntilSelect || data.multipleUseVariable !== 0}
+{#if !data.hideCounterUntilSelect || Number(data.multipleUseVariable ?? 0) !== Number(data.numMultipleTimesMinus ?? 0)}
     <div class="d-row justify-space-around w-100 multi-counter">
         {#if !data.hideCounter}
             <IconButton class="counter-icons" disabled={!isEnabled} onclickcapture={clickCounterMinus}>
@@ -16,7 +16,7 @@
     </div>
     {#if data.useSlider}
         <div class="px-5 w-100 multi-slider">
-            <Slider bind:value={sliderNum} min={data.numMultipleTimesMinus} max={data.numMultipleTimesPluss} step={1} class="mx-2" onpointerup={handleSliderUp} disabled={!isEnabled} discrete />
+            <Slider bind:value={sliderNum} min={Math.min(sliderMin, sliderNum)} max={Math.max(sliderMax, sliderNum)} step={1} class="mx-2" onpointerup={handleSliderUp} disabled={!isEnabled} discrete />
         </div>
     {/if}
 {/if}
@@ -49,6 +49,15 @@
     });
     let textStyle = $derived(getStyling('privateTextIsOn', row, choice));
     let multiChoiceStyle = $derived(getStyling('privateMultiChoiceIsOn', row, choice));
+    let sliderMin = $derived.by(() => {
+        const raw = Number(data.numMultipleTimesMinus ?? 0);
+        return Number.isFinite(raw) ? Math.trunc(raw) : 0;
+    });
+    let sliderMax = $derived.by(() => {
+        const raw = Number(data.numMultipleTimesPluss ?? sliderMin);
+        const max = Number.isFinite(raw) ? Math.trunc(raw) : sliderMin;
+        return Math.max(sliderMin, max);
+    });
     let multiChoiceText = $derived.by(() => {
         return `font-family: '${multiChoiceStyle.multiChoiceTextFont}'; color: ${hexToRgba(textStyle.scoreTextColor)}; font-size: ${multiChoiceStyle.multiChoiceTextSize}%; align-content: center;`;
     });
@@ -56,11 +65,37 @@
         return `font-size: ${multiChoiceStyle.multiChoiceCounterSize}%; color: ${hexToRgba(textStyle.scoreTextColor)};`;
     });
 
-    $effect(() => {
-        if (choice.useSlider) {
-            sliderNum = multipleNum;
+    function clampToSliderRange(value: number): number {
+        const raw = Number(value);
+        const normalized = Number.isFinite(raw) ? Math.trunc(raw) : sliderMin;
+        return Math.min(Math.max(normalized, sliderMin), sliderMax);
+    }
+
+    function moveToValue(targetValue: number) {
+        const currentRaw = Number(multipleNum);
+        const currentValue = clampToSliderRange(currentRaw);
+        if (currentRaw !== currentValue && data.isMultipleUseVariable) {
+            data.multipleUseVariable = currentValue;
         }
-    })
+        const loop = targetValue - currentValue;
+        for (let i = 0; i < Math.abs(loop); i++) {
+            if (loop > 0) {
+                selectedOneMore();
+            } else {
+                selectedOneLess();
+            }
+        }
+    }
+
+    $effect(() => {
+        const clampedCurrent = clampToSliderRange(Number(multipleNum));
+        if (clampedCurrent !== Number(multipleNum)) {
+            moveToValue(clampedCurrent);
+        }
+        if (data.useSlider) {
+            sliderNum = clampedCurrent;
+        }
+    });
 
     function clickCounterPlus(e: Event) {
         selectedOneMore();
@@ -71,14 +106,8 @@
     }
 
     function handleSliderUp() {
-        const loop = sliderNum - multipleNum;
-        for (let i = 0; i < Math.abs(loop); i++) {
-            if (loop > 0) {
-                selectedOneMore();
-            } else {
-                selectedOneLess();
-            }
-        }
+        sliderNum = clampToSliderRange(sliderNum);
+        moveToValue(sliderNum);
         if (document.activeElement) {
             (document.activeElement as HTMLElement).blur();
         }
@@ -87,20 +116,13 @@
     function clickNumber(e: Event) {
         if (isEnabled) {
             dlgVariables.currentDialog = 'selectDialog';
-            dlgVariables.choice = choice;
+            dlgVariables.choice = data as any;
             dlgVariables.func = handleManually;
         }
     }
 
     function handleManually(num: number) {
-        const loop = num - choice.multipleUseVariable;
-        for (let i = 0; i < Math.abs(loop); i++) {
-            if (loop > 0) {
-                selectedOneMore();
-            } else {
-                selectedOneLess();
-            }
-        }
+        moveToValue(clampToSliderRange(num));
     }
 
 </script>

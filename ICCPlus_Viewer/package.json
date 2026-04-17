@@ -52,6 +52,7 @@
     "cropperjs": "^1.6.2",
     "dompurify": "^3.2.6",
     "html-to-image": "^1.11.13",
+    "onnxruntime-web": "^1.24.3",
     "patch-package": "^8.0.0",
     "propper": "^1.0.4",
     "resize-observer-polyfill": "^1.5.1",

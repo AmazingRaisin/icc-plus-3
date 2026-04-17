@@ -61,7 +61,7 @@
                     </div>
                     <div class="row g-1 px-2 pb-2">
                         <div class={app.hideChoiceDT ? 'col-12' : col6}>
-                            <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => changeObjectId()} label="Choice Id" variant="filled" disabled={choice.isActive} />
+                            <Textfield bind:value={choice.id} onfocus={() => choiceId = choice.id} onchange={() => changeObjectId()} label="Choice Id" variant="filled" disabled={choice.isActive || disableUniqueIds} />
                         </div>
                         {#if !app.hideChoiceDT}
                             <div class={col6}>
@@ -107,7 +107,7 @@
                                 <div class="row gy-4">
                                     {#each choice.scores as score, i}
                                         <div class="col-12 p-0">
-                                            <ObjectScore score={score} choice={choice} isEditModeOn={true} num={i} />
+                                            <ObjectScore score={score} choice={choice} isEditModeOn={true} num={i} onOpenRequirementMenu={openRequirementMenu} />
                                             <Button onclickcapture={() => {choice.scores.splice(i, 1); scoreSet.delete(score.idx)}} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
                                                 <Label>Delete</Label>
                                             </Button>
@@ -147,7 +147,7 @@
                                     </div>
                                     {#each choice.addons as addon, i}
                                         <div class="col-12 p-0">
-                                            <ObjectAddon row={row} choice={choice} addon={addon} isEditModeOn={true} index={i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv}/>
+                                            <ObjectAddon row={row} choice={choice} addon={addon} isEditModeOn={true} index={i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} mainDiv={mainDiv} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu}/>
                                             <Button disabled={addon.isActive} onclickcapture={() => {choiceMap.delete(addon.id); choice.addons.splice(i, 1);}} class="w-100 mt-1" variant="raised">
                                                 <Label>Delete</Label>
                                             </Button>
@@ -158,23 +158,32 @@
                             </AcdContent>
                         </Panel>
                     {/if}
-                    {#if choice.requireds.length > 0}
+                    {#if choice.requireds.length > 0 || choiceRequirementScriptCount > 0}
                         <Panel class="bordered-panel {panelReq ? 'on-top' : ''}" bind:open={panelReq} variant="unelevated" conditionalRender={true}>
                             <Header class="p-0">
-                                Requirements: {choice.requireds.length}
+                                Requirements: {choice.requireds.length + choiceRequirementScriptCount}
                             </Header>
                             <AcdContent style="overflow:visible">
                                 {#if panelReq}
-                                <div class="row">
-                                    {#each choice.requireds as req, i}
-                                        <div class="{req.requireds.length > 0 || req.type === 'or' ? 'col-12' : reqCol} p-2">
-                                            <ObjectRequired required={req} isEditModeOn={true} data={choice} index={i} />
-                                            <Button onclickcapture={() => choice.requireds.splice(i, 1)} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
-                                                <Label>Delete</Label>
-                                            </Button>
+                                {#if choiceRequirementScriptCount > 0}
+                                    <div class="row">
+                                        <div class="col-12 p-2">
+                                            <ObjectInlineScriptRequirements entity={choiceRaw} onOpenMenu={() => openRequirementMenu(choice)} />
                                         </div>
-                                    {/each}
-                                </div>
+                                    </div>
+                                {/if}
+                                {#if choice.requireds.length > 0}
+                                    <div class="row">
+                                        {#each choice.requireds as req, i}
+                                            <div class="{req.requireds.length > 0 || req.type === 'or' ? 'col-12' : reqCol} p-2">
+                                                <ObjectRequired required={req} isEditModeOn={true} data={choice} index={i} onOpenRequirementMenu={openRequirementMenu} />
+                                                <Button onclickcapture={() => choice.requireds.splice(i, 1)} class="w-100 mt-1" variant="raised" disabled={choice.isActive}>
+                                                    <Label>Delete</Label>
+                                                </Button>
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {/if}
                                 {/if}
                             </AcdContent>
                         </Panel>
@@ -346,7 +355,17 @@
                                                 <div class:disabled={choice.isActive} class="col-12 m-1 px-2">
                                                     <Wrapper text="Some features may not work properly if this value is set below 0.">
                                                         <VarField
-                                                            bind:value={() => choice.numMultipleTimesMinus ?? 0, (v) => { choice.numMultipleTimesMinus = v; choice.initMultipleTimesMinus = v; }}
+                                                            bind:value={() => choice.numMultipleTimesMinus ?? 0, (v) => {
+                                                                const min = Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : 0;
+                                                                const currentMaxRaw = Number(choice.numMultipleTimesPluss ?? min);
+                                                                const max = Number.isFinite(currentMaxRaw) ? Math.trunc(currentMaxRaw) : min;
+                                                                choice.numMultipleTimesMinus = min;
+                                                                choice.initMultipleTimesMinus = min;
+                                                                choice.numMultipleTimesPluss = Math.max(min, max);
+                                                                const currentValueRaw = Number(choice.multipleUseVariable ?? min);
+                                                                const currentValue = Number.isFinite(currentValueRaw) ? Math.trunc(currentValueRaw) : min;
+                                                                choice.multipleUseVariable = Math.min(Math.max(currentValue, min), choice.numMultipleTimesPluss);
+                                                            }}
                                                             bind:expression={() => choice.varExpressions?.numMultipleTimesMinus ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.numMultipleTimesMinus = v; else delete choice.varExpressions.numMultipleTimesMinus; }}
                                                             type="number"
                                                             label="Minus Stop"
@@ -354,7 +373,15 @@
                                                         />
                                                     </Wrapper>
                                                     <VarField
-                                                        bind:value={() => choice.numMultipleTimesPluss ?? 0, (v) => choice.numMultipleTimesPluss = v}
+                                                        bind:value={() => choice.numMultipleTimesPluss ?? 0, (v) => {
+                                                            const min = Number.isFinite(Number(choice.numMultipleTimesMinus ?? 0)) ? Math.trunc(Number(choice.numMultipleTimesMinus ?? 0)) : 0;
+                                                            const maxRaw = Number(v);
+                                                            const max = Number.isFinite(maxRaw) ? Math.trunc(maxRaw) : min;
+                                                            choice.numMultipleTimesPluss = Math.max(min, max);
+                                                            const currentValueRaw = Number(choice.multipleUseVariable ?? min);
+                                                            const currentValue = Number.isFinite(currentValueRaw) ? Math.trunc(currentValueRaw) : min;
+                                                            choice.multipleUseVariable = Math.min(Math.max(currentValue, min), choice.numMultipleTimesPluss);
+                                                        }}
                                                         bind:expression={() => choice.varExpressions?.numMultipleTimesPluss ?? '', (v) => { if (!choice.varExpressions) choice.varExpressions = {}; if (v) choice.varExpressions.numMultipleTimesPluss = v; else delete choice.varExpressions.numMultipleTimesPluss; }}
                                                         type="number"
                                                         label="Plus Stop"
@@ -1272,7 +1299,7 @@
                 <div class="w-100" style={choicePageContentStyle}>
                 {#if choicePagesEnabled && activeChoicePageAddon}
                     <div class="row g-0 p-0 w-100{addonJustify}" style={choicePageAddonRowStyle}>
-                        <ObjectAddon row={row} choice={choice} addon={activeChoicePageAddon} index={getAddonRenderIndex(activeChoicePageAddon, 0, !!activeChoicePageAddon?.isSelectable)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={true} isBackpack={isBackpack} bCreatorMode={bCreatorMode} fillContainerHeight={true} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} />
+                        <ObjectAddon row={row} choice={choice} addon={activeChoicePageAddon} index={getAddonRenderIndex(activeChoicePageAddon, 0, !!activeChoicePageAddon?.isSelectable)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={true} isBackpack={isBackpack} bCreatorMode={bCreatorMode} fillContainerHeight={true} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu} />
                     </div>
                 {:else if choice.template === 1 || choice.template === 4 || choice.template === 5 || row.choicesShareTemplate}
                     {#if choice.isFreeFormChoice && choice.freeFormData}
@@ -1381,7 +1408,7 @@
                             <div class="row g-0 p-0 w-100{addonJustify}" style={choiceAddonRowStyle}>
                                 {#each nAddons as addon, i}
                                     {#if shouldDisplayAddon(addon)}
-                                        <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} />
+                                        <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu} />
                                     {/if}
                                 {/each}
                             </div>
@@ -1465,7 +1492,7 @@
                                     <div class="row g-0 p-0 col w-100{addonJustify}" style={choiceAddonRowStyle}>
                                         {#each nAddons as addon, i}
                                             {#if shouldDisplayAddon(addon)}
-                                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} />
+                                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu} />
                                             {/if}
                                         {/each}
                                     </div>
@@ -1549,7 +1576,7 @@
                                     <div class="row g-0 p-0 col w-100{addonJustify}" style={choiceAddonRowStyle}>
                                         {#each nAddons as addon, i}
                                             {#if shouldDisplayAddon(addon)}
-                                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} />
+                                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, false)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu} />
                                             {/if}
                                         {/each}
                                     </div>
@@ -1621,7 +1648,7 @@
                     <div bind:clientHeight={selectableAddonRowClientHeight} class="row g-0 p-0 w-100{addonJustify}" style={selectableAddonRowStyle}>
                         {#each sAddons as addon, i}
                             {#if shouldDisplayAddon(addon)}
-                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, true)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} fillSelectableSpace={fullHeight && choiceHasSelectableAddons} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} />
+                                <ObjectAddon row={row} choice={choice} addon={addon} index={getAddonRenderIndex(addon, i, true)} isEnabled={isEnabled} windowWidth={windowWidth} preloadImages={preloadImages} isFirst={firstAddonIndex === i} isBackpack={isBackpack} bCreatorMode={bCreatorMode} fillSelectableSpace={fullHeight && choiceHasSelectableAddons} choiceClientWidth={objectClientWidth} choiceClientHeight={objectClientHeight} mainDiv={mainDiv} useChoiceLayerFilterMode={useChoiceLayerFilterMode} useChoiceLayerFilterClipping={useChoiceLayerAddonIsolation} disableUniqueIds={disableUniqueIds} onOpenRequirementTypeChooser={onOpenRequirementTypeChooser} onOpenRequirementMenu={openRequirementMenu} />
                             {/if}
                         {/each}
                     </div>
@@ -1693,6 +1720,7 @@
     import FreeFormViewer from './FreeForm/FreeFormViewer.svelte';
     import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
+    import ObjectInlineScriptRequirements from './Object/ObjectInlineScriptRequirements.svelte';
     import ObjectAddon from './Object/ObjectAddon.svelte';
     import ObjectGroup from './Object/ObjectGroup.svelte';
     import ObjectMultiChoice from './Object/ObjectMultiChoice.svelte';
@@ -1711,12 +1739,13 @@
     import { buildInverseFilterDeclaration } from '$lib/viewer/filterBypass';
 	import type { Addon, BgStyles, Choice, ChoiceOptions, Filters, Row, SelectableAddon } from '$lib/store/types';
 	import { app as appRaw, checkDupId, choiceMap, groupMap, getChoiceLabel, getRowLabel, getGroupLabel, getStyling, getPointTypeLabel, objectWidths, checkRequirements, checkAllScriptRequirements, sanitizeArg, replaceText, activatedMap, tmpActivatedMap, objectWidthToNum, generateObjectId, dlgVariables, snackbarVariables, getChoices, getGroups, getPointTypes, getRows, getVariables, getWords, objectDesignMap, winWidth, generateScoreId, scoreSet, getBackpackChoices, getBackpackRows, hexToRgba, toBackgroundFillCss, menuVariables, removeAnchor, pasteObject, clearClipboard, deleteDiscount, exportData, selectObject, deselectObject, selectedOneMore, selectedOneLess, imgDialog, closestByClassPrefix, getSelectables, getBackpackSelectables, resolveField, getExpressionProxy, getBatchVariableModificationIds, isElementVisible, checkScriptRequirement, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, cloneWithoutTransientImageLoadingState, buildColorOrGradientTextCss, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
+    import { getRequirementScriptCount } from '$lib/store/requirementScripts';
     import { tick } from 'svelte';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
 
     export { activateObject, options };
     
-    const { row: rowRaw, choice: choiceRaw, index, windowWidth, bCreatorMode, viewerMode = false, preloadImages = false, isBackpack, mainDiv, isSearch = false, forceObjectWidthClass = '' }: { row: Row, choice: Choice, index: number, windowWidth: number, bCreatorMode: boolean, viewerMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, forceObjectWidthClass?: string } = $props();
+    const { row: rowRaw, choice: choiceRaw, index, windowWidth, bCreatorMode, viewerMode = false, preloadImages = false, isBackpack, mainDiv, isSearch = false, forceObjectWidthClass = '', onOpenChoiceSettings, onOpenRequirementTypeChooser, onOpenRequirementMenu, onRequestDeleteChoice, onRequestCloneChoice, disableUniqueIds = false }: { row: Row, choice: Choice, index: number, windowWidth: number, bCreatorMode: boolean, viewerMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement, isSearch?: boolean, forceObjectWidthClass?: string, onOpenChoiceSettings?: (row: Row, choice: Choice) => void, onOpenRequirementTypeChooser?: (target: any) => void, onOpenRequirementMenu?: (target: any, orReq?: boolean) => void, onRequestDeleteChoice?: (row: Row, choice: Choice) => void, onRequestCloneChoice?: (row: Row, choice: Choice) => void, disableUniqueIds?: boolean } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let row = $derived(getExpressionProxy(rowRaw));
     let choice = $derived(getExpressionProxy(choiceRaw));
@@ -2094,15 +2123,35 @@
         text: 'Move Left',
         icon: 'mdi mdi-chevron-left'
     }, {
-        action: () => { deleteObject() },
+        action: () => {
+            if (onRequestDeleteChoice) {
+                onRequestDeleteChoice(rowRaw, choiceRaw);
+                return;
+            }
+            deleteObject();
+        },
         text: 'Delete Choice',
         icon: 'mdi mdi-delete-forever'
     }, {
-        action: () => { dlgVariables.currentDialog = 'appObjectSettings'; dlgVariables.row = row; dlgVariables.choice = choice; },
+        action: () => {
+            if (onOpenChoiceSettings) {
+                onOpenChoiceSettings(rowRaw, choiceRaw);
+            } else {
+                dlgVariables.currentDialog = 'appObjectSettings';
+                dlgVariables.row = row;
+                dlgVariables.choice = choice;
+            }
+        },
         text: 'Choice Settings',
         icon: 'mdi mdi-cog'
     }, {
-        action: () => { cloneObject() },
+        action: () => {
+            if (onRequestCloneChoice) {
+                onRequestCloneChoice(rowRaw, choiceRaw);
+                return;
+            }
+            cloneObject();
+        },
         contextAction: (e: MouseEvent) => { choiceContext(e) },
         text: 'L: Clone Choice<br>R: Context Menu',
         icon: 'mdi mdi-content-copy'
@@ -2122,7 +2171,7 @@
         text: 'L: Create Addon<br>R: Context Menu',
         icon: 'mdi mdi-comment-plus'
     }, {
-        action: () => { dlgVariables.currentDialog = 'appRequirement'; dlgVariables.data = choice; dlgVariables.isWord = false; },
+        action: () => { openRequirementTypeChooser(choice); },
         contextAction: (e: MouseEvent) => { requiredContext(e) },
         text: 'L: Create Requirement<br>R: Context Menu',
         icon: 'mdi mdi-key-plus'
@@ -4435,6 +4484,7 @@
         }
         return result;
     });
+    let choiceRequirementScriptCount = $derived.by(() => getRequirementScriptCount(choiceRaw));
 
     $effect(() => {
         if (mainDiv) options.mainDiv = mainDiv;
@@ -4656,6 +4706,26 @@
         }
     }
 
+    function openRequirementTypeChooser(target: any) {
+        if (onOpenRequirementTypeChooser) {
+            onOpenRequirementTypeChooser(target);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.isWord = false;
+        dlgVariables.currentDialog = 'appRequirementTypeChooser';
+    }
+
+    function openRequirementMenu(target: any, orReq = false) {
+        if (onOpenRequirementMenu) {
+            onOpenRequirementMenu(target, orReq);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.isWord = orReq;
+        dlgVariables.currentDialog = 'appRequirement';
+    }
+
     function choiceContext(e: MouseEvent) {
         const target = e.currentTarget as HTMLElement;
         e.preventDefault();
@@ -4689,6 +4759,10 @@
         menuVariables.copy = () => copyRequireds();
         menuVariables.paste = () => pasteRequired();
         menuVariables.clear = () => clearClipboard(2);
+        menuVariables.menu = () => {
+            removeAnchor();
+            openRequirementMenu(choice);
+        };
         menuVariables.export = () => exportData(choice.requireds, 'req');
         menuVariables.parent = choice;
         menuVariables.importType = 'req';
@@ -5048,7 +5122,7 @@
                     if (gradient) bgStyles.bgImage = `background-image: ${gradient};`;
                 }
             }
-            if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && choice.multipleUseVariable === 0))) {
+            if (isEnabled && app.isPointerCursor && !choice.isNotSelectable && (!choice.isSelectableMultiple || (choice.allowSelectByClick && Number(choice.multipleUseVariable ?? 0) === Number(choice.numMultipleTimesMinus ?? 0)))) {
                 bgStyles.cursor = `cursor: pointer;`;
             }
         } else {
@@ -5241,7 +5315,7 @@
                     && !localChoice.forcedActivated;
                 if (!localChoice.isActive && canSelectParent) {
                     if (localChoice.isSelectableMultiple) {
-                        if (localChoice.id === choice.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+                        if (localChoice.id === choice.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                             if (!closestByClassPrefix(target, 'multi-', 'choice-')) {
                                 selectedOneMore(localChoice, origRow, options);
                             }
@@ -5256,7 +5330,7 @@
         }
 
         if (localChoice.isSelectableMultiple) {
-            if (localChoice.id === choice.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+            if (localChoice.id === choice.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                 if (target) {
                     if (closestByClassPrefix(target, 'multi-', 'choice-')) return;
                 }

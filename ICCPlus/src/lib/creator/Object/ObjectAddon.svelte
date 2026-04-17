@@ -10,8 +10,8 @@
                         <IconButton onclickcapture={createNewScore}><i class="mdi mdi-numeric-9-plus-box"></i></IconButton>
                     </Wrapper>
                 {/if}
-                <Wrapper text="Create Requirement">
-                    <IconButton onclickcapture={() => {dlgVariables.data = addon; dlgVariables.currentDialog = 'appRequirement'; dlgVariables.isWord = false;}}><i class="mdi mdi-key-plus"></i></IconButton>
+                <Wrapper text="L: Create Requirement<br>R: Context Menu">
+                    <IconButton onclickcapture={() => openRequirementTypeChooser(addon)} oncontextmenu={requiredContext}><i class="mdi mdi-key-plus"></i></IconButton>
                 </Wrapper>
                 <Wrapper text="Copy Addon">
                     <IconButton disabled={addon.isActive} onclickcapture={copyAddon}><i class="mdi mdi-clipboard-outline"></i></IconButton>
@@ -60,23 +60,26 @@
             {/if}
             <div class="{addon.isActive ? 'disabled ' : ''}col-12 m-1 p-0">
                 <Wrapper text="Selectable Addons are always shown below other Addons.">
-                    <VarField
-                        bind:value={() => addon.isSelectable ?? false, (v) => {
-                            const prev = !!addon.isSelectable;
-                            addon.isSelectable = !!v;
-                            if (!!v !== prev) toggleSelectable();
-                        }}
-                        bind:expression={() => addon.varExpressions?.isSelectable ?? '', (v) => { if (!addon.varExpressions) addon.varExpressions = {}; if (v) addon.varExpressions.isSelectable = v; else delete addon.varExpressions.isSelectable; }}
-                        type="checkbox"
-                        label="This addon is selectable"
-                    />
+                    <FormField class="w-100">
+                        <Checkbox
+                            bind:checked={() => addon.isSelectable ?? false, (v) => {
+                                if (addon.varExpressions) delete addon.varExpressions.isSelectable;
+                                const prev = !!addon.isSelectable;
+                                addon.isSelectable = !!v;
+                                if (!!v !== prev) toggleSelectable();
+                            }}
+                        />
+                        {#snippet label()}
+                            This addon is selectable
+                        {/snippet}
+                    </FormField>
                 </Wrapper>
             </div>
             <div class="col-12">
                 <div class="row g-1">
                     {#if addon.isSelectable}
                         <div class="col-12">
-                            <Textfield bind:value={addon.id} onfocus={() => addonId = addon.id} onchange={() => changeAddonId()} label="Addon Id" variant="filled" disabled={addon.isActive} />
+                            <Textfield bind:value={addon.id} onfocus={() => addonId = addon.id} onchange={() => changeAddonId()} label="Addon Id" variant="filled" disabled={addon.isActive || disableUniqueIds} />
                         </div>
                     {/if}
                     <div class={col6}>
@@ -125,7 +128,7 @@
                         <div class="row gy-4">
                             {#each addon.scores as score, i}
                                 <div class="col-12 p-0">
-                                    <ObjectScore score={score} choice={choice} addon={addon} isEditModeOn={true} num={i} />
+                                    <ObjectScore score={score} choice={choice} addon={addon} isEditModeOn={true} num={i} onOpenRequirementMenu={openRequirementMenu} />
                                     <Button onclickcapture={() => {addon.scores!.splice(i, 1); scoreSet.delete(score.idx)}} class="w-100 mt-1" variant="raised" disabled={addon.isActive}>
                                         <Label>Delete</Label>
                                     </Button>
@@ -136,23 +139,32 @@
                     </AcdContent>
                 </Panel>
             {/if}
-            {#if addon.requireds.length > 0}
+            {#if addon.requireds.length > 0 || addonRequirementScriptCount > 0}
                 <Panel class="bordered-panel {panelReq ? 'on-top' : ''}" bind:open={panelReq} variant="unelevated" conditionalRender={true}>
                     <Header class="p-0">
-                        Requirements: {addon.requireds.length}
+                        Requirements: {addon.requireds.length + addonRequirementScriptCount}
                     </Header>
                     <AcdContent style="overflow:visible">
                         {#if panelReq}
-                        <div class="row">
-                            {#each addon.requireds as req, i}
-                                <div class="{req.requireds.length > 0 ? 'col-12' : reqCol} p-2">
-                                    <ObjectRequired required={req} isEditModeOn={true} data={choice} index={i} />
-                                    <Button onclickcapture={() => addon.requireds.splice(i, 1)} class="w-100 mt-1" variant="raised" disabled={addon.isActive}>
-                                        <Label>Delete</Label>
-                                    </Button>
+                        {#if addonRequirementScriptCount > 0}
+                            <div class="row">
+                                <div class="col-12 p-2">
+                                    <ObjectInlineScriptRequirements entity={addonRaw} onOpenMenu={() => openRequirementMenu(addon)} />
                                 </div>
-                            {/each}
-                        </div>
+                            </div>
+                        {/if}
+                        {#if addon.requireds.length > 0}
+                            <div class="row">
+                                {#each addon.requireds as req, i}
+                                    <div class="{req.requireds.length > 0 ? 'col-12' : reqCol} p-2">
+                                        <ObjectRequired required={req} isEditModeOn={true} data={choice} index={i} onOpenRequirementMenu={openRequirementMenu} />
+                                        <Button onclickcapture={() => addon.requireds.splice(i, 1)} class="w-100 mt-1" variant="raised" disabled={addon.isActive}>
+                                            <Label>Delete</Label>
+                                        </Button>
+                                    </div>
+                                {/each}
+                            </div>
+                        {/if}
                         {/if}
                     </AcdContent>
                 </Panel>
@@ -304,7 +316,17 @@
                                             <div class:disabled={addon.isActive} class="col-12 m-1 px-2">
                                                 <Wrapper text="Some features may not work properly if this value is set below 0.">
                                                     <VarField
-                                                        bind:value={() => addon.numMultipleTimesMinus ?? 0, (v) => { addon.numMultipleTimesMinus = v; addon.initMultipleTimesMinus = v; }}
+                                                        bind:value={() => addon.numMultipleTimesMinus ?? 0, (v) => {
+                                                            const min = Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : 0;
+                                                            const currentMaxRaw = Number(addon.numMultipleTimesPluss ?? min);
+                                                            const max = Number.isFinite(currentMaxRaw) ? Math.trunc(currentMaxRaw) : min;
+                                                            addon.numMultipleTimesMinus = min;
+                                                            addon.initMultipleTimesMinus = min;
+                                                            addon.numMultipleTimesPluss = Math.max(min, max);
+                                                            const currentValueRaw = Number(addon.multipleUseVariable ?? min);
+                                                            const currentValue = Number.isFinite(currentValueRaw) ? Math.trunc(currentValueRaw) : min;
+                                                            addon.multipleUseVariable = Math.min(Math.max(currentValue, min), addon.numMultipleTimesPluss);
+                                                        }}
                                                         bind:expression={() => addon.varExpressions?.numMultipleTimesMinus ?? '', (v) => { if (!addon.varExpressions) addon.varExpressions = {}; if (v) addon.varExpressions.numMultipleTimesMinus = v; else delete addon.varExpressions.numMultipleTimesMinus; }}
                                                         type="number"
                                                         label="Minus Stop"
@@ -312,7 +334,15 @@
                                                     />
                                                 </Wrapper>
                                                 <VarField
-                                                    bind:value={() => addon.numMultipleTimesPluss ?? 0, (v) => addon.numMultipleTimesPluss = v}
+                                                    bind:value={() => addon.numMultipleTimesPluss ?? 0, (v) => {
+                                                        const min = Number.isFinite(Number(addon.numMultipleTimesMinus ?? 0)) ? Math.trunc(Number(addon.numMultipleTimesMinus ?? 0)) : 0;
+                                                        const maxRaw = Number(v);
+                                                        const max = Number.isFinite(maxRaw) ? Math.trunc(maxRaw) : min;
+                                                        addon.numMultipleTimesPluss = Math.max(min, max);
+                                                        const currentValueRaw = Number(addon.multipleUseVariable ?? min);
+                                                        const currentValue = Number.isFinite(currentValueRaw) ? Math.trunc(currentValueRaw) : min;
+                                                        addon.multipleUseVariable = Math.min(Math.max(currentValue, min), addon.numMultipleTimesPluss);
+                                                    }}
                                                     bind:expression={() => addon.varExpressions?.numMultipleTimesPluss ?? '', (v) => { if (!addon.varExpressions) addon.varExpressions = {}; if (v) addon.varExpressions.numMultipleTimesPluss = v; else delete addon.varExpressions.numMultipleTimesPluss; }}
                                                     type="number"
                                                     label="Plus Stop"
@@ -1536,13 +1566,15 @@
     import DOMPurify from 'dompurify';
     import FormField from '@smui/form-field';
     import IconButton, { Icon } from '@smui/icon-button';
+    import ObjectInlineScriptRequirements from './ObjectInlineScriptRequirements.svelte';
     import ObjectRequired from './ObjectRequired.svelte';
     import ObjectVariableModification from './ObjectVariableModification.svelte';
     import Textfield from '$lib/custom/textfield/Textfield.svelte';
     import VarField from '$lib/store/VarField.svelte';
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
-    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
+    import { app as appRaw, checkRequirements, checkAllScriptRequirements, dlgVariables, getStyling, replaceText, sanitizeArg, snackbarVariables, hexToRgba, winWidth, objectWidthToNum, imgDialog, generateObjectId, scoreSet, getPointTypes, getPointTypeLabel, getRowLabel, getChoiceLabel, getGroups, getGroupLabel, getBackpackRows, getRows, getBackpackChoices, getChoices, getVariables, objectWidths, getWords, generateScoreId, selectableAddonItems, choiceMap, selectedOneMore, deselectObject, selectObject, checkDupId, closestByClassPrefix, selectedOneLess, getBackpackSelectables, getSelectables, tmpActivatedMap, checkScriptRequirement, resolveField, getExpressionProxy, getBatchVariableModificationIds, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getResolvedStyling, toBackgroundFillCss, buildColorOrGradientTextCss, getImageSamplingNearestForField, resolveDynamicTextScale, menuVariables, removeAnchor, clearClipboard, exportData } from '$lib/store/store.svelte';
+    import { getRequirementScriptCount } from '$lib/store/requirementScripts';
     import { buildNineSliceBackgroundStyle } from '$lib/store/nineSliceBackground';
     import { buildVignetteInsetShadow, buildVignetteMaskImage, buildVignetteOverlayLayerCss, getVignetteMaskComposite } from '$lib/store/vignette';
     import { perfMeasure } from '$lib/store/perfMetrics';
@@ -1552,12 +1584,14 @@
     import Tiptap from '$lib/store/Tiptap.svelte';
     import ObjectScore from './ObjectScore.svelte';
     import ObjectMultiChoice from './ObjectMultiChoice.svelte';
+    import { tick } from 'svelte';
 
-    let { isEditModeOn = false, addon: addonRaw, row: rowRaw, choice: choiceRaw, bCreatorMode, isEnabled, windowWidth = 0, preloadImages = false, index, isFirst, isBackpack = false, fillContainerHeight = false, fillSelectableSpace = false, choiceClientWidth = 0, choiceClientHeight = 0, mainDiv, useChoiceLayerFilterMode = false, useChoiceLayerFilterClipping = false }: { isEditModeOn?: boolean; addon: Addon | SelectableAddon; row: Row; choice: Choice; bCreatorMode: boolean; isEnabled?: boolean, windowWidth?: number, preloadImages?: boolean, index?: number, isFirst?: boolean, isBackpack?: boolean; fillContainerHeight?: boolean; fillSelectableSpace?: boolean; choiceClientWidth?: number; choiceClientHeight?: number; mainDiv?: HTMLDivElement; useChoiceLayerFilterMode?: boolean; useChoiceLayerFilterClipping?: boolean } = $props();
+    let { isEditModeOn = false, addon: addonRaw, row: rowRaw, choice: choiceRaw, bCreatorMode, isEnabled, windowWidth = 0, preloadImages = false, index, isFirst, isBackpack = false, fillContainerHeight = false, fillSelectableSpace = false, choiceClientWidth = 0, choiceClientHeight = 0, mainDiv, useChoiceLayerFilterMode = false, useChoiceLayerFilterClipping = false, onOpenRequirementTypeChooser, onOpenRequirementMenu, disableUniqueIds = false }: { isEditModeOn?: boolean; addon: Addon | SelectableAddon; row: Row; choice: Choice; bCreatorMode: boolean; isEnabled?: boolean, windowWidth?: number, preloadImages?: boolean, index?: number, isFirst?: boolean, isBackpack?: boolean; fillContainerHeight?: boolean; fillSelectableSpace?: boolean; choiceClientWidth?: number; choiceClientHeight?: number; mainDiv?: HTMLDivElement; useChoiceLayerFilterMode?: boolean; useChoiceLayerFilterClipping?: boolean; onOpenRequirementTypeChooser?: (target: any) => void; onOpenRequirementMenu?: (target: any, orReq?: boolean) => void; disableUniqueIds?: boolean } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let row = $derived(getExpressionProxy(rowRaw));
     let choice = $derived(getExpressionProxy(choiceRaw));
     let addon = $derived(getExpressionProxy(addonRaw));
+    let addonRequirementScriptCount = $derived.by(() => getRequirementScriptCount(addonRaw));
     let shouldFillHeight = $derived(!!fillContainerHeight || !!fillSelectableSpace);
     let addonContainerStyle = $derived.by(() => {
         const styles = ['position: relative;'];
@@ -3566,6 +3600,78 @@
         snackbarVariables.labelText = 'Copied to clipboard.';
         snackbarVariables.isOpen = true;
     }
+
+    function openRequirementTypeChooser(target: any) {
+        if (onOpenRequirementTypeChooser) {
+            onOpenRequirementTypeChooser(target);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.isWord = false;
+        dlgVariables.currentDialog = 'appRequirementTypeChooser';
+    }
+
+    function openRequirementMenu(target: any, orReq = false) {
+        if (onOpenRequirementMenu) {
+            onOpenRequirementMenu(target, orReq);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.isWord = orReq;
+        dlgVariables.currentDialog = 'appRequirement';
+    }
+
+    function copyRequireds() {
+        if (addon.requireds.length > 0) {
+            if (typeof app.tmpRequired === 'undefined') app.tmpRequired = [];
+            app.tmpRequired.length = 0;
+            for (let i = 0; i < addon.requireds.length; i++) {
+                const required = JSON.parse(JSON.stringify(addon.requireds[i]));
+                app.tmpRequired.push(required);
+            }
+            snackbarVariables.labelText = 'Copied to clipboard.';
+            snackbarVariables.isOpen = true;
+        } else {
+            snackbarVariables.labelText = 'Nothing to copy.';
+            snackbarVariables.isOpen = true;
+        }
+    }
+
+    function pasteRequired() {
+        if (typeof app.tmpRequired === 'undefined' || app.tmpRequired.length === 0) {
+            snackbarVariables.labelText = 'The clipboard is empty.';
+            snackbarVariables.isOpen = true;
+        } else {
+            for (let i = 0; i < app.tmpRequired.length; i++) {
+                const tmpRequired = JSON.parse(JSON.stringify(app.tmpRequired[i]));
+                addon.requireds.push(tmpRequired);
+            }
+        }
+    }
+
+    function requiredContext(e: MouseEvent) {
+        const target = e.currentTarget as HTMLElement;
+        e.preventDefault();
+        target.blur();
+        if (menuVariables.isOpen) {
+            menuVariables.isOpen = false;
+            removeAnchor();
+        }
+        menuVariables.anchor = target.parentElement;
+        menuVariables.copy = () => copyRequireds();
+        menuVariables.paste = () => pasteRequired();
+        menuVariables.clear = () => clearClipboard(2);
+        menuVariables.menu = () => {
+            removeAnchor();
+            openRequirementMenu(addon);
+        };
+        menuVariables.export = () => exportData(addon.requireds, 'req');
+        menuVariables.parent = addon as any;
+        menuVariables.importType = 'req';
+        tick().then(() => {
+            menuVariables.isOpen = true;
+        });
+    }
     
     function moveAddonUp() {
         if (typeof choice !== 'undefined' && typeof index !== 'undefined' && index > 0) {
@@ -3682,7 +3788,7 @@
         }
 
         if (localChoice.isSelectableMultiple) {
-            if (localChoice.id === addon.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+            if (localChoice.id === addon.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                 if (!requirementsMet || localRow.isInfoRow || (isManually && localChoice.isNotSelectable) || localChoice.forcedActivated) return;
                 if (target) {
                     if (closestByClassPrefix(target, 'multi-', 'addon-')) return;

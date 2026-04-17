@@ -1121,6 +1121,8 @@ export type VariableModification = {
     randomMin?: number,
     randomMax?: number,
     delayMs?: number,
+    // Runtime-only: frozen random result captured when a random modification event is activated.
+    resolvedRandomValue?: number,
 }
 export type BatchVariableModification = {
     targetType: 'variable' | 'point',

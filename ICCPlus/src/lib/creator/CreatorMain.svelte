@@ -276,6 +276,10 @@
     <AppCreateMultipleChoice open={dlgVariables.currentDialog === 'appCreateMultipleChoices'} onclose={() => (dlgVariables.currentDialog = 'none')} submit={dlgVariables.func} />
 {:else if dlgVariables.currentDialog === 'appRequirement' && typeof dlgVariables.data !== 'undefined'}
     <AppRequirement open={dlgVariables.currentDialog === 'appRequirement'} onclose={() => (dlgVariables.currentDialog = 'none')} data={dlgVariables.data} orReq={dlgVariables.isWord} />
+{:else if dlgVariables.currentDialog === 'appRequirementTypeChooser' && typeof dlgVariables.data !== 'undefined'}
+    <AppRequirementTypeChooser open={dlgVariables.currentDialog === 'appRequirementTypeChooser'} onclose={() => (dlgVariables.currentDialog = 'none')} data={dlgVariables.data} />
+{:else if dlgVariables.currentDialog === 'appRequirementLegacyChooser' && typeof dlgVariables.data !== 'undefined'}
+    <AppRequirementLegacyChooser open={dlgVariables.currentDialog === 'appRequirementLegacyChooser'} onclose={() => (dlgVariables.currentDialog = 'none')} data={dlgVariables.data} />
 {:else if dlgVariables.currentDialog === 'appRowSettings' && typeof dlgVariables.row !== 'undefined'}
     <AppRowSettings open={dlgVariables.currentDialog === 'appRowSettings'} onclose={() => (dlgVariables.currentDialog = 'none')} row={dlgVariables.row} />
 {:else if dlgVariables.currentDialog === 'appObjectSettings' && typeof dlgVariables.row !== 'undefined' && typeof dlgVariables.choice !== 'undefined'}
@@ -292,6 +296,12 @@
 {/if}
 <Menu bind:this={menu} onSMUIMenuSurfaceClosed={removeAnchor} anchor={false} anchorElement={menuVariables.anchor || undefined} anchorCorner="BOTTOM_RIGHT" style={menuStyle}>
     <List>
+        {#if menuVariables.menu && menuVariables.importType === 'req'}
+            <Item onclickcapture={menuVariables.menu}>
+                <Text>Menu</Text>
+            </Item>
+            <Separator style="opacity: .25;" />
+        {/if}
         <Item onclickcapture={menuVariables.copy}>
             <Text>Copy</Text>
         </Item>
@@ -343,6 +353,8 @@
     import AppSearchForm from './AppSearchForm.svelte';
     import AppRowList from './AppRowList.svelte';
 	import AppRequirement from './AppRequirement.svelte';
+    import AppRequirementTypeChooser from './AppRequirementTypeChooser.svelte';
+    import AppRequirementLegacyChooser from './AppRequirementLegacyChooser.svelte';
 	import AppRowSettings from './AppRowSettings.svelte';
 	import AppObjectSettings from './AppObjectSettings.svelte';
 	import AppIdSearch from './Features/AppIdSearch.svelte';

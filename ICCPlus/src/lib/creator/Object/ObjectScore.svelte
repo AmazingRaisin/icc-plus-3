@@ -6,7 +6,7 @@
             </Wrapper>
             <div class="d-flex">
                 <Wrapper text="Create New Requirement">
-                    <IconButton onclickcapture={() => {dlgVariables.data = score; dlgVariables.currentDialog = 'appRequirement'; dlgVariables.isWord = false;}} ><i class="mdi mdi-key-plus"></i></IconButton>
+                    <IconButton onclickcapture={() => openRequirementMenu(score)} ><i class="mdi mdi-key-plus"></i></IconButton>
                 </Wrapper>
                 <Wrapper text="Copy Score">
                     <IconButton onclickcapture={copyScore}><i class="mdi mdi-clipboard-outline"></i></IconButton>
@@ -105,7 +105,7 @@
         <div class:disabled={choice.isActive} class="row gy-3 p-2">
             {#each score.requireds as required, i}
                 <div class="{required.requireds.length > 0 ? 'col-12' : reqCol} p-2">
-                    <ObjectRequired required={required} isEditModeOn={true} data={score} index={i} isNotShown={true} />
+                    <ObjectRequired required={required} isEditModeOn={true} data={score} index={i} isNotShown={true} onOpenRequirementMenu={openRequirementMenu} />
                     <Button onclickcapture={() => score.requireds.splice(i, 1)} class="w-100" variant="raised">
                         <Label>Delete</Label>
                     </Button>
@@ -160,7 +160,7 @@
     import { app as appRaw, checkActivated, checkRequirements, getStyling, globalReqMap, pointTypeMap, sanitizeArg, getPointTypes, snackbarVariables, dlgVariables, variableMap, choiceMap, deleteDiscount, calcStackDiscount, evaluateExpression, getExpressionProxy, replaceText, buildTextAdvancedStyles, buildColorOrGradientTextCss, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, winWidth, resolveDynamicTextScale } from '$lib/store/store.svelte';
     import type { Choice, Row, Score, Addon, PointType } from '$lib/store/types';
 
-    let { isEditModeOn = false, score: scoreRaw, row: rowRaw, choice: choiceRaw, addon: addonRaw, num = 0 }: { isEditModeOn?: boolean; score: Score; row?: Row; choice: Choice; addon?: Addon; num?: number } = $props();
+    let { isEditModeOn = false, score: scoreRaw, row: rowRaw, choice: choiceRaw, addon: addonRaw, num = 0, onOpenRequirementMenu }: { isEditModeOn?: boolean; score: Score; row?: Row; choice: Choice; addon?: Addon; num?: number; onOpenRequirementMenu?: (target: any, orReq?: boolean) => void } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let score = $derived(getExpressionProxy(scoreRaw));
     let row = $derived(rowRaw ? getExpressionProxy(rowRaw) : rowRaw);
@@ -179,6 +179,15 @@
         if (width > 400) return 'col-6';
         else return 'col-12';
     });
+    function openRequirementMenu(target: any, orReq = false) {
+        if (onOpenRequirementMenu) {
+            onOpenRequirementMenu(target, orReq);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.currentDialog = 'appRequirement';
+        dlgVariables.isWord = orReq;
+    }
     function syncUseExpression() {
         const hasExp = !!(score.expValue || score.expMinValue || score.expMaxValue);
         if (hasExp) {

@@ -119,6 +119,11 @@
                         </div>
                     {/if}
                 </div>
+                <div class="col-12 gy-2 pb-4">
+                    <Button onclickcapture={() => currentDialog = 'appBatchChangeChoices'} variant="raised" disabled={currentDialog === 'appBatchChangeChoices'}>
+                        <Label>Batch Change Choices</Label>
+                    </Button>
+                </div>
             </div>
         </div>
     </Content>
@@ -166,9 +171,16 @@
         categoriesSource={choice.localBatchVariableModificationCategories ?? []}
         groupsSource={choice.localBatchVariableModifications ?? []}
     />
+{:else if currentDialog === 'appBatchChangeChoices'}
+    <AppBatchChangeChoices
+        open={currentDialog === 'appBatchChangeChoices'}
+        onclose={() => (currentDialog = 'none')}
+        choice={choice}
+    />
 {/if}
 
 <script lang="ts">
+    import AppBatchChangeChoices from './AppBatchChangeChoices.svelte';
     import AppAddonDesign from './Design/AppAddonDesign.svelte';
     import AppAddonImage from './Design/AppAddonImage.svelte';
     import AppBackground from './Design/AppBackground.svelte';
@@ -233,7 +245,7 @@
         text: 'Here you can change the color, size and font of the  choices that can be selected multiple times.'
     }];
     const rowId = choiceMap.get(choice.id)?.row.id;
-    let currentDialog = $state<'none' | 'appChoiceDesign' | 'appChoiceCollapseDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appForeground' | 'appText' | 'appMultiChoice' | 'appLocalVariableCategories' | 'appLocalBatchVariableCategories'>('none');
+    let currentDialog = $state<'none' | 'appChoiceDesign' | 'appChoiceCollapseDesign' | 'appChoiceImage' | 'appAddonDesign' | 'appAddonImage' | 'appFilter' | 'appBackground' | 'appForeground' | 'appText' | 'appMultiChoice' | 'appLocalVariableCategories' | 'appLocalBatchVariableCategories' | 'appBatchChangeChoices'>('none');
     let newRow = $state('');
     let valueTypeFiles: FileList | null = $state(null);
     let dialogStyle = $derived.by(() => {

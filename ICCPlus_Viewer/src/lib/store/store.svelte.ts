@@ -2723,7 +2723,7 @@ export function getSelectedObjectId() {
                 const aChoice = cMap.choice;
                 let text = id;
                 let rnd: string[] = [];
-                if (val.multiple === 0) {
+                if (choiceMultipleIsDeselected(aChoice, val.multiple)) {
                     for (let i = 0; i < aChoice.scores.length; i++) {
                         const score = aChoice.scores[i];
                         if (score.isRandom && score.setValue) {
@@ -2746,7 +2746,7 @@ export function getSelectedObjectId() {
                     }
                     result.push(text);
                 } else {
-                    text += `/ON#${val.multiple}`;
+                    text += `/ON#${choiceMultipleSelectionCount(aChoice, val.multiple)}`;
                     for (let i = 0; i < aChoice.scores.length; i++) {
                         const score = aChoice.scores[i];
                         if (score.isRandom && score.setValue) {
@@ -4483,6 +4483,15 @@ export function applyVariableModification(variable: Variable, mod: VariableModif
             }
             break;
         case 'random':
+            if (typeof mod.resolvedRandomValue === 'number' && Number.isFinite(mod.resolvedRandomValue)) {
+                if (variable.varType === 'int' || variable.varType === 'float') {
+                    variable.numValue = Number(mod.resolvedRandomValue);
+                    if (variable.varType === 'int') variable.numValue = Math.floor(variable.numValue);
+                } else if (variable.varType === 'boolean') {
+                    setBoolFromNumeric(Number(mod.resolvedRandomValue));
+                }
+                break;
+            }
             if (variable.varType === 'int' || variable.varType === 'float') {
                 const min = mod.randomMin ?? 0;
                 const max = mod.randomMax ?? 100;
@@ -4507,6 +4516,32 @@ function setTempScoreDelta(tmpScores: TempScore | undefined, pointId: string, de
     if (!tmpScores || delta === 0) return;
     const current = tmpScores.get(pointId) ?? 0;
     tmpScores.set(pointId, current + delta);
+}
+
+function normalizeVariableRandomBound(value: unknown, fallback: number): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function getFrozenVariableRandomValue(mod: VariableModification, variable?: Variable): number {
+    const min = normalizeVariableRandomBound(mod.randomMin, 0);
+    const max = normalizeVariableRandomBound(mod.randomMax, min);
+    const low = Math.min(min, max);
+    const high = Math.max(min, max);
+
+    if (variable?.varType === 'boolean') {
+        const lowInt = Math.ceil(low);
+        const highInt = Math.floor(high);
+        if (highInt < lowInt) return lowInt;
+        return Math.floor(Math.random() * (highInt - lowInt + 1)) + lowInt;
+    }
+
+    if (variable?.varType === 'int') {
+        const rand = Math.random() * (high - low) + low;
+        return Math.floor(rand);
+    }
+
+    return Math.random() * (high - low) + low;
 }
 
 function getBatchRandomNumericValue(minValue: number, maxValue: number, allowFloat: boolean) {
@@ -5204,16 +5239,24 @@ function clearPendingVariableModificationTimersForSource(source: Choice | Select
 
 function applyVariableModificationEvent(source: Choice | SelectableAddon, mods: VariableModification[]): void {
     if (!mods || mods.length === 0) return;
+    const eventMods: VariableModification[] = [];
     for (let i = 0; i < mods.length; i++) {
         const mod = mods[i];
         const variableLookup = getScopedVariableLookup(mod.variableId, source);
         if (variableLookup && !variableModificationBaseValues.has(variableLookup.key)) {
             variableModificationBaseValues.set(variableLookup.key, getVariableRuntimeOverrideValue(variableLookup.variable));
         }
+        const eventMod: VariableModification = { ...mod };
+        if (eventMod.operation === 'random') {
+            eventMod.resolvedRandomValue = getFrozenVariableRandomValue(eventMod, variableLookup?.variable);
+        } else if (typeof eventMod.resolvedRandomValue !== 'undefined') {
+            delete eventMod.resolvedRandomValue;
+        }
+        eventMods.push(eventMod);
     }
     activeVariableModificationEvents.push({
         source,
-        mods: mods.map((mod) => ({ ...mod }))
+        mods: eventMods
     });
 }
 
@@ -6781,7 +6824,7 @@ export function checkPoints(localChoice: Choice | SelectableAddon, isSel: boolea
             }
             let scoreVal = score.discountIsOn && typeof score.discountScore !== 'undefined' && score.appliedDiscount ? score.discountScore : score.value;
             if (score.multiplyByTimes) {
-                scoreVal = scoreVal * (Math.abs(localChoice.multipleUseVariable) + 1);
+                scoreVal = scoreVal * (choiceMultipleSelectionCount(localChoice) + 1);
             }
             if (winningScores.has(score) && !score.isActive) {
                 const data = scoreMap.get(score.id);
@@ -7176,7 +7219,7 @@ export function cleanActivated() {
         }
         
         if (typeof cChoice.initMultipleTimesMinus !== 'undefined') cChoice.numMultipleTimesMinus = cChoice.initMultipleTimesMinus;
-        cChoice.multipleUseVariable = 0;
+        cChoice.multipleUseVariable = choiceMultipleMinStop(cChoice);
         cChoice.isActive = false;
         activatedMap.delete(cChoice.id);
     }
@@ -7753,8 +7796,46 @@ function choiceIsSelectableMultiple(localChoice: Choice | SelectableAddon): bool
     return resolveEntityBooleanField(localChoice as any, 'isSelectableMultiple', !!localChoice.isSelectableMultiple);
 }
 
+function getChoiceMultipleRange(localChoice: Choice | SelectableAddon): { min: number, max: number } {
+    const rawMin = resolveEntityNumberField(localChoice as any, 'numMultipleTimesMinus', Number(localChoice.numMultipleTimesMinus ?? 0));
+    const min = Number.isFinite(rawMin) ? Math.trunc(rawMin) : 0;
+    const rawMax = resolveEntityNumberField(localChoice as any, 'numMultipleTimesPluss', Number(localChoice.numMultipleTimesPluss ?? min));
+    const max = Number.isFinite(rawMax) ? Math.trunc(rawMax) : min;
+    return { min, max: Math.max(min, max) };
+}
+
+function choiceMultipleMinStop(localChoice: Choice | SelectableAddon): number {
+    return getChoiceMultipleRange(localChoice).min;
+}
+
+function choiceMultipleMaxStop(localChoice: Choice | SelectableAddon): number {
+    return getChoiceMultipleRange(localChoice).max;
+}
+
 function choiceMultipleUseValue(localChoice: Choice | SelectableAddon): number {
-    return resolveEntityNumberField(localChoice as any, 'multipleUseVariable', Number(localChoice.multipleUseVariable ?? 0));
+    const { min, max } = getChoiceMultipleRange(localChoice);
+    const resolved = resolveEntityNumberField(localChoice as any, 'multipleUseVariable', Number(localChoice.multipleUseVariable ?? min));
+    const value = Number.isFinite(resolved) ? Math.trunc(resolved) : min;
+    return Math.min(Math.max(value, min), max);
+}
+
+function clampChoiceMultipleUseValue(localChoice: Choice | SelectableAddon): number {
+    const clamped = choiceMultipleUseValue(localChoice);
+    if (localChoice.multipleUseVariable !== clamped) {
+        localChoice.multipleUseVariable = clamped;
+    }
+    return clamped;
+}
+
+function choiceMultipleSelectionCount(localChoice: Choice | SelectableAddon, valueOverride?: number): number {
+    const { min, max } = getChoiceMultipleRange(localChoice);
+    const raw = typeof valueOverride === 'number' ? valueOverride : choiceMultipleUseValue(localChoice);
+    const value = Math.min(Math.max(Math.trunc(raw), min), max);
+    return Math.max(0, value - min);
+}
+
+function choiceMultipleIsDeselected(localChoice: Choice | SelectableAddon, valueOverride?: number): boolean {
+    return choiceMultipleSelectionCount(localChoice, valueOverride) === 0;
 }
 
 function activateObject(localChoice: Choice | SelectableAddon, localRow: Row, isManually: boolean = false, options: ChoiceOptions = {linkedObjects: []}) {
@@ -7989,7 +8070,7 @@ function selectForceRandomActivate(localChoice: Choice | SelectableAddon, option
         
         if (localChoice.isSelectableMultiple) {
             if (typeof localChoice.activatedRandomMul === 'undefined') localChoice.activatedRandomMul = [];
-            localChoice.activatedRandomMul[localChoice.multipleUseVariable - 1] = [...result];
+            localChoice.activatedRandomMul[choiceMultipleSelectionCount(localChoice) - 1] = [...result];
         } else {
             localChoice.activatedRandom = [...result];
         }
@@ -8649,13 +8730,15 @@ function canManuallyInteractWithChoice(localChoice: Choice | SelectableAddon, lo
 
 function moveMultiChoiceTowardsValue(localChoice: Choice | SelectableAddon, localRow: Row, targetValue: number, options: ChoiceOptions): void {
     if (!choiceIsSelectableMultiple(localChoice) || typeof localChoice.multipleUseVariable !== 'number') return;
+    const { min, max } = getChoiceMultipleRange(localChoice);
+    const clampedTarget = Math.min(Math.max(Math.trunc(targetValue), min), max);
 
     let safety = 0;
-    while (localChoice.multipleUseVariable !== targetValue) {
+    while (localChoice.multipleUseVariable !== clampedTarget) {
         if (!canManuallyInteractWithChoice(localChoice, localRow)) break;
 
         const previousValue = localChoice.multipleUseVariable;
-        if (previousValue < targetValue) {
+        if (previousValue < clampedTarget) {
             selectedOneMore(localChoice, localRow, options);
         } else {
             selectedOneLess(localChoice, localRow, options);
@@ -8773,7 +8856,7 @@ function reselectListedChoices(localChoice: Choice | SelectableAddon, options: C
     for (let i = 0; i < targets.length; i++) {
         const target = targets[i];
         if (choiceIsSelectableMultiple(target.choice) && typeof target.choice.multipleUseVariable === 'number') {
-            moveMultiChoiceTowardsValue(target.choice, target.row, 0, reselectOptions);
+            moveMultiChoiceTowardsValue(target.choice, target.row, choiceMultipleMinStop(target.choice), reselectOptions);
         } else if (target.choice.isActive && canManuallyInteractWithChoice(target.choice, target.row)) {
             activateObject(target.choice, target.row, true, reselectOptions);
         }
@@ -8856,7 +8939,9 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
 
     if (choiceIsSelectableMultiple(target.choice) && target.choice.isMultipleUseVariable && typeof target.choice.multipleUseVariable === 'number') {
         const currentValue = choiceMultipleUseValue(target.choice);
-        let iterations = target.deactivateCount !== 0 ? Math.abs(target.deactivateCount) : Math.abs(currentValue);
+        const deselectedValue = choiceMultipleMinStop(target.choice);
+        const currentSelectionCount = choiceMultipleSelectionCount(target.choice, currentValue);
+        let iterations = target.deactivateCount !== 0 ? Math.abs(target.deactivateCount) : currentSelectionCount;
         if (iterations <= 0 && target.choice.isActive) iterations = 1;
 
         for (let i = 0; i < iterations; i++) {
@@ -8866,9 +8951,10 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
             } else if (target.deactivateCount < 0) {
                 selectedOneMore(target.choice, target.row, options);
             } else {
-                if (choiceMultipleUseValue(target.choice) > 0) {
+                const value = choiceMultipleUseValue(target.choice);
+                if (value > deselectedValue) {
                     selectedOneLess(target.choice, target.row, options);
-                } else if (choiceMultipleUseValue(target.choice) < 0) {
+                } else if (value < deselectedValue) {
                     selectedOneMore(target.choice, target.row, options);
                 } else {
                     break;
@@ -8876,8 +8962,8 @@ function runDeactivateTarget(target: DeactivateTarget, options: ChoiceOptions, i
             }
         }
 
-        if (isSecondPass && target.choice.isActive && choiceMultipleUseValue(target.choice) !== 0) {
-            moveMultiChoiceTowardsValue(target.choice, target.row, 0, options);
+        if (isSecondPass && target.choice.isActive && !choiceMultipleIsDeselected(target.choice)) {
+            moveMultiChoiceTowardsValue(target.choice, target.row, deselectedValue, options);
         }
         return;
     }
@@ -9092,12 +9178,13 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                                 delete aChoice.forcedActivated;
                                 tmpActivatedMap.set(aChoice.id, {multiple: val.multiple});
                             }
-                            if (val.multiple === 0) {
+                            const mappedSelectionCount = choiceMultipleSelectionCount(aChoice, val.multiple);
+                            if (mappedSelectionCount === 0) {
                                 if (aChoice.isActive) {
                                     deselectObject(aChoice, aRow, options);
                                 }
-                            } else if (val.multiple > 0) {
-                                for (let i = 0; i < val.multiple; i++) {
+                            } else {
+                                for (let i = 0; i < mappedSelectionCount; i++) {
                                     if (aChoice.isActive) {
                                         selectedOneLess(aChoice, aRow, options);
                                     }
@@ -9291,7 +9378,7 @@ export function deselectObject(localChoice: Choice | SelectableAddon, localRow: 
                                 if (thisChoice.isActive) {
                                     if (!thisChoice.forcedActivated) {
                                         if (choiceIsSelectableMultiple(thisChoice)) {
-                                            let counter = choiceMultipleUseValue(thisChoice);
+                                            let counter = choiceMultipleSelectionCount(thisChoice);
                                             for (let k = 0; k < counter; k++) {
                                                 selectedOneLess(thisChoice, aRow, options);
                                             }
@@ -9751,7 +9838,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
             if (thisChoice.isActive) {
                 if (!thisChoice.forcedActivated && !choiceIsSelectOnce(thisChoice)) {
                     if (choiceIsSelectableMultiple(thisChoice)) {
-                        let counter = choiceMultipleUseValue(thisChoice);
+                        let counter = choiceMultipleSelectionCount(thisChoice);
                         for (let j = 0; j < counter; j++) {
                             selectedOneLess(thisChoice, localRow, options);
                         }
@@ -9943,15 +10030,16 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                                     delete aChoice.forcedActivated;
                                     tmpActivatedMap.set(aChoice.id, {multiple: val.multiple});
                                 }
-                                if (val.multiple === 0) {
+                                const mappedSelectionCount = choiceMultipleSelectionCount(aChoice, val.multiple);
+                                if (mappedSelectionCount === 0) {
                                     if (aChoice.isActive) {
                                         const newOptions = {...options};
                                         newOptions.isOverDlg = true;
                                         newOptions.isOverImg = true;
                                         deselectObject(aChoice, aRow, newOptions);
                                     }
-                                } else if (val.multiple > 0) {
-                                    for (let i = 0; i < val.multiple; i++) {
+                                } else {
+                                    for (let i = 0; i < mappedSelectionCount; i++) {
                                         if (aChoice.isActive) {
                                             const newOptions = {...options};
                                             newOptions.isOverDlg = true;
@@ -10078,7 +10166,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
                                     if (thisChoice.isActive) {
                                         if (!thisChoice.forcedActivated) {
                                             if (choiceIsSelectableMultiple(thisChoice)) {
-                                                let counter = choiceMultipleUseValue(thisChoice);
+                                                let counter = choiceMultipleSelectionCount(thisChoice);
                                                 for (let k = 0; k < counter; k++) {
                                                     const newOptions = {...options};
                                                     newOptions.isOverDlg = false;
@@ -10510,6 +10598,7 @@ export function selectObject(localChoice: Choice | SelectableAddon, localRow: Ro
 
 export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow: Row, options: ChoiceOptions) {
     resolveVarExpressions(localChoice);
+    clampChoiceMultipleUseValue(localChoice);
     const isChoice = typeof localChoice.parentId === 'undefined';
     const reqCheck = checkRequirements(localChoice.requireds) && checkAllScriptRequirements(localChoice) && !rowIsInfoRow(localRow) && !choiceIsNotSelectable(localChoice);
     let selectable = true;
@@ -10520,7 +10609,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
             origRow = cMap.row;
         }
     }
-    if (reqCheck && isChoice && localChoice.isMultipleUseVariable && localChoice.multipleUseVariable === 0) {
+    if (reqCheck && isChoice && localChoice.isMultipleUseVariable && choiceMultipleIsDeselected(localChoice)) {
         const rowAllowed = rowAllowedChoices(origRow);
         if (rowAllowed >= 0 && rowCurrentChoices(origRow) >= rowAllowed) {
             let count = 0;
@@ -10529,7 +10618,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                 if (thisChoice.isActive) {
                     if (!thisChoice.forcedActivated && !choiceIsSelectOnce(thisChoice)) {
                         if (choiceIsSelectableMultiple(thisChoice)) {
-                            let counter = choiceMultipleUseValue(thisChoice);
+                            let counter = choiceMultipleSelectionCount(thisChoice);
                             for (let j = 0; j < counter; j++) {
                                 selectedOneLess(thisChoice, origRow, options);
                             }
@@ -10554,15 +10643,20 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
             const selectProcess = () => {
                 const tmpScores = new SvelteMap<string, number>();
                 const wasActive = localChoice.isActive;
-                const isPos = localChoice.multipleUseVariable >= 0;
-                const selNum = Math.abs(localChoice.multipleUseVariable);
-                localChoice.multipleUseVariable += 1;
-                if (localChoice.multipleUseVariable === 0) {
+                const isPos = true;
+                const previousSelectionCount = choiceMultipleSelectionCount(localChoice);
+                const selNum = previousSelectionCount;
+                const currentValue = choiceMultipleUseValue(localChoice);
+                const nextValue = Math.min(currentValue + 1, choiceMultipleMaxStop(localChoice));
+                if (nextValue === currentValue) return;
+                localChoice.multipleUseVariable = nextValue;
+                const currentSelectionCount = choiceMultipleSelectionCount(localChoice);
+                if (currentSelectionCount === 0) {
                     activatedMap.delete(localChoice.id);
                     localChoice.isActive = false;
                     if (isChoice) origRow.currentChoices -= 1;
                 } else {
-                    if (localChoice.multipleUseVariable === 1) {
+                    if (previousSelectionCount === 0) {
                         localChoice.isActive = true;
                         if (isChoice) origRow.currentChoices += 1;
                     }
@@ -10570,7 +10664,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                 }
                 if (isPos) {
                     if (localChoice.discountOther) {
-                        if (typeof localChoice.discountOperator !== 'undefined' && typeof localChoice.discountValue !== 'undefined' && (localChoice.stackableDiscount || !localChoice.stackableDiscount && localChoice.multipleUseVariable === 1)) {
+                        if (typeof localChoice.discountOperator !== 'undefined' && typeof localChoice.discountValue !== 'undefined' && (localChoice.stackableDiscount || !localChoice.stackableDiscount && currentSelectionCount === 1)) {
                             if (localChoice.isDisChoices) {
                                 const dList = new Set<string>();
                                 if (typeof localChoice.discountRows !== 'undefined') {
@@ -10752,15 +10846,16 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                                     delete aChoice.forcedActivated;
                                     tmpActivatedMap.set(aChoice.id, {multiple: val.multiple});
                                 }
-                                if (val.multiple === 0) {
+                                const mappedSelectionCount = choiceMultipleSelectionCount(aChoice, val.multiple);
+                                if (mappedSelectionCount === 0) {
                                     if (aChoice.isActive) {
                                         const newOptions = {...options};
                                         newOptions.isOverDlg = false;
                                         newOptions.isOverImg = false;
                                         deselectObject(aChoice, aRow, newOptions);
                                     }
-                                } else if (val.multiple > 0) {
-                                    for (let i = 0; i < val.multiple; i++) {
+                                } else {
+                                    for (let i = 0; i < mappedSelectionCount; i++) {
                                         if (aChoice.isActive) {
                                             const newOptions = {...options};
                                             newOptions.isOverDlg = false;
@@ -10794,7 +10889,7 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
                                     if (thisChoice.isActive) {
                                         if (!thisChoice.forcedActivated) {
                                             if (choiceIsSelectableMultiple(thisChoice)) {
-                                                let counter = choiceMultipleUseValue(thisChoice);
+                                                let counter = choiceMultipleSelectionCount(thisChoice);
                                                 for (let k = 0; k < counter; k++) {
                                                     const newOptions = {...options};
                                                     newOptions.isOverDlg = false;
@@ -11284,7 +11379,9 @@ export function selectedOneMore(localChoice: Choice | SelectableAddon, localRow:
 
 export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow: Row, options: ChoiceOptions) {
     resolveVarExpressions(localChoice);
+    clampChoiceMultipleUseValue(localChoice);
     const isChoice = typeof localChoice.parentId === 'undefined';
+    if (choiceMultipleIsDeselected(localChoice)) return;
     const pointCheck = checkPoints(localChoice, false);
     let origRow = localRow;
     if (localRow.isResultRow) {
@@ -11297,8 +11394,9 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
     if (pointCheck) {
         const deselectProcess = () => {
             const tmpScores = new SvelteMap<string, number>();
-            const isPos = localChoice.multipleUseVariable > 0;
-            const selNum = Math.abs(localChoice.multipleUseVariable - 1);
+            const previousSelectionCount = choiceMultipleSelectionCount(localChoice);
+            const isPos = previousSelectionCount > 0;
+            const selNum = Math.max(previousSelectionCount - 1, 0);
             if (isPos) {
                 for (let i = 0; i < localChoice.scores.length; i++) {
                     const score = localChoice.scores[i];
@@ -11379,7 +11477,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
                 if (localChoice.discountOther) {
-                    if (typeof localChoice.discountOperator !== 'undefined' && typeof localChoice.discountValue !== 'undefined' && (localChoice.stackableDiscount || !localChoice.stackableDiscount && localChoice.multipleUseVariable === 1)) {
+                    if (typeof localChoice.discountOperator !== 'undefined' && typeof localChoice.discountValue !== 'undefined' && (localChoice.stackableDiscount || !localChoice.stackableDiscount && previousSelectionCount === 1)) {
                         if (typeof localChoice.discountPointTypes === 'undefined') localChoice.discountPointTypes = [];
                         if (localChoice.isDisChoices) {
                             const dList = new Set<string>();
@@ -11447,16 +11545,13 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                     }
                 }
             }
-            localChoice.multipleUseVariable -= 1;
-            if (localChoice.multipleUseVariable === 0) {
+            localChoice.multipleUseVariable = Math.max(choiceMultipleUseValue(localChoice) - 1, choiceMultipleMinStop(localChoice));
+            const currentSelectionCount = choiceMultipleSelectionCount(localChoice);
+            if (currentSelectionCount === 0) {
                 localChoice.isActive = false;
                 if (isChoice) origRow.currentChoices -= 1;
                 activatedMap.delete(localChoice.id);
             } else {
-                if (localChoice.multipleUseVariable === -1) {
-                    localChoice.isActive = true;
-                    if (isChoice) origRow.currentChoices += 1;
-                }
                 activatedMap.set(localChoice.id, {multiple: localChoice.multipleUseVariable});
             }
             Array.from(activatedMap.entries()).forEach(([id, val]) => {
@@ -11470,7 +11565,8 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                 delete aChoice.forcedActivated;
                                 tmpActivatedMap.set(aChoice.id, {multiple: val.multiple});
                             }
-                            if (val.multiple === 0) {
+                            const mappedSelectionCount = choiceMultipleSelectionCount(aChoice, val.multiple);
+                            if (mappedSelectionCount === 0) {
                                 if (aChoice.forcedActivated) delete aChoice.forcedActivated;
                                 if (aChoice.isActive) {
                                     const newOptions = {...options};
@@ -11478,8 +11574,8 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                     newOptions.isOverImg = false;
                                     deselectObject(aChoice, aRow, newOptions);
                                 }
-                            } else if (val.multiple > 0) {
-                                for (let i = 0; i < val.multiple; i++) {
+                            } else {
+                                for (let i = 0; i < mappedSelectionCount; i++) {
                                     if (aChoice.isActive) {
                                         const newOptions = {...options};
                                         newOptions.isOverDlg = false;
@@ -11503,7 +11599,7 @@ export function selectedOneLess(localChoice: Choice | SelectableAddon, localRow:
                                 if (thisChoice.isActive) {
                                     if (!thisChoice.forcedActivated) {
                                         if (choiceIsSelectableMultiple(thisChoice)) {
-                                            let counter = choiceMultipleUseValue(thisChoice);
+                                            let counter = choiceMultipleSelectionCount(thisChoice);
                                             for (let k = 0; k < counter; k++) {
                                                 const newOptions = {...options};
                                                 newOptions.isOverDlg = false;
@@ -12335,7 +12431,7 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                         if (!localChoice.isAllowDeselect) {
                             if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
                                 if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                    for (let j = 0; j < Math.abs(localChoice.multipleUseVariable); j++) {
+                                    for (let j = 0; j < choiceMultipleSelectionCount(localChoice); j++) {
                                         for (let k = 0; k < Math.abs(forceNum); k++) {
                                             if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
                                                 fChoice.numMultipleTimesMinus++;
@@ -12372,7 +12468,7 @@ function selectObjectL(str: string, newActivatedList: string[]) {
                                     if (!localChoice.isAllowDeselect) {
                                         if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
                                             if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                                for (let k = 0; k < Math.abs(localChoice.multipleUseVariable); k++) {
+                                                for (let k = 0; k < choiceMultipleSelectionCount(localChoice); k++) {
                                                     for (let l = 0; l < Math.abs(forceNum); l++) {
                                                         if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
                                                             fChoice.numMultipleTimesMinus++;
@@ -12775,13 +12871,14 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
         }
         const tmpScores = new SvelteMap<string, number>();
         const wasActive = localChoice.isActive;
-        const isPos = localChoice.multipleUseVariable >= 0;
-        const selNum = Math.abs(localChoice.multipleUseVariable);
-        if (!localChoice.isActive) {
+        const previousSelectionCount = choiceMultipleSelectionCount(localChoice);
+        const isPos = true;
+        const selNum = previousSelectionCount;
+        if (!localChoice.isActive && previousSelectionCount === 0) {
             localChoice.isActive = true;
             if (isChoice) localRow.currentChoices += 1;
         }
-        localChoice.multipleUseVariable++;
+        localChoice.multipleUseVariable = Math.min(choiceMultipleUseValue(localChoice) + 1, choiceMultipleMaxStop(localChoice));
         activatedMap.set(localChoice.id, {multiple: localChoice.multipleUseVariable});
         if (isPos) {
             if (localChoice.discountOther) {
@@ -12955,11 +13052,11 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
                             }
                         }
                     } else {
-                        const tmpNum = (localChoice.multipleUseVariable - 1) * localChoice.numActivateRandom;
+                        const tmpNum = (choiceMultipleSelectionCount(localChoice) - 1) * localChoice.numActivateRandom;
                         const tmpList = strRnd.splice(tmpNum, tmpNum + localChoice.numActivateRandom);
                         localChoice.activatedRandomMul.push(tmpList);
-                        for (let i = 0; i < localChoice.activatedRandomMul[localChoice.multipleUseVariable - 1].length; i++) {
-                            const rStr = localChoice.activatedRandomMul[localChoice.multipleUseVariable - 1][i].split('/RON#');
+                        for (let i = 0; i < localChoice.activatedRandomMul[choiceMultipleSelectionCount(localChoice) - 1].length; i++) {
+                            const rStr = localChoice.activatedRandomMul[choiceMultipleSelectionCount(localChoice) - 1][i].split('/RON#');
                             const tNum = rStr.length > 1 ? parseInt(rStr[1]) : 0;
                             const cMap = choiceMap.get(rStr[0]);
                             
@@ -12994,7 +13091,7 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
                             if (!localChoice.isAllowDeselect) {
                                 if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
                                     if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                        for (let j = 0; j < Math.abs(localChoice.multipleUseVariable); j++) {
+                                        for (let j = 0; j < choiceMultipleSelectionCount(localChoice); j++) {
                                             for (let k = 0; k < Math.abs(forceNum); k++) {
                                                 if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
                                                     fChoice.numMultipleTimesMinus++;
@@ -13027,7 +13124,7 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
                                         if (!localChoice.isAllowDeselect) {
                                             if (fChoice.isSelectableMultiple && fChoice.isMultipleUseVariable) {
                                                 if (localChoice.isSelectableMultiple && localChoice.isMultipleUseVariable) {
-                                                    for (let k = 0; k < Math.abs(localChoice.multipleUseVariable); k++) {
+                                                    for (let k = 0; k < choiceMultipleSelectionCount(localChoice); k++) {
                                                         for (let l = 0; l < Math.abs(forceNum); l++) {
                                                             if (forceNum > 0 && typeof fChoice.numMultipleTimesMinus !== 'undefined') {
                                                                 fChoice.numMultipleTimesMinus++;
@@ -13315,7 +13412,8 @@ function selectedOneMoreL(str: string, newActivatedList: string[]) {
 function selectedOneLessL(localChoice: Choice | SelectableAddon, localRow: Row) {
     
     const tmpScores = new SvelteMap<string, number>();
-    const selNum = Math.abs(localChoice.multipleUseVariable - 1);
+    const previousSelectionCount = choiceMultipleSelectionCount(localChoice);
+    const selNum = Math.max(previousSelectionCount - 1, 0);
     const winningScores = getWinningScoreSet(localChoice);
     for (let i = 0; i < localChoice.scores.length; i++) {
         const score = localChoice.scores[i];
@@ -13339,16 +13437,12 @@ function selectedOneLessL(localChoice: Choice | SelectableAddon, localRow: Row) 
             }
         }
     }
-    localChoice.multipleUseVariable -= 1;
-    if (localChoice.multipleUseVariable === 0) {
+    localChoice.multipleUseVariable = Math.max(choiceMultipleUseValue(localChoice) - 1, choiceMultipleMinStop(localChoice));
+    if (choiceMultipleIsDeselected(localChoice)) {
         localChoice.isActive = false;
         localRow.currentChoices -= 1;
         activatedMap.delete(localChoice.id);
     } else {
-        if (localChoice.multipleUseVariable === -1) {
-            localChoice.isActive = true;
-            localRow.currentChoices += 1;
-        }
         activatedMap.set(localChoice.id, {multiple: localChoice.multipleUseVariable});
     }
     if (localChoice.addToAllowChoice && typeof localChoice.idOfAllowChoice !== 'undefined' && typeof localChoice.numbAddToAllowChoice !== 'undefined') {
@@ -17717,12 +17811,14 @@ export function toBackgroundFillCss(value?: string) {
     }
     return `background-color: ${resolved};`;
 }
-export function rgbToHex(rgb?: string): string | null {
-    if (typeof rgb === 'undefined') return null;
-    if (/^#([0-9a-f]{3}){1,2}$/i.test(rgb)) {
-        return rgb.toLowerCase();
+export function rgbToHex(rgb?: string | null): string | null {
+    if (typeof rgb !== 'string') return null;
+    const normalized = rgb.trim();
+    if (!normalized) return null;
+    if (/^#([0-9a-f]{3}){1,2}$/i.test(normalized)) {
+        return normalized.toLowerCase();
     }
-    const result = rgb.match(/\d+/g);
+    const result = normalized.match(/\d+/g);
     if (!result || result.length < 3) return null;
     const [r, g, b] = result.map(Number);
     return "#" + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');

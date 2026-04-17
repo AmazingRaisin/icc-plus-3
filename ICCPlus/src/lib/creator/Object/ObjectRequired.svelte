@@ -6,7 +6,7 @@
             </Wrapper>
             <div class="d-flex">
                 <Wrapper text="Create New Requirement">
-                    <IconButton onclickcapture={() => {dlgVariables.data = required; dlgVariables.currentDialog = 'appRequirement'; dlgVariables.isWord = false;}} size="mini"><i class="mdi mdi-key-plus"></i></IconButton>
+                    <IconButton onclickcapture={() => openRequirementMenu(required)} size="mini"><i class="mdi mdi-key-plus"></i></IconButton>
                 </Wrapper>
                 <Wrapper text="Copy Requirement">
                     <IconButton onclickcapture={copyRequirement} size="mini"><i class="mdi mdi-clipboard-outline"></i></IconButton>
@@ -63,14 +63,14 @@
                     {/if}
                 {/if}
                 <div>
-                    <ObjectInnerReq required={required} />
+                    <ObjectInnerReq required={required} onOpenRequirementMenu={openRequirementMenu} />
                 </div>
             </div>
         </div>
         <div class="row gy-3 p-2">
             {#each required.requireds as req, i}
                 <div class={col6}>
-                    <ObjectInnerReq required={req} />
+                        <ObjectInnerReq required={req} onOpenRequirementMenu={openRequirementMenu} />
                     <Button onclickcapture={() => deleteInnerReq(i)} class="w-100 mt-1" variant="raised">
                         <Label>Delete</Label>
                     </Button>
@@ -112,7 +112,7 @@
     import type { Row, Choice, Addon, Requireds, Score } from '$lib/store/types';
     import { app as appRaw, globalReqMap, replaceText, sanitizeArg, snackbarVariables, dlgVariables, checkReq, checkRequirements, getChoiceTitle, getExpressionProxy } from '$lib/store/store.svelte';
     
-    let { isEditModeOn, required: requiredRaw, scoreText, data: dataRaw, index, isNotShown }: { isEditModeOn?: boolean; required: Requireds; scoreText?: string; data?: Row | Choice | Score | Addon; index?: number; isNotShown?: boolean } = $props();
+    let { isEditModeOn, required: requiredRaw, scoreText, data: dataRaw, index, isNotShown, onOpenRequirementMenu }: { isEditModeOn?: boolean; required: Requireds; scoreText?: string; data?: Row | Choice | Score | Addon; index?: number; isNotShown?: boolean; onOpenRequirementMenu?: (target: any, orReq?: boolean) => void } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let required = $derived(getExpressionProxy(requiredRaw));
     let data = $derived(dataRaw ? getExpressionProxy(dataRaw) : dataRaw);
@@ -154,6 +154,16 @@
         app.tmpRequired.push(JSON.parse(JSON.stringify(required)));
         snackbarVariables.labelText = 'Copied to clipboard.';
         snackbarVariables.isOpen = true;
+    }
+
+    function openRequirementMenu(target: any, orReq = false) {
+        if (onOpenRequirementMenu) {
+            onOpenRequirementMenu(target, orReq);
+            return;
+        }
+        dlgVariables.data = target;
+        dlgVariables.currentDialog = 'appRequirement';
+        dlgVariables.isWord = orReq;
     }
 
     function deleteInnerReq(index: number) {

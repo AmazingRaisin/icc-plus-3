@@ -37,7 +37,12 @@
                             <CardContent>
                                 <div class="batch-group-card__header">
                                     <div class="batch-group-card__id">
-                                        <Textfield bind:value={group.id} label="Batch ID" variant="filled" onchange={() => normalizeGroupId(group)} />
+                                        <Textfield
+                                            bind:value={() => group.id ?? '', (v) => group.id = v}
+                                            label="Batch ID"
+                                            variant="filled"
+                                            onchange={() => normalizeGroupId(group)}
+                                        />
                                     </div>
                                     <div class="batch-group-card__delay">
                                         <Textfield
@@ -131,8 +136,8 @@
     let cIdx = $state(category.idx);
     let curCat = $state(category.idx);
     let visibleGroups = $derived(showAll
-        ? groupList
-        : groupList.filter((group) => group.category === cIdx)
+        ? groupList.filter((group) => !!group && typeof group === 'object')
+        : groupList.filter((group) => !!group && typeof group === 'object' && group.category === cIdx)
     );
     const hasLocalCategories = $derived(Array.isArray(categoriesSource));
     let activeCategories = $derived(

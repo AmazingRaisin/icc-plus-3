@@ -256,15 +256,14 @@
                 scripts.push(rs);
             }
         }
-        if (scripts.length === 0) {
-            scripts.push({ script: '', showRequired: false, beforeText: '', afterText: '' });
-        }
         allScripts = scripts;
     });
 
     function syncScripts() {
         if (allScripts.length > 0) {
             scriptData.requirementScript = allScripts[0];
+        } else {
+            delete scriptData.requirementScript;
         }
         if (allScripts.length > 1) {
             scriptData.requirementScripts = allScripts.slice(1);
@@ -280,9 +279,6 @@
 
     function removeScript(idx: number) {
         allScripts = allScripts.filter((_, i) => i !== idx);
-        if (allScripts.length === 0) {
-            allScripts = [{ script: '', showRequired: false, beforeText: '', afterText: '' }];
-        }
         syncScripts();
     }
 

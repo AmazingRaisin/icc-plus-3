@@ -2192,7 +2192,7 @@
         }
 
         if (localChoice.isSelectableMultiple) {
-            if (localChoice.id === addon.id && localChoice.allowSelectByClick && localChoice.multipleUseVariable === 0) {
+            if (localChoice.id === addon.id && localChoice.allowSelectByClick && Number(localChoice.multipleUseVariable ?? 0) === Number(localChoice.numMultipleTimesMinus ?? 0)) {
                 if (!requirementsMet || localRow.isInfoRow || (isManually && localChoice.isNotSelectable) || localChoice.forcedActivated) return;
                 if (target) {
                     if (closestByClassPrefix(target, 'multi-', 'addon-')) return;

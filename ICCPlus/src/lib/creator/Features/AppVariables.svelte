@@ -67,7 +67,13 @@
                                             </Select>
                                         </div>
                                         <div class={!hasValueExpression(variable) ? 'col-sm-6 col-12' : 'col-12'}>
-                                            <Textfield bind:value={variable.id} onfocus={() => variableId = variable.id} onchange={() => changeVariableId(variable)} label="Id" variant="filled" />
+                                            <Textfield
+                                                bind:value={() => variable.id ?? '', (v) => variable.id = v}
+                                                onfocus={() => variableId = variable.id ?? ''}
+                                                onchange={() => changeVariableId(variable)}
+                                                label="Id"
+                                                variant="filled"
+                                            />
                                         </div>
                                         {#if !hasValueExpression(variable)}
                                             <div class="col-sm-6 col-12 d-flex align-items-center">
@@ -213,7 +219,11 @@
     let variableList = $derived(isLocal ? (variablesSource ?? []) : app.variables);
     let cIdx = $state(category.idx);
     let curCat = $state(category.idx);
-    let catVariable = $derived(showAll ? variableList : variableList.filter(item => item.category === cIdx));
+    let catVariable = $derived(
+        showAll
+            ? variableList.filter((item) => !!item && typeof item === 'object')
+            : variableList.filter((item) => !!item && typeof item === 'object' && item.category === cIdx)
+    );
     let variableRows = $derived.by(() => {
         const result: any[][] = [];
         for (let i = 0; i < catVariable.length; i += 3) {

@@ -283,18 +283,27 @@
                         </div>
                     </div>
                 {/if}
-                <div class="row gx-0">
-                    {#each row.requireds as required, i}
-                        <div class="col p-2">
-                            <ObjectRequired isEditModeOn={true} required={required} data={row} index={i} />
-                            <div class="col-12 pt-1">
-                                <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
-                                    <Label>Delete</Label>
-                                </Button>
-                            </div>
+                {#if rowRequirementScriptCount > 0}
+                    <div class="row gx-0 px-2 pt-2">
+                        <div class="col-12 p-2">
+                            <ObjectInlineScriptRequirements entity={rowRaw} onOpenMenu={() => openRequirementMenu(row)} />
                         </div>
-                    {/each}
-                </div>
+                    </div>
+                {/if}
+                {#if row.requireds.length > 0}
+                    <div class="row gx-0">
+                        {#each row.requireds as required, i}
+                            <div class="col p-2">
+                                <ObjectRequired isEditModeOn={true} required={required} data={row} index={i} />
+                                <div class="col-12 pt-1">
+                                    <Button onclickcapture={() => row.requireds.splice(i, 1)} variant="raised">
+                                        <Label>Delete</Label>
+                                    </Button>
+                                </div>
+                            </div>
+                        {/each}
+                    </div>
+                {/if}
                 {#if !(row.isInfoRow && row.debugTitle === 'Image') && !row.isFreeForm}
                     <div class="row px-4 pt-3">
                         <div class="col-12">
@@ -773,6 +782,7 @@
     import DOMPurify from 'dompurify';
     import FormField from '@smui/form-field';
     import ObjectRequired from './Object/ObjectRequired.svelte';
+    import ObjectInlineScriptRequirements from './Object/ObjectInlineScriptRequirements.svelte';
     import Select, { Option } from '$lib/custom/select';
     import Switch from '@smui/switch';
 	import IconButton from '@smui/icon-button';
@@ -780,6 +790,7 @@
     import LayeredRichText from '$lib/common/LayeredRichText.svelte';
     import { Wrapper } from '$lib/custom/tooltip';
     import { app as appRaw, checkDupId, groupMap, getStyling, objectWidths, rowMap, checkRequirements, pointTypeMap, rowDesignMap, sanitizeArg, checkActivated, globalReqMap, replaceText, choiceMap, objectWidthToNum, generateObjectId, activatedMap, dlgVariables, getScopedVariable, getGroups, winWidth, getGroupLabel, hexToRgba, toBackgroundFillCss, pasteObject, snackbarVariables, menuVariables, clearClipboard, removeAnchor, exportData, selectUpdateScore, selectedOneMore, selectedOneLess, tmpActivatedMap, deselectObject, activateTempChoices, imgDialog, getResolvedStyling, resolveField, getExpressionProxy, applyBatchModificationList, isElementVisible, checkAllScriptRequirements, buildGradientBackground, buildBorderCss, buildTextAdvancedStyles, buildTextAdvancedOutlineStyles, shouldUseDualLayerText, getImageSamplingNearestForField, resolveDynamicTextScale } from '$lib/store/store.svelte';
+    import { getRequirementScriptCount } from '$lib/store/requirementScripts';
     import type { Choice, ChoiceOptions, Requireds, Row } from '$lib/store/types';
     import { tooltip } from '$lib/custom/tooltip/store.svelte';
     import { tick } from 'svelte';
@@ -796,6 +807,7 @@
     const { row: rowRaw, bCreatorMode, windowWidth, viewerMode = false, preloadImages = false, isBackpack = false, mainDiv }: { row: Row, bCreatorMode: boolean, windowWidth: number, viewerMode?: boolean, preloadImages?: boolean; isBackpack?: boolean, mainDiv?: HTMLDivElement } = $props();
     let app = $derived(getExpressionProxy(appRaw));
     let row = $derived(getExpressionProxy(rowRaw));
+    let rowRequirementScriptCount = $derived.by(() => getRequirementScriptCount(rowRaw));
     function showExprSubOptions(entity: any, field: string) {
         return !!entity?.varExpressions?.[field] || !!entity?.[field];
     }
@@ -814,7 +826,7 @@
             text: 'List of Choices',
             icon: 'mdi mdi-format-list-bulleted'
         }, {
-            action: () => { dlgVariables.currentDialog = 'appRequirement'; dlgVariables.data = row; dlgVariables.isWord = false; },
+            action: () => { openRequirementTypeChooser(row); },
             contextAction: (e: MouseEvent) => { reqContext(e) },
             text: 'L: Create Requirement<br>R: Context Menu',
             icon: 'mdi mdi-key-plus'
@@ -1867,6 +1879,18 @@
         }
     }
 
+    function openRequirementTypeChooser(target: any) {
+        dlgVariables.data = target;
+        dlgVariables.isWord = false;
+        dlgVariables.currentDialog = 'appRequirementTypeChooser';
+    }
+
+    function openRequirementMenu(target: any) {
+        dlgVariables.data = target;
+        dlgVariables.isWord = false;
+        dlgVariables.currentDialog = 'appRequirement';
+    }
+
     function reqContext(e: MouseEvent) {
         const target = e.currentTarget as HTMLElement;
         e.preventDefault();
@@ -1879,6 +1903,10 @@
         menuVariables.copy = () => copyRequireds();
         menuVariables.paste = () => pasteRequired();
         menuVariables.clear = () => clearClipboard(2);
+        menuVariables.menu = () => {
+            removeAnchor();
+            openRequirementMenu(row);
+        };
         menuVariables.export = () => exportData(row.requireds, 'req');
         menuVariables.parent = row;
         menuVariables.importType = 'req';

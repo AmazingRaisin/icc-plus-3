@@ -20,6 +20,7 @@ type TokenType =
     | 'POINT_REF' | 'ELEMENT_REF' | 'VARIABLE_REF'
     | 'NUMBER' | 'STRING' | 'TRUE' | 'FALSE'
     | 'AND' | 'OR' | 'NOT'
+    | 'ADD' | 'SUB' | 'MUL' | 'DIV' | 'MOD'
     | 'LPAREN' | 'RPAREN' | 'COMMA'
     | 'EQ' | 'NEQ' | 'LT' | 'GT' | 'LTE' | 'GTE'
     | 'IDENTIFIER' | 'EOF';
@@ -120,7 +121,7 @@ function tokenize(script: string): Token[] {
         }
 
         // Number
-        if (/[0-9]/.test(script[i]) || (script[i] === '-' && i + 1 < script.length && /[0-9]/.test(script[i + 1]) && (tokens.length === 0 || ['LPAREN', 'COMMA', 'AND', 'OR', 'NOT', 'EQ', 'NEQ', 'LT', 'GT', 'LTE', 'GTE'].includes(tokens[tokens.length - 1].type)))) {
+        if (/[0-9]/.test(script[i]) || (script[i] === '-' && i + 1 < script.length && /[0-9]/.test(script[i + 1]) && (tokens.length === 0 || ['LPAREN', 'COMMA', 'AND', 'OR', 'NOT', 'EQ', 'NEQ', 'LT', 'GT', 'LTE', 'GTE', 'ADD', 'SUB', 'MUL', 'DIV', 'MOD'].includes(tokens[tokens.length - 1].type)))) {
             let num = '';
             if (script[i] === '-') { num += '-'; i++; }
             while (i < script.length && /[0-9.]/.test(script[i])) {
@@ -129,6 +130,13 @@ function tokenize(script: string): Token[] {
             tokens.push({ type: 'NUMBER', value: num, pos });
             continue;
         }
+
+        // Arithmetic operators
+        if (script[i] === '+') { tokens.push({ type: 'ADD', value: '+', pos }); i++; continue; }
+        if (script[i] === '-') { tokens.push({ type: 'SUB', value: '-', pos }); i++; continue; }
+        if (script[i] === '*') { tokens.push({ type: 'MUL', value: '*', pos }); i++; continue; }
+        if (script[i] === '/') { tokens.push({ type: 'DIV', value: '/', pos }); i++; continue; }
+        if (script[i] === '%') { tokens.push({ type: 'MOD', value: '%', pos }); i++; continue; }
 
         // Comparison operators
         if (script[i] === '=' && script[i + 1] === '=') { tokens.push({ type: 'EQ', value: '==', pos }); i += 2; continue; }
@@ -234,14 +242,47 @@ class Parser {
     }
 
     private parseComparison(): ASTNode {
-        const left = this.parseAtom();
+        const left = this.parseAddSub();
         const t = this.peek();
         if (['EQ', 'NEQ', 'LT', 'GT', 'LTE', 'GTE'].includes(t.type)) {
             const op = this.advance().value;
-            const right = this.parseAtom();
+            const right = this.parseAddSub();
             return { type: 'comparison', op, left, right };
         }
         return left;
+    }
+
+    private parseAddSub(): ASTNode {
+        let left = this.parseMulDivMod();
+        while (this.peek().type === 'ADD' || this.peek().type === 'SUB') {
+            const op = this.advance().value;
+            const right = this.parseMulDivMod();
+            left = { type: 'binary', op, left, right };
+        }
+        return left;
+    }
+
+    private parseMulDivMod(): ASTNode {
+        let left = this.parseArithmeticUnary();
+        while (this.peek().type === 'MUL' || this.peek().type === 'DIV' || this.peek().type === 'MOD') {
+            const op = this.advance().value;
+            const right = this.parseArithmeticUnary();
+            left = { type: 'binary', op, left, right };
+        }
+        return left;
+    }
+
+    private parseArithmeticUnary(): ASTNode {
+        if (this.peek().type === 'ADD') {
+            this.advance();
+            return this.parseArithmeticUnary();
+        }
+        if (this.peek().type === 'SUB') {
+            this.advance();
+            const operand = this.parseArithmeticUnary();
+            return { type: 'unary', op: 'NEG', operand };
+        }
+        return this.parseAtom();
     }
 
     private parseAtom(): ASTNode {
@@ -349,12 +390,34 @@ function evaluateNode(node: ASTNode, ctx: EvalContext): string | number | boolea
             if (node.op === 'OR') {
                 return !!evaluateNode(node.left, ctx) || !!evaluateNode(node.right, ctx);
             }
+            if (node.op === '+') {
+                return toNumber(evaluateNode(node.left, ctx)) + toNumber(evaluateNode(node.right, ctx));
+            }
+            if (node.op === '-') {
+                return toNumber(evaluateNode(node.left, ctx)) - toNumber(evaluateNode(node.right, ctx));
+            }
+            if (node.op === '*') {
+                return toNumber(evaluateNode(node.left, ctx)) * toNumber(evaluateNode(node.right, ctx));
+            }
+            if (node.op === '/') {
+                const divisor = toNumber(evaluateNode(node.right, ctx));
+                if (divisor === 0) return 0;
+                return toNumber(evaluateNode(node.left, ctx)) / divisor;
+            }
+            if (node.op === '%') {
+                const divisor = toNumber(evaluateNode(node.right, ctx));
+                if (divisor === 0) return 0;
+                return toNumber(evaluateNode(node.left, ctx)) % divisor;
+            }
             return false;
         }
 
         case 'unary': {
             if (node.op === 'NOT') {
                 return !evaluateNode(node.operand, ctx);
+            }
+            if (node.op === 'NEG') {
+                return -toNumber(evaluateNode(node.operand, ctx));
             }
             return false;
         }
